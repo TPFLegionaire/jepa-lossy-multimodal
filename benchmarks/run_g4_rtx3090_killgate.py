@@ -1347,8 +1347,8 @@ def main() -> int:
     parser.add_argument(
         "--backbone",
         type=str,
-        default="vit_base_patch14_dinov2.lvd142m",
-        choices=["vit_base_patch14_dinov2.lvd142m", "vit_small_patch14_dinov2.lvd142m"],
+        default="vit_small_patch14_dinov2.lvd142m",
+        choices=["vit_small_patch14_dinov2.lvd142m", "vit_base_patch14_dinov2.lvd142m"],
     )
     parser.add_argument("--disable-free-air-calibration", action="store_true")
     parser.add_argument("--recollect", action="store_true")
@@ -1564,7 +1564,7 @@ def main() -> int:
 
     summary: dict[str, Any] = {
         "package": "jepa-lossy-multimodal",
-        "version": "0.2.0",
+        "version": "0.2.1",
         "gpu_device": gpu_name,
         "backbone": args.backbone,
         "free_air_calibration": bool(use_free_air_cal),

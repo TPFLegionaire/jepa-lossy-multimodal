@@ -3,7 +3,7 @@
 [![Open Quickstart In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/lossy_multimodal_jepa_quickstart.ipynb)
 [![Open 2x2 Factorial Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx_pro_dinov2_b14_killgate.ipynb)
 
-`jepa-lossy-multimodal` `v0.2.0` is a standalone PyTorch package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, telemetry packet drops, and partial observability.
+`jepa-lossy-multimodal` `v0.2.1` is a standalone PyTorch package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, telemetry packet drops, and partial observability.
 
 ## Why this package exists
 

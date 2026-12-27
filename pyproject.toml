@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jepa-lossy-multimodal"
-version = "0.2.0"
+version = "0.2.1"
 description = "Precision-gated intersection-complement Gramian factorization for lossy asymmetric multimodal JEPAs (answering arXiv:2610.39302)"
 readme = "README.md"
 requires-python = ">=3.10"

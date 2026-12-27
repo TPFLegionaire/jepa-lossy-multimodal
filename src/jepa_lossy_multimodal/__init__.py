@@ -1,4 +1,4 @@
-"""Standalone lossy asymmetric multimodal JEPA factorization (`jepa-lossy-multimodal` v0.2.0).
+"""Standalone lossy asymmetric multimodal JEPA factorization (`jepa-lossy-multimodal` v0.2.1).
 
 Resolves the lossy partial-observability open problem in Balestriero & LeCun (Oct 2026, arXiv:2610.39302)
 by decomposing paired embeddings into a cross-predicted shared intersection plus nonlinearly residualized,
@@ -13,7 +13,7 @@ from .loss import (
     rbf_hsic_independence_penalty,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 __all__ = [
     "LossyMultimodalBeliefFusion",
     "LossyMultimodalGramLoss",
