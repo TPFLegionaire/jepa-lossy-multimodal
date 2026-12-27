@@ -1,0 +1,381 @@
+{
+  "package": "jepa-lossy-multimodal",
+  "version": "0.2.0",
+  "experiment": "2x2_factorial_ablation_backbone_x_free_air_calibration",
+  "seeds": [
+    11,
+    23,
+    37,
+    53,
+    71
+  ],
+  "pareto_winner": "s14_calibrated (DINOv2-S/14 + Free-Air Calibration)",
+  "cells": {
+    "s14_unmasked": {
+      "backbone": "vit_small_patch14_dinov2.lvd142m",
+      "free_air_calibration": false,
+      "kill_gates": {
+        "gate1_residualized_contact_wrench": {
+          "passed": false,
+          "g4_mean_r2": 0.7355,
+          "cross_modal_jepa_mean_r2": -0.1387,
+          "threshold_g4_min": 0.75,
+          "threshold_sym_max": 0.2
+        },
+        "gate2_closed_loop_40pct_asymmetric_dropout": {
+          "passed": true,
+          "g4_mean_success_pct": 71.6667,
+          "cross_modal_jepa_mean_success_pct": 0.0,
+          "unaligned_concat_mean_success_pct": 30.0,
+          "margin_vs_cross_modal_pp": 71.67,
+          "margin_vs_unaligned_concat_pp": 41.67,
+          "required_margin_pp": 10.0
+        },
+        "gate3_blackout_isolation_and_v190_non_regression": {
+          "passed": true,
+          "g4_blackout_private_leakage_pct": 3.7189,
+          "max_allowed_leakage_pct": 5.0,
+          "v190_non_regression_verified": true
+        },
+        "all_three_kill_gates_passed": false
+      },
+      "g4_aggregated_5seed": {
+        "suite_a_shared_pose_r2": {
+          "mean": 0.8049,
+          "std": 0.0237,
+          "ci95": 0.0207
+        },
+        "suite_a_wrist_private_latch_r2": {
+          "mean": 0.3353,
+          "std": 0.0624,
+          "ci95": 0.0547
+        },
+        "suite_a_asymmetric_40pct_dropout_control_r2": {
+          "mean": 0.5871,
+          "std": 0.03,
+          "ci95": 0.0263
+        },
+        "gate1_ext_contact_wrench_r2": {
+          "mean": 0.7355,
+          "std": 0.0402,
+          "ci95": 0.0352
+        },
+        "free_air_pose_gravity_leak_r2": {
+          "mean": 0.1741,
+          "std": 0.0552,
+          "ci95": 0.0484
+        },
+        "gate3_blackout_private_leakage_pct": {
+          "mean": 3.7189,
+          "std": 0.9023,
+          "ci95": 0.7909
+        },
+        "wipe_scrub_success_pct": {
+          "mean": 83.3333,
+          "std": 11.7851,
+          "ci95": 10.3301
+        },
+        "door_latch_success_pct": {
+          "mean": 60.0,
+          "std": 19.0029,
+          "ci95": 16.6568
+        },
+        "gate2_closed_loop_40pct_dropout_success_pct": {
+          "mean": 71.6667,
+          "std": 15.1383,
+          "ci95": 13.2693
+        }
+      }
+    },
+    "s14_calibrated": {
+      "backbone": "vit_small_patch14_dinov2.lvd142m",
+      "free_air_calibration": true,
+      "kill_gates": {
+        "gate1_residualized_contact_wrench": {
+          "passed": true,
+          "exceeded_080_stretch_target": true,
+          "g4_mean_r2": 0.8938,
+          "cross_modal_jepa_mean_r2": -0.1387,
+          "threshold_g4_min": 0.75,
+          "stretch_target_g4_min": 0.8,
+          "threshold_sym_max": 0.2
+        },
+        "gate2_closed_loop_40pct_asymmetric_dropout": {
+          "passed": true,
+          "g4_mean_success_pct": 70.0,
+          "cross_modal_jepa_mean_success_pct": 0.0,
+          "unaligned_concat_mean_success_pct": 30.0,
+          "margin_vs_cross_modal_pp": 70.0,
+          "margin_vs_unaligned_concat_pp": 40.0,
+          "required_margin_pp": 10.0
+        },
+        "gate3_blackout_isolation_and_v190_non_regression": {
+          "passed": true,
+          "g4_blackout_private_leakage_pct": 1.3297,
+          "max_allowed_leakage_pct": 5.0,
+          "v190_non_regression_verified": true
+        },
+        "all_three_kill_gates_passed": true
+      },
+      "g4_aggregated_5seed": {
+        "suite_a_shared_pose_r2": {
+          "mean": 0.8049,
+          "std": 0.0237,
+          "ci95": 0.0207
+        },
+        "suite_a_wrist_private_latch_r2": {
+          "mean": 0.3353,
+          "std": 0.0624,
+          "ci95": 0.0547
+        },
+        "suite_a_asymmetric_40pct_dropout_control_r2": {
+          "mean": 0.5871,
+          "std": 0.03,
+          "ci95": 0.0263
+        },
+        "gate1_ext_contact_wrench_r2": {
+          "mean": 0.8938,
+          "std": 0.0211,
+          "ci95": 0.0185
+        },
+        "free_air_pose_gravity_leak_r2": {
+          "mean": 0.0294,
+          "std": 0.0337,
+          "ci95": 0.0295
+        },
+        "gate3_blackout_private_leakage_pct": {
+          "mean": 1.3297,
+          "std": 0.314,
+          "ci95": 0.2753
+        },
+        "wipe_scrub_success_pct": {
+          "mean": 73.3333,
+          "std": 22.3607,
+          "ci95": 19.6
+        },
+        "door_latch_success_pct": {
+          "mean": 66.6667,
+          "std": 11.7851,
+          "ci95": 10.3301
+        },
+        "gate2_closed_loop_40pct_dropout_success_pct": {
+          "mean": 70.0,
+          "std": 7.4536,
+          "ci95": 6.5333
+        }
+      }
+    },
+    "b14_unmasked": {
+      "backbone": "vit_base_patch14_dinov2.lvd142m",
+      "free_air_calibration": false,
+      "kill_gates": {
+        "gate1_residualized_contact_wrench": {
+          "passed": true,
+          "exceeded_080_stretch_target": false,
+          "g4_mean_r2": 0.7704,
+          "cross_modal_jepa_mean_r2": -0.1931,
+          "threshold_g4_min": 0.75,
+          "stretch_target_g4_min": 0.8,
+          "threshold_sym_max": 0.2
+        },
+        "gate2_closed_loop_40pct_asymmetric_dropout": {
+          "passed": true,
+          "g4_mean_success_pct": 65.0,
+          "cross_modal_jepa_mean_success_pct": 0.0,
+          "unaligned_concat_mean_success_pct": 36.6667,
+          "margin_vs_cross_modal_pp": 65.0,
+          "margin_vs_unaligned_concat_pp": 28.33,
+          "required_margin_pp": 10.0
+        },
+        "gate3_blackout_isolation_and_v190_non_regression": {
+          "passed": true,
+          "g4_blackout_private_leakage_pct": 3.8373,
+          "max_allowed_leakage_pct": 5.0,
+          "v190_non_regression_verified": true
+        },
+        "all_three_kill_gates_passed": true
+      },
+      "g4_aggregated_5seed": {
+        "suite_a_shared_pose_r2": {
+          "mean": 0.7418,
+          "std": 0.0698,
+          "ci95": 0.0612
+        },
+        "suite_a_wrist_private_latch_r2": {
+          "mean": 0.4252,
+          "std": 0.0323,
+          "ci95": 0.0283
+        },
+        "suite_a_asymmetric_40pct_dropout_control_r2": {
+          "mean": 0.5467,
+          "std": 0.034,
+          "ci95": 0.0298
+        },
+        "gate1_ext_contact_wrench_r2": {
+          "mean": 0.7704,
+          "std": 0.07,
+          "ci95": 0.0613
+        },
+        "free_air_pose_gravity_leak_r2": {
+          "mean": 0.0127,
+          "std": 0.014,
+          "ci95": 0.0122
+        },
+        "gate3_blackout_private_leakage_pct": {
+          "mean": 3.8373,
+          "std": 1.3008,
+          "ci95": 1.1402
+        },
+        "wipe_scrub_success_pct": {
+          "mean": 73.3333,
+          "std": 14.9071,
+          "ci95": 13.0667
+        },
+        "door_latch_success_pct": {
+          "mean": 56.6667,
+          "std": 22.3607,
+          "ci95": 19.6
+        },
+        "gate2_closed_loop_40pct_dropout_success_pct": {
+          "mean": 65.0,
+          "std": 10.8653,
+          "ci95": 9.5239
+        }
+      }
+    },
+    "b14_calibrated": {
+      "backbone": "vit_base_patch14_dinov2.lvd142m",
+      "free_air_calibration": true,
+      "kill_gates": {
+        "gate1_residualized_contact_wrench": {
+          "passed": true,
+          "exceeded_080_stretch_target": true,
+          "g4_mean_r2": 0.8631,
+          "cross_modal_jepa_mean_r2": -0.1931,
+          "threshold_g4_min": 0.75,
+          "stretch_target_g4_min": 0.8,
+          "threshold_sym_max": 0.2
+        },
+        "gate2_closed_loop_40pct_asymmetric_dropout": {
+          "passed": true,
+          "g4_mean_success_pct": 60.0,
+          "cross_modal_jepa_mean_success_pct": 0.0,
+          "unaligned_concat_mean_success_pct": 36.6667,
+          "margin_vs_cross_modal_pp": 60.0,
+          "margin_vs_unaligned_concat_pp": 23.33,
+          "required_margin_pp": 10.0
+        },
+        "gate3_blackout_isolation_and_v190_non_regression": {
+          "passed": true,
+          "g4_blackout_private_leakage_pct": 1.5134,
+          "max_allowed_leakage_pct": 5.0,
+          "v190_non_regression_verified": true
+        },
+        "all_three_kill_gates_passed": true
+      },
+      "g4_aggregated_5seed": {
+        "suite_a_shared_pose_r2": {
+          "mean": 0.7418,
+          "std": 0.0698,
+          "ci95": 0.0612
+        },
+        "suite_a_wrist_private_latch_r2": {
+          "mean": 0.4252,
+          "std": 0.0323,
+          "ci95": 0.0283
+        },
+        "suite_a_asymmetric_40pct_dropout_control_r2": {
+          "mean": 0.5467,
+          "std": 0.034,
+          "ci95": 0.0298
+        },
+        "gate1_ext_contact_wrench_r2": {
+          "mean": 0.8631,
+          "std": 0.027,
+          "ci95": 0.0236
+        },
+        "free_air_pose_gravity_leak_r2": {
+          "mean": 0.0,
+          "std": 0.0,
+          "ci95": 0.0
+        },
+        "gate3_blackout_private_leakage_pct": {
+          "mean": 1.5134,
+          "std": 0.2838,
+          "ci95": 0.2488
+        },
+        "wipe_scrub_success_pct": {
+          "mean": 70.0,
+          "std": 18.2574,
+          "ci95": 16.0033
+        },
+        "door_latch_success_pct": {
+          "mean": 50.0,
+          "std": 20.4124,
+          "ci95": 17.8923
+        },
+        "gate2_closed_loop_40pct_dropout_success_pct": {
+          "mean": 60.0,
+          "std": 12.3603,
+          "ci95": 10.8343
+        }
+      }
+    }
+  },
+  "factorial_decomposition": {
+    "gate1_ext_contact_wrench_r2": {
+      "s14_unmasked": 0.7355,
+      "s14_calibrated": 0.8938,
+      "b14_unmasked": 0.7704,
+      "b14_calibrated": 0.8631,
+      "main_effect_free_air_calib": 0.1255,
+      "main_effect_backbone_s14_to_b14": 0.0021,
+      "interaction_term": -0.0328
+    },
+    "gate2_closed_loop_40pct_dropout_success_pct": {
+      "s14_unmasked": 71.6667,
+      "s14_calibrated": 70.0,
+      "b14_unmasked": 65.0,
+      "b14_calibrated": 60.0,
+      "main_effect_free_air_calib": -3.3334,
+      "main_effect_backbone_s14_to_b14": -8.3334,
+      "interaction_term": -1.6666
+    },
+    "gate3_blackout_private_leakage_pct": {
+      "s14_unmasked": 3.7189,
+      "s14_calibrated": 1.3297,
+      "b14_unmasked": 3.8373,
+      "b14_calibrated": 1.5134,
+      "main_effect_free_air_calib": -2.3565,
+      "main_effect_backbone_s14_to_b14": 0.151,
+      "interaction_term": 0.0326
+    },
+    "free_air_pose_gravity_leak_r2": {
+      "s14_unmasked": 0.1741,
+      "s14_calibrated": 0.0294,
+      "b14_unmasked": 0.0127,
+      "b14_calibrated": 0.0,
+      "main_effect_free_air_calib": -0.0787,
+      "main_effect_backbone_s14_to_b14": -0.0954,
+      "interaction_term": 0.066
+    },
+    "suite_a_wrist_private_latch_r2": {
+      "s14_unmasked": 0.3353,
+      "s14_calibrated": 0.3353,
+      "b14_unmasked": 0.4252,
+      "b14_calibrated": 0.4252,
+      "main_effect_free_air_calib": 0.0,
+      "main_effect_backbone_s14_to_b14": 0.0899,
+      "interaction_term": 0.0
+    },
+    "suite_a_asymmetric_40pct_dropout_control_r2": {
+      "s14_unmasked": 0.5871,
+      "s14_calibrated": 0.5871,
+      "b14_unmasked": 0.5467,
+      "b14_calibrated": 0.5467,
+      "main_effect_free_air_calib": 0.0,
+      "main_effect_backbone_s14_to_b14": -0.0404,
+      "interaction_term": 0.0
+    }
+  }
+}

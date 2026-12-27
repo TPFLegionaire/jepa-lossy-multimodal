@@ -3,75 +3,83 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lossy Multimodal JEPA v0.2.0 Report: All Three Kill-Gates Passed</title>
+<title>Lossy Multimodal JEPA v0.2.0: Two-by-Two Factorial Ablation Report</title>
 <style>
   :root {
     --bg: #ffffff;
-    --fg: #1a1a2e;
-    --muted: #4a4e69;
-    --border: #dcdde4;
-    --panel: #f7f8fa;
+    --fg: #181a24;
+    --muted: #3f445c;
+    --border: #d8dce6;
+    --panel: #f6f8fb;
     --teal: #0f766e;
-    --teal-bg: #eefaf6;
-    --teal-fg: #0b5345;
-    --amber: #d68910;
-    --amber-bg: #fef9ef;
-    --amber-fg: #7d4e00;
-    --slate: #64748b;
-    --silver: #94a3b8;
+    --teal-border: #8ecfc8;
+    --teal-bg: #edf9f6;
+    --teal-fg: #0b4f4a;
+    --sky: #0369a1;
+    --sky-bg: #eef7fc;
+    --amber: #b45309;
+    --amber-border: #e9c48b;
+    --amber-bg: #fdf8ee;
+    --amber-fg: #78350f;
   }
   * { box-sizing: border-box; }
-  ::selection { background: #1a1a2e; color: #ffffff; }
-  html { scroll-behavior: smooth; }
+  ::selection { background: #181a24; color: #ffffff; }
+  html { scroll-behavior: smooth; scrollbar-color: #9aa2b8 #f6f8fb; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--fg);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-size: 16px;
-    line-height: 1.65;
+    font-family: Georgia, "Source Serif 4", Cambria, serif;
+    font-size: 16.5px;
+    line-height: 1.66;
     -webkit-font-smoothing: antialiased;
   }
-  :focus-visible { outline: 2px solid #0f766e; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
   .wrap {
     max-width: 1080px;
     margin: 0 auto;
-    padding: 36px 28px 76px;
+    padding: 40px 28px 80px;
   }
   header {
     border-bottom: 2px solid var(--fg);
-    padding-bottom: 22px;
-    margin-bottom: 28px;
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  h1, h2, h3, th, .pill, .toolbar, .chart-title, .chart-sub, .status-badge, select {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
   }
   h1 {
-    margin: 0 0 10px;
-    font-size: 2rem;
-    line-height: 1.22;
+    margin: 0 0 12px;
+    font-size: 2.05rem;
+    line-height: 1.2;
     letter-spacing: -0.025em;
   }
   h2 {
-    margin: 34px 0 12px;
+    margin: 40px 0 12px;
     font-size: 1.35rem;
-    line-height: 1.3;
+    line-height: 1.28;
     letter-spacing: -0.015em;
   }
   h3 {
-    margin: 0 0 8px;
-    font-size: 1.04rem;
+    margin: 0;
+    font-size: 1.02rem;
     line-height: 1.35;
   }
-  p { margin: 0 0 14px; }
+  p {
+    margin: 0 0 14px;
+    max-width: 72ch;
+  }
   .lead {
     margin: 0;
     font-size: 1.06rem;
     color: var(--muted);
-    max-width: 78ch;
+    max-width: 74ch;
   }
   .meta-pills {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-top: 16px;
+    margin-top: 18px;
   }
   .pill {
     display: inline-block;
@@ -92,51 +100,57 @@
   .pill-pass {
     background: var(--teal-bg);
     color: var(--teal-fg);
-    border-color: var(--teal);
+    border-color: var(--teal-border);
   }
-  .grid-3 {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 16px;
-    margin: 18px 0 26px;
-  }
-  @media (max-width: 820px) {
-    .grid-3 { grid-template-columns: 1fr; }
-  }
-  .gate-card {
+  .ledger {
     border: 1px solid var(--border);
-    border-left-width: 5px;
-    border-radius: 8px;
-    padding: 16px 18px;
-    background: var(--bg);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 18px 0 28px;
+    background: #ffffff;
   }
-  .gate-pass {
-    border-left-color: var(--teal);
-    background: var(--teal-bg);
+  .ledger-row {
+    display: grid;
+    grid-template-columns: 1.4fr 0.7fr 1.9fr;
+    gap: 16px;
+    align-items: baseline;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
   }
-  .gate-warn {
-    border-left-color: var(--amber);
-    background: var(--amber-bg);
+  .ledger-row:last-child { border-bottom: none; }
+  .ledger-pass { background: var(--teal-bg); }
+  .ledger-warn { background: var(--amber-bg); }
+  @media (max-width: 820px) {
+    .ledger-row { grid-template-columns: 1fr; gap: 6px; }
   }
-  .gate-tag {
+  .ledger-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .status-badge {
     display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
     font-size: 0.74rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    margin-bottom: 6px;
+    border: 1px solid var(--teal-border);
+    color: var(--teal-fg);
+    background: #ffffff;
   }
-  .gate-pass .gate-tag { color: var(--teal-fg); }
-  .gate-warn .gate-tag { color: var(--amber-fg); }
-  .big-num {
-    font-size: 1.78rem;
+  .ledger-warn .status-badge {
+    border-color: var(--amber-border);
+    color: var(--amber-fg);
+  }
+  .ledger-num {
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    font-size: 1.55rem;
     font-weight: 750;
-    line-height: 1.15;
-    margin: 4px 0 8px;
     font-variant-numeric: tabular-nums;
   }
-  .small-note {
-    font-size: 0.9rem;
+  .ledger-note {
+    font-size: 0.94rem;
     color: var(--muted);
     margin: 0;
   }
@@ -146,33 +160,35 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 14px 18px;
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 12px;
     margin: 18px 0;
   }
   .toolbar-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 14px;
+    gap: 16px;
   }
   .toolbar label {
     font-weight: 600;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     margin-right: 6px;
   }
   select {
-    font-family: inherit;
-    font-size: 0.92rem;
-    padding: 6px 12px;
-    border-radius: 6px;
+    font-size: 0.9rem;
+    padding: 7px 12px;
+    border-radius: 8px;
     border: 1px solid var(--border);
     background: #ffffff;
     color: var(--fg);
     font-weight: 600;
+    cursor: pointer;
+    transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+  select:hover { border-color: var(--teal); }
   .chart-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -184,8 +200,8 @@
   }
   .chart-box {
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px;
+    border-radius: 12px;
+    padding: 16px 18px;
     background: #ffffff;
   }
   .chart-title {
@@ -198,119 +214,215 @@
     color: var(--muted);
     margin: 0 0 10px;
   }
+  .table-wrap {
+    overflow-x: auto;
+    margin: 14px 0 26px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
   table {
     width: 100%;
     border-collapse: collapse;
-    margin: 14px 0 24px;
-    font-size: 0.93rem;
+    font-family: "Segoe UI", -apple-system, sans-serif;
+    font-size: 0.91rem;
     font-variant-numeric: tabular-nums;
   }
   th, td {
     text-align: left;
-    padding: 10px 12px;
+    padding: 11px 13px;
     border-bottom: 1px solid var(--border);
   }
+  tr:last-child td { border-bottom: none; }
   th {
     background: var(--panel);
     font-weight: 700;
-    font-size: 0.84rem;
+    font-size: 0.82rem;
+    color: var(--fg);
   }
   tr.winner-row td {
     background: var(--teal-bg);
     font-weight: 600;
   }
+  tr.alt-winner-row td {
+    background: var(--sky-bg);
+  }
   .callout {
     border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 16px 20px;
+    border-radius: 12px;
+    padding: 18px 22px;
     background: var(--panel);
-    margin: 18px 0;
+    margin: 20px 0;
   }
   code {
     font-family: Consolas, "SFMono-Regular", Menlo, monospace;
-    font-size: 0.88em;
-    background: #eef0f5;
+    font-size: 0.87em;
+    background: #edf0f6;
     padding: 2px 5px;
     border-radius: 4px;
   }
-  ul {
-    margin: 8px 0 16px;
-    padding-left: 22px;
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    select { transition: none; }
   }
-  li { margin-bottom: 8px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <h1>Lossy Multimodal JEPA v0.2.0 report: all three kill-gates passed</h1>
+    <h1>Lossy Multimodal JEPA v0.2.0: two-by-two factorial ablation</h1>
     <p class="lead">
-      Scaling the vision backbone to frozen <code>DINOv2-B/14</code> and conditioning the nonlinear shared-height subtraction strictly on free-air calibration frames lifted Kill-Gate 1 from <code>0.7355</code> to <code>0.8631</code> across five seeds, clearing both the <code>0.7500</code> High Council threshold and your <code>0.8000</code> stretch goal while dropping free-air gravity leak to <code>0.0000</code> and blackout drift to <code>1.51%</code>.
+      Twenty five-seed runs across frozen <code>DINOv2-S/14</code> and <code>DINOv2-B/14</code> backbones with and without <code>calib_mask_b</code> isolate what drove the <code>v0.2.0</code> jump. Free-air calibration contributes <code>+0.1255</code> to six-axis contact force R-squared and cuts camera-blackout drift by <code>62%</code>, making <code>DINOv2-S/14</code> with free-air calibration the Pareto winner at <code>0.8938</code> force R-squared, <code>70.00%</code> closed-loop dropout control, and <code>1.33%</code> blackout drift.
     </p>
     <div class="meta-pills">
-      <span class="pill pill-dark">Standalone repo: TPFLegionaire/jepa-lossy-multimodal</span>
-      <span class="pill">DINOv2-B/14 + Free-Air Calibration</span>
-      <span class="pill pill-pass">Gate 1 PASS: 0.8631 force R2</span>
-      <span class="pill pill-pass">Gate 2 PASS: 60.00% live control</span>
-      <span class="pill pill-pass">Gate 3 PASS: 1.51% blackout drift</span>
-      <span class="pill pill-pass">Free-air gravity leak: 0.00%</span>
-      <span class="pill pill-pass">8 of 8 pytest + Lean 4.36.0 0 sorry</span>
+      <span class="pill pill-dark">Repo: TPFLegionaire/jepa-lossy-multimodal</span>
+      <span class="pill pill-pass">Pareto winner: DINOv2-S/14 + free-air calib</span>
+      <span class="pill pill-pass">Gate 1: 0.8938 force R2</span>
+      <span class="pill pill-pass">Gate 2: 70.00% live control</span>
+      <span class="pill pill-pass">Gate 3: 1.33% blackout drift</span>
+      <span class="pill">20 five-seed runs, MuJoCo 4.2.0</span>
     </div>
   </header>
 
   <section>
-    <h2>What changed in v0.2.0 and why it worked</h2>
+    <h2>What the two-by-two factorial ablation settled</h2>
     <p>
-      In <code>v0.1.0</code>, the nonlinear shared-basis projection fit across free-air and tabletop contact frames pooled together. Because a rigid tabletop produces upward reaction force right at tabletop height, pooling contact frames subtracted twelve percent of real tabletop contact force alongside wrist gravity.
+      In our initial <code>v0.2.0</code> upgrade, enabling free-air calibration via <code>calib_mask_b</code> and doubling the vision input dimension from <code>1,920</code> in <code>DINOv2-S/14</code> to <code>3,840</code> in <code>DINOv2-B/14</code> ran together. Running the two missing off-diagonal cells across seeds <code>11, 23, 37, 53, 71</code> separates the two effects cleanly.
     </p>
     <p>
-      In <code>v0.2.0</code>, <code>LossyMultimodalGramLoss</code> accepts an optional <code>calib_mask_b</code> flag that fits the bounded nonlinear shared-basis operator strictly on free-air calibration sweeps and applies that learned gravity operator across every frame. Paired with <code>DINOv2-B/14</code> spatial tokens, every single seed from <code>11</code> through <code>71</code> exceeded <code>0.8219</code> on six-axis contact force recovery, Seed 71 jumped from <code>0.6781</code> to <code>0.8522</code>, and held-out free-air pose-gravity contamination fell from <code>17.41%</code> to <code>0.00%</code>.
+      Free-air calibration accounts for nearly the entire Kill-Gate 1 gain, adding <code>+0.1583</code> R-squared on <code>DINOv2-S/14</code> and <code>+0.0927</code> R-squared on <code>DINOv2-B/14</code> for a <code>+0.1255</code> main effect, while eliminating the Seed 71 contact-force dip on both backbones. By contrast, doubling the encoder input width from <code>1,920</code> to <code>3,840</code> on one thousand training trajectories adds only <code>+0.0021</code> net R-squared on Kill-Gate 1, raises close-up wrist-camera aperture and hinge R-squared by <code>+0.0899</code>, and costs <code>8.33</code> percentage points on closed-loop Wipe and Door control due to small-sample over-parameterization.
     </p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Factorial cell, 5 seeds each</th>
+            <th>Kill-gate verdict</th>
+            <th>Gate 1 force R2</th>
+            <th>Gate 2 live control</th>
+            <th>Gate 3 blackout drift</th>
+            <th>Free-air gravity leak</th>
+            <th>Suite A wrist latch R2</th>
+            <th>Suite A 2-cam dropout R2</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="winner-row">
+            <td>DINOv2-S/14 + free-air calib</td>
+            <td>All 3 pass + 0.80 goal</td>
+            <td>0.8938 +- 0.0211</td>
+            <td>70.00% +- 7.45%</td>
+            <td>1.33% +- 0.31%</td>
+            <td>0.0294 +- 0.0337</td>
+            <td>0.3353 +- 0.0624</td>
+            <td>0.5871 +- 0.0300</td>
+          </tr>
+          <tr class="alt-winner-row">
+            <td>DINOv2-B/14 + free-air calib</td>
+            <td>All 3 pass + 0.80 goal</td>
+            <td>0.8631 +- 0.0270</td>
+            <td>60.00% +- 12.36%</td>
+            <td>1.51% +- 0.28%</td>
+            <td>0.0000 +- 0.0000</td>
+            <td>0.4252 +- 0.0323</td>
+            <td>0.5467 +- 0.0340</td>
+          </tr>
+          <tr>
+            <td>DINOv2-B/14 unmasked</td>
+            <td>All 3 pass, below 0.80</td>
+            <td>0.7704 +- 0.0700</td>
+            <td>65.00% +- 10.87%</td>
+            <td>3.84% +- 1.30%</td>
+            <td>0.0127 +- 0.0140</td>
+            <td>0.4252 +- 0.0323</td>
+            <td>0.5467 +- 0.0340</td>
+          </tr>
+          <tr>
+            <td>DINOv2-S/14 unmasked, v0.1.0</td>
+            <td>2 of 3 pass, Gate 1 0.736</td>
+            <td>0.7355 +- 0.0402</td>
+            <td>71.67% +- 15.14%</td>
+            <td>3.72% +- 0.90%</td>
+            <td>0.1741 +- 0.0552</td>
+            <td>0.3353 +- 0.0624</td>
+            <td>0.5871 +- 0.0300</td>
+          </tr>
+          <tr>
+            <td>Main effect of calib_mask_b</td>
+            <td>Primary driver of Gate 1 and Gate 3</td>
+            <td>+0.1255</td>
+            <td>-3.33 pp</td>
+            <td>-2.36 pp</td>
+            <td>-0.0787</td>
+            <td>+0.0000</td>
+            <td>+0.0000</td>
+          </tr>
+          <tr>
+            <td>Main effect of S/14 to B/14</td>
+            <td>Helps wrist detail, hurts 1k-frame control</td>
+            <td>+0.0021</td>
+            <td>-8.33 pp</td>
+            <td>+0.15 pp</td>
+            <td>-0.0954</td>
+            <td>+0.0899</td>
+            <td>-0.0404</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 
   <section>
-    <h2>High Council kill-gate scorecard</h2>
-    <div class="grid-3">
-      <div class="gate-card gate-pass" id="cardGate1">
-        <div class="gate-tag" id="tagGate1">Kill-gate 1: Passed + 0.80 goal</div>
-        <h3>Six-axis contact force recovery</h3>
-        <div class="big-num" id="numGate1">0.8631</div>
-        <p class="small-note" id="noteGate1">
-          Up from <code>0.7355</code> in v0.1.0. Every seed scored above <code>0.8219</code>. Standard Cross-Modal JEPA collapsed to <code>-0.1931</code>.
+    <h2>High Council kill-gate ledger for selected configuration</h2>
+    <div class="ledger">
+      <div class="ledger-row ledger-pass" id="cardGate1">
+        <div class="ledger-title">
+          <h3>Six-axis contact force recovery</h3>
+          <span class="status-badge" id="tagGate1">Passed + 0.80 goal</span>
+        </div>
+        <div class="ledger-num" id="numGate1">0.8938</div>
+        <p class="ledger-note" id="noteGate1">
+          Requires at least <code>0.7500</code> with stretch goal <code>0.8000</code>, while Standard Cross-Modal JEPA collapses below zero.
         </p>
       </div>
-      <div class="gate-card gate-pass">
-        <div class="gate-tag">Kill-gate 2: Passed</div>
-        <h3>Live robot control under 40% dropout</h3>
-        <div class="big-num" id="numGate2">60.00%</div>
-        <p class="small-note" id="noteGate2">
-          Beat Two Separate JEPAs at <code>36.67%</code> by <code>+23.33</code> percentage points and beat Standard Cross-Modal JEPA at <code>0.00%</code> by <code>+60.00</code> percentage points.
+      <div class="ledger-row ledger-pass" id="cardGate2">
+        <div class="ledger-title">
+          <h3>Live robot control under 40% dropout</h3>
+          <span class="status-badge" id="tagGate2">Passed</span>
+        </div>
+        <div class="ledger-num" id="numGate2">70.00%</div>
+        <p class="ledger-note" id="noteGate2">
+          Requires beating both Standard Cross-Modal JEPA and Two Separate JEPAs by at least <code>+10.0</code> percentage points on live MuJoCo rollouts.
         </p>
       </div>
-      <div class="gate-card gate-pass">
-        <div class="gate-tag">Kill-gate 3: Passed</div>
-        <h3>Blackout isolation and v1.9.0 safety</h3>
-        <div class="big-num" id="numGate3">1.51%</div>
-        <p class="small-note" id="noteGate3">
-          Down from <code>3.72%</code> in v0.1.0 and well below the <code>5.00%</code> limit. InfoNCE failed at <code>11.92%</code>. <code>jepa-gramreg</code> v1.9.0 remained clean.
+      <div class="ledger-row ledger-pass" id="cardGate3">
+        <div class="ledger-title">
+          <h3>Blackout isolation and v1.9.0 safety</h3>
+          <span class="status-badge" id="tagGate3">Passed</span>
+        </div>
+        <div class="ledger-num" id="numGate3">1.33%</div>
+        <p class="ledger-note" id="noteGate3">
+          Requires under <code>5.00%</code> private memory drift during 40% camera blackouts while leaving frozen <code>jepa-gramreg</code> v1.9.0 untouched.
         </p>
       </div>
     </div>
   </section>
 
   <section>
-    <h2>Interactive v0.2.0 vs. v0.1.0 five-seed explorer</h2>
+    <h2>Interactive four-cell and five-seed explorer</h2>
     <div class="toolbar">
       <div class="toolbar-controls">
         <div>
-          <label for="verSelect">Release:</label>
+          <label for="verSelect">Factorial cell:</label>
           <select id="verSelect">
-            <option value="v020">v0.2.0 DINOv2-B/14 + Free-Air Calibration</option>
-            <option value="v010">v0.1.0 DINOv2-S/14 Unmasked Baseline</option>
+            <option value="s14_calibrated">DINOv2-S/14 + free-air calibration, Pareto winner</option>
+            <option value="b14_calibrated">DINOv2-B/14 + free-air calibration</option>
+            <option value="b14_unmasked">DINOv2-B/14 without free-air calibration</option>
+            <option value="s14_unmasked">DINOv2-S/14 without free-air calibration, v0.1.0</option>
           </select>
         </div>
         <div>
-          <label for="seedSelect">Slice:</label>
+          <label for="seedSelect">Seed slice:</label>
           <select id="seedSelect">
             <option value="mean">5-seed mean and standard deviation</option>
             <option value="11">Seed 11</option>
@@ -321,7 +433,7 @@
           </select>
         </div>
       </div>
-      <div class="small-note" id="sliceMeta">Showing v0.2.0 five-seed mean across seeds 11, 23, 37, 53, and 71.</div>
+      <div class="ledger-note" id="sliceMeta">Showing DINOv2-S/14 with free-air calibration five-seed mean.</div>
     </div>
 
     <div class="chart-grid">
@@ -347,29 +459,32 @@
       </div>
     </div>
 
-    <table id="metricsTable">
-      <thead>
-        <tr>
-          <th>Method</th>
-          <th>Gate 1 force R2</th>
-          <th>Free-air gravity leak</th>
-          <th>Gate 2 live control</th>
-          <th>Wipe scrub</th>
-          <th>Door handle</th>
-          <th>Suite A 2-cam dropout R2</th>
-          <th>Gate 3 blackout drift</th>
-        </tr>
-      </thead>
-      <tbody id="metricsBody"></tbody>
-    </table>
+    <div class="table-wrap">
+      <table id="metricsTable">
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Gate 1 force R2</th>
+            <th>Free-air gravity leak</th>
+            <th>Gate 2 live control</th>
+            <th>Wipe scrub</th>
+            <th>Door handle</th>
+            <th>Suite A 2-cam dropout R2</th>
+            <th>Suite A wrist latch R2</th>
+            <th>Gate 3 blackout drift</th>
+          </tr>
+        </thead>
+        <tbody id="metricsBody"></tbody>
+      </table>
+    </div>
   </section>
 
   <section>
-    <h2>Standalone GitHub repository and Google Colab RTX Pro notebooks</h2>
+    <h2>Practical guidance and Colab RTX Pro runner</h2>
     <div class="callout">
-      <h3>Ready for one-click execution on Google Colab RTX Pro</h3>
+      <h3 style="margin-bottom:8px;">When to choose DINOv2-S/14 vs. DINOv2-B/14</h3>
       <p style="margin-bottom:0;">
-        <code>jepa-lossy-multimodal</code> is published in its own separate GitHub repository at <code>TPFLegionaire/jepa-lossy-multimodal</code> while <code>jepa-gramreg</code> v1.9.0 stays untouched. Two pre-rendered 150 DPI notebooks are included in <code>notebooks/</code>: <code>lossy_multimodal_jepa_quickstart.ipynb</code> for interactive free-air calibration and dropout coasting walkthroughs, and <code>colab_rtx_pro_dinov2_b14_killgate.ipynb</code> to launch or extend the five-seed <code>DINOv2-B/14</code> MuJoCo tournament directly on a Google Colab RTX Pro GPU.
+        For datasets near one thousand trajectories, use <code>vit_small_patch14_dinov2.lvd142m</code> with <code>calib_mask_b</code> enabled, which is now the pre-configured default in <code>notebooks/colab_rtx_pro_dinov2_b14_killgate.ipynb</code> on <code>TPFLegionaire/jepa-lossy-multimodal</code>. Reserve <code>vit_base_patch14_dinov2.lvd142m</code> with <code>calib_mask_b</code> for tasks dominated by fine close-up wrist-camera geometry where the <code>+0.0899</code> wrist-latch R-squared gain outweighs encoder width, or when training on larger trajectory buffers.
       </p>
     </div>
   </section>
@@ -392,128 +507,11 @@
   var COLORS = {
     "standard_cross_modal_jepa": "#94a3b8",
     "unaligned_concat_jepa": "#64748b",
-    "standard_infonce_linear_split": "#d68910",
+    "standard_infonce_linear_split": "#b45309",
     "lossy_multimodal_gram_g4": "#0f766e"
   };
 
-  var STORE = {
-    "v020": {
-      "title": "v0.2.0 DINOv2-B/14 + Free-Air Calibration",
-      "aggregated": {
-        "standard_cross_modal_jepa": {
-          "gate1": [-0.1931, 0.0057], "grav": [0.0, 0.0], "gate2": [0.0, 0.0],
-          "wipe": [0.0, 0.0], "door": [0.0, 0.0], "suiteA": [-0.0093, 0.0544], "gate3": [49.49, 6.5096]
-        },
-        "unaligned_concat_jepa": {
-          "gate1": [0.8479, 0.0218], "grav": [0.2711, 0.0255], "gate2": [36.6667, 9.5015],
-          "wipe": [73.3333, 19.0029], "door": [0.0, 0.0], "suiteA": [0.4647, 0.0425], "gate3": [0.0, 0.0]
-        },
-        "standard_infonce_linear_split": {
-          "gate1": [0.8972, 0.0125], "grav": [0.3172, 0.0183], "gate2": [43.3333, 9.1287],
-          "wipe": [76.6667, 19.0029], "door": [10.0, 9.1287], "suiteA": [0.4033, 0.0629], "gate3": [11.9233, 5.0182]
-        },
-        "lossy_multimodal_gram_g4": {
-          "gate1": [0.8631, 0.027], "grav": [0.0, 0.0], "gate2": [60.0, 12.3603],
-          "wipe": [70.0, 18.2574], "door": [50.0, 20.4124], "suiteA": [0.5467, 0.034], "gate3": [1.5134, 0.2838]
-        }
-      },
-      "seeds": {
-        "11": {
-          "elapsed": 221.95,
-          "standard_cross_modal_jepa": {"gate1": -0.1891, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0811, "gate3": 40.6839},
-          "unaligned_concat_jepa": {"gate1": 0.8272, "grav": 0.2735, "gate2": 33.33, "wipe": 66.67, "door": 0.0, "suiteA": 0.3948, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.8898, "grav": 0.3279, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.3844, "gate3": 9.6594},
-          "lossy_multimodal_gram_g4": {"gate1": 0.8701, "grav": 0.0, "gate2": 58.33, "wipe": 66.67, "door": 50.0, "suiteA": 0.5471, "gate3": 1.0509}
-        },
-        "23": {
-          "elapsed": 201.15,
-          "standard_cross_modal_jepa": {"gate1": -0.1886, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": 0.0585, "gate3": 56.8468},
-          "unaligned_concat_jepa": {"gate1": 0.8259, "grav": 0.2827, "gate2": 33.33, "wipe": 66.67, "door": 0.0, "suiteA": 0.4747, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.9035, "grav": 0.3173, "gate2": 58.33, "wipe": 100.0, "door": 16.67, "suiteA": 0.5065, "gate3": 14.6164},
-          "lossy_multimodal_gram_g4": {"gate1": 0.8828, "grav": 0.0, "gate2": 58.33, "wipe": 66.67, "door": 50.0, "suiteA": 0.5666, "gate3": 1.5728}
-        },
-        "37": {
-          "elapsed": 197.42,
-          "standard_cross_modal_jepa": {"gate1": -0.2019, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": 0.0289, "gate3": 51.6848},
-          "unaligned_concat_jepa": {"gate1": 0.8544, "grav": 0.2441, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.4751, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.8959, "grav": 0.2864, "gate2": 33.33, "wipe": 50.0, "door": 16.67, "suiteA": 0.3378, "gate3": 16.7081},
-          "lossy_multimodal_gram_g4": {"gate1": 0.8219, "grav": 0.0, "gate2": 41.67, "wipe": 50.0, "door": 33.33, "suiteA": 0.4982, "gate3": 1.6958}
-        },
-        "53": {
-          "elapsed": 192.36,
-          "standard_cross_modal_jepa": {"gate1": -0.1957, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0313, "gate3": 45.0717},
-          "unaligned_concat_jepa": {"gate1": 0.8536, "grav": 0.2489, "gate2": 25.0, "wipe": 50.0, "door": 0.0, "suiteA": 0.4678, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.9146, "grav": 0.3336, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.4072, "gate3": 4.224},
-          "lossy_multimodal_gram_g4": {"gate1": 0.8887, "grav": 0.0, "gate2": 75.0, "wipe": 66.67, "door": 83.33, "suiteA": 0.5879, "gate3": 1.4701}
-        },
-        "71": {
-          "elapsed": 179.78,
-          "standard_cross_modal_jepa": {"gate1": -0.19, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0216, "gate3": 53.1629},
-          "unaligned_concat_jepa": {"gate1": 0.8782, "grav": 0.3064, "gate2": 50.0, "wipe": 100.0, "door": 0.0, "suiteA": 0.5109, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.8823, "grav": 0.3206, "gate2": 41.67, "wipe": 66.67, "door": 16.67, "suiteA": 0.3808, "gate3": 14.4086},
-          "lossy_multimodal_gram_g4": {"gate1": 0.8522, "grav": 0.0, "gate2": 66.67, "wipe": 100.0, "door": 33.33, "suiteA": 0.5338, "gate3": 1.7774}
-        }
-      }
-    },
-    "v010": {
-      "title": "v0.1.0 DINOv2-S/14 Unmasked Baseline",
-      "aggregated": {
-        "standard_cross_modal_jepa": {
-          "gate1": [-0.1387, 0.0024], "grav": [0.0, 0.0], "gate2": [0.0, 0.0],
-          "wipe": [0.0, 0.0], "door": [0.0, 0.0], "suiteA": [-0.0302, 0.0069], "gate3": [57.3859, 4.5855]
-        },
-        "unaligned_concat_jepa": {
-          "gate1": [0.8579, 0.0129], "grav": [0.3554, 0.0671], "gate2": [30.0, 11.1803],
-          "wipe": [60.0, 22.3607], "door": [0.0, 0.0], "suiteA": [0.4732, 0.0243], "gate3": [0.0, 0.0]
-        },
-        "standard_infonce_linear_split": {
-          "gate1": [0.9383, 0.0068], "grav": [0.3998, 0.0291], "gate2": [55.0, 12.6381],
-          "wipe": [86.6667, 13.9443], "door": [23.3333, 22.3607], "suiteA": [0.4362, 0.042], "gate3": [6.1223, 3.4293]
-        },
-        "lossy_multimodal_gram_g4": {
-          "gate1": [0.7355, 0.0402], "grav": [0.1741, 0.0552], "gate2": [71.6667, 15.1383],
-          "wipe": [83.3333, 11.7851], "door": [60.0, 19.0029], "suiteA": [0.5871, 0.03], "gate3": [3.7189, 0.9023]
-        }
-      },
-      "seeds": {
-        "11": {
-          "elapsed": 182.59,
-          "standard_cross_modal_jepa": {"gate1": -0.1356, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0306, "gate3": 50.255},
-          "unaligned_concat_jepa": {"gate1": 0.8417, "grav": 0.2484, "gate2": 25.0, "wipe": 50.0, "door": 0.0, "suiteA": 0.4528, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.9429, "grav": 0.3882, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.4049, "gate3": 7.284},
-          "lossy_multimodal_gram_g4": {"gate1": 0.7864, "grav": 0.1501, "gate2": 66.67, "wipe": 83.33, "door": 50.0, "suiteA": 0.6245, "gate3": 2.8777}
-        },
-        "23": {
-          "elapsed": 188.08,
-          "standard_cross_modal_jepa": {"gate1": -0.14, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0342, "gate3": 62.8034},
-          "unaligned_concat_jepa": {"gate1": 0.8674, "grav": 0.3982, "gate2": 16.67, "wipe": 33.33, "door": 0.0, "suiteA": 0.5016, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.9343, "grav": 0.3764, "gate2": 66.67, "wipe": 100.0, "door": 33.33, "suiteA": 0.4836, "gate3": 2.9486},
-          "lossy_multimodal_gram_g4": {"gate1": 0.7225, "grav": 0.1273, "gate2": 75.0, "wipe": 83.33, "door": 66.67, "suiteA": 0.5856, "gate3": 3.7434}
-        },
-        "37": {
-          "elapsed": 180.34,
-          "standard_cross_modal_jepa": {"gate1": -0.1371, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0348, "gate3": 58.5564},
-          "unaligned_concat_jepa": {"gate1": 0.8566, "grav": 0.3301, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.444, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.934, "grav": 0.3993, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.4503, "gate3": 11.3229},
-          "lossy_multimodal_gram_g4": {"gate1": 0.7561, "grav": 0.2361, "gate2": 50.0, "wipe": 66.67, "door": 33.33, "suiteA": 0.5593, "gate3": 5.0061}
-        },
-        "53": {
-          "elapsed": 181.19,
-          "standard_cross_modal_jepa": {"gate1": -0.1391, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0183, "gate3": 58.7504},
-          "unaligned_concat_jepa": {"gate1": 0.8499, "grav": 0.3944, "gate2": 25.0, "wipe": 50.0, "door": 0.0, "suiteA": 0.4896, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.948, "grav": 0.3854, "gate2": 58.33, "wipe": 66.67, "door": 50.0, "suiteA": 0.4611, "gate3": 3.2074},
-          "lossy_multimodal_gram_g4": {"gate1": 0.7344, "grav": 0.1258, "gate2": 75.0, "wipe": 83.33, "door": 66.67, "suiteA": 0.6095, "gate3": 4.1084}
-        },
-        "71": {
-          "elapsed": 186.74,
-          "standard_cross_modal_jepa": {"gate1": -0.1417, "grav": 0.0, "gate2": 0.0, "wipe": 0.0, "door": 0.0, "suiteA": -0.0331, "gate3": 56.5644},
-          "unaligned_concat_jepa": {"gate1": 0.8739, "grav": 0.4059, "gate2": 41.67, "wipe": 83.33, "door": 0.0, "suiteA": 0.4781, "gate3": 0.0},
-          "standard_infonce_linear_split": {"gate1": 0.9323, "grav": 0.4497, "gate2": 66.67, "wipe": 100.0, "door": 33.33, "suiteA": 0.3811, "gate3": 5.8486},
-          "lossy_multimodal_gram_g4": {"gate1": 0.6781, "grav": 0.2312, "gate2": 91.67, "wipe": 100.0, "door": 83.33, "suiteA": 0.5566, "gate3": 2.8589}
-        }
-      }
-    }
-  };
+  var STORE = {"s14_calibrated":{"title":"DINOv2-S/14 with free-air calibration, Pareto winner","aggregated":{"standard_cross_modal_jepa":{"gate1":[-0.1387,0.0024],"grav":[0.0,0.0],"gate2":[0.0,0.0],"wipe":[0.0,0.0],"door":[0.0,0.0],"suiteA":[-0.0302,0.0069],"wrist":[-0.0116,0.0008],"gate3":[57.3859,4.5855]},"unaligned_concat_jepa":{"gate1":[0.8579,0.0129],"grav":[0.3554,0.0671],"gate2":[30.0,11.1803],"wipe":[60.0,22.3607],"door":[0.0,0.0],"suiteA":[0.4732,0.0243],"wrist":[0.3574,0.053],"gate3":[0.0,0.0]},"standard_infonce_linear_split":{"gate1":[0.9383,0.0068],"grav":[0.3998,0.0291],"gate2":[55.0,12.6381],"wipe":[86.6667,13.9443],"door":[23.3333,22.3607],"suiteA":[0.4362,0.042],"wrist":[0.3117,0.0161],"gate3":[6.1223,3.4293]},"lossy_multimodal_gram_g4":{"gate1":[0.8938,0.0211],"grav":[0.0294,0.0337],"gate2":[70.0,7.4536],"wipe":[73.3333,22.3607],"door":[66.6667,11.7851],"suiteA":[0.5871,0.03],"wrist":[0.3353,0.0624],"gate3":[1.3297,0.314]}},"seeds":{"11":{"elapsed":253.87,"standard_cross_modal_jepa":{"gate1":-0.1356,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0306,"wrist":-0.0106,"gate3":50.255},"unaligned_concat_jepa":{"gate1":0.8417,"grav":0.2484,"gate2":25.0,"wipe":50.0,"door":0.0,"suiteA":0.4528,"wrist":0.3427,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9429,"grav":0.3882,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4049,"wrist":0.288,"gate3":7.284},"lossy_multimodal_gram_g4":{"gate1":0.882,"grav":0.0112,"gate2":75.0,"wipe":100.0,"door":50.0,"suiteA":0.6245,"wrist":0.4011,"gate3":0.9605}},"23":{"elapsed":273.73,"standard_cross_modal_jepa":{"gate1":-0.14,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0342,"wrist":-0.0127,"gate3":62.8034},"unaligned_concat_jepa":{"gate1":0.8674,"grav":0.3982,"gate2":16.67,"wipe":33.33,"door":0.0,"suiteA":0.5016,"wrist":0.3845,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9343,"grav":0.3764,"gate2":66.67,"wipe":100.0,"door":33.33,"suiteA":0.4836,"wrist":0.3022,"gate3":2.9486},"lossy_multimodal_gram_g4":{"gate1":0.9029,"grav":0.0,"gate2":75.0,"wipe":83.33,"door":66.67,"suiteA":0.5856,"wrist":0.3503,"gate3":1.3599}},"37":{"elapsed":267.45,"standard_cross_modal_jepa":{"gate1":-0.1371,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0348,"wrist":-0.0118,"gate3":58.5564},"unaligned_concat_jepa":{"gate1":0.8566,"grav":0.3301,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.444,"wrist":0.3841,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.934,"grav":0.3993,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4503,"wrist":0.3194,"gate3":11.3229},"lossy_multimodal_gram_g4":{"gate1":0.9106,"grav":0.0359,"gate2":75.0,"wipe":83.33,"door":66.67,"suiteA":0.5593,"wrist":0.3087,"gate3":1.3119}},"53":{"elapsed":268.35,"standard_cross_modal_jepa":{"gate1":-0.1391,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0183,"wrist":-0.0109,"gate3":58.7504},"unaligned_concat_jepa":{"gate1":0.8499,"grav":0.3944,"gate2":25.0,"wipe":50.0,"door":0.0,"suiteA":0.4896,"wrist":0.2714,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.948,"grav":0.3854,"gate2":58.33,"wipe":66.67,"door":50.0,"suiteA":0.4611,"wrist":0.324,"gate3":3.2074},"lossy_multimodal_gram_g4":{"gate1":0.9112,"grav":0.015,"gate2":66.67,"wipe":50.0,"door":83.33,"suiteA":0.6095,"wrist":0.3747,"gate3":1.1973}},"71":{"elapsed":261.31,"standard_cross_modal_jepa":{"gate1":-0.1417,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0333,"wrist":-0.0118,"gate3":56.5643},"unaligned_concat_jepa":{"gate1":0.8737,"grav":0.4059,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4779,"wrist":0.4041,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9324,"grav":0.4498,"gate2":66.67,"wipe":100.0,"door":33.33,"suiteA":0.3814,"wrist":0.3251,"gate3":5.8486},"lossy_multimodal_gram_g4":{"gate1":0.8624,"grav":0.0849,"gate2":58.33,"wipe":50.0,"door":66.67,"suiteA":0.5566,"wrist":0.2416,"gate3":1.819}}}},"b14_calibrated":{"title":"DINOv2-B/14 with free-air calibration","aggregated":{"standard_cross_modal_jepa":{"gate1":[-0.1931,0.0057],"grav":[0.0,0.0],"gate2":[0.0,0.0],"wipe":[0.0,0.0],"door":[0.0,0.0],"suiteA":[-0.0093,0.0544],"wrist":[-0.0066,0.0064],"gate3":[49.49,6.5096]},"unaligned_concat_jepa":{"gate1":[0.8479,0.0218],"grav":[0.2711,0.0255],"gate2":[36.6667,9.5015],"wipe":[73.3333,19.0029],"door":[0.0,0.0],"suiteA":[0.4647,0.0425],"wrist":[0.3187,0.048],"gate3":[0.0,0.0]},"standard_infonce_linear_split":{"gate1":[0.8972,0.0125],"grav":[0.3172,0.0183],"gate2":[43.3333,9.1287],"wipe":[76.6667,19.0029],"door":[10.0,9.1287],"suiteA":[0.4033,0.0629],"wrist":[0.3535,0.0421],"gate3":[11.9233,5.0182]},"lossy_multimodal_gram_g4":{"gate1":[0.8631,0.027],"grav":[0.0,0.0],"gate2":[60.0,12.3603],"wipe":[70.0,18.2574],"door":[50.0,20.4124],"suiteA":[0.5467,0.034],"wrist":[0.4252,0.0323],"gate3":[1.5134,0.2838]}},"seeds":{"11":{"elapsed":221.95,"standard_cross_modal_jepa":{"gate1":-0.1891,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0811,"wrist":-0.0153,"gate3":40.6839},"unaligned_concat_jepa":{"gate1":0.8272,"grav":0.2735,"gate2":33.33,"wipe":66.67,"door":0.0,"suiteA":0.3948,"wrist":0.3072,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.8898,"grav":0.3279,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.3844,"wrist":0.3443,"gate3":9.6594},"lossy_multimodal_gram_g4":{"gate1":0.8701,"grav":0.0,"gate2":58.33,"wipe":66.67,"door":50.0,"suiteA":0.5471,"wrist":0.4278,"gate3":1.0509}},"23":{"elapsed":201.15,"standard_cross_modal_jepa":{"gate1":-0.1886,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":0.0585,"wrist":-0.0002,"gate3":56.8468},"unaligned_concat_jepa":{"gate1":0.8259,"grav":0.2827,"gate2":33.33,"wipe":66.67,"door":0.0,"suiteA":0.4747,"wrist":0.2777,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9035,"grav":0.3173,"gate2":58.33,"wipe":100.0,"door":16.67,"suiteA":0.5065,"wrist":0.3656,"gate3":14.6164},"lossy_multimodal_gram_g4":{"gate1":0.8828,"grav":0.0,"gate2":58.33,"wipe":66.67,"door":50.0,"suiteA":0.5666,"wrist":0.4155,"gate3":1.5728}},"37":{"elapsed":197.42,"standard_cross_modal_jepa":{"gate1":-0.2019,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":0.0289,"wrist":-0.0033,"gate3":51.6848},"unaligned_concat_jepa":{"gate1":0.8544,"grav":0.2441,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4751,"wrist":0.3569,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.8959,"grav":0.2864,"gate2":33.33,"wipe":50.0,"door":16.67,"suiteA":0.3378,"wrist":0.2853,"gate3":16.7081},"lossy_multimodal_gram_g4":{"gate1":0.8219,"grav":0.0,"gate2":41.67,"wipe":50.0,"door":33.33,"suiteA":0.4982,"wrist":0.4542,"gate3":1.6958}},"53":{"elapsed":192.36,"standard_cross_modal_jepa":{"gate1":-0.1957,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0313,"wrist":-0.0028,"gate3":45.0717},"unaligned_concat_jepa":{"gate1":0.8536,"grav":0.2489,"gate2":25.0,"wipe":50.0,"door":0.0,"suiteA":0.4678,"wrist":0.2719,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9146,"grav":0.3336,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4072,"wrist":0.3799,"gate3":4.224},"lossy_multimodal_gram_g4":{"gate1":0.8887,"grav":0.0,"gate2":75.0,"wipe":66.67,"door":83.33,"suiteA":0.5879,"wrist":0.4531,"gate3":1.4701}},"71":{"elapsed":179.78,"standard_cross_modal_jepa":{"gate1":-0.19,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0216,"wrist":-0.0115,"gate3":53.1629},"unaligned_concat_jepa":{"gate1":0.8782,"grav":0.3064,"gate2":50.0,"wipe":100.0,"door":0.0,"suiteA":0.5109,"wrist":0.38,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.8823,"grav":0.3206,"gate2":41.67,"wipe":66.67,"door":16.67,"suiteA":0.3808,"wrist":0.3925,"gate3":14.4086},"lossy_multimodal_gram_g4":{"gate1":0.8522,"grav":0.0,"gate2":66.67,"wipe":100.0,"door":33.33,"suiteA":0.5338,"wrist":0.3757,"gate3":1.7774}}}},"b14_unmasked":{"title":"DINOv2-B/14 without free-air calibration","aggregated":{"standard_cross_modal_jepa":{"gate1":[-0.1931,0.0057],"grav":[0.0,0.0],"gate2":[0.0,0.0],"wipe":[0.0,0.0],"door":[0.0,0.0],"suiteA":[-0.0093,0.0544],"wrist":[-0.0066,0.0064],"gate3":[49.49,6.5096]},"unaligned_concat_jepa":{"gate1":[0.8479,0.0218],"grav":[0.2711,0.0255],"gate2":[36.6667,9.5015],"wipe":[73.3333,19.0029],"door":[0.0,0.0],"suiteA":[0.4647,0.0425],"wrist":[0.3187,0.048],"gate3":[0.0,0.0]},"standard_infonce_linear_split":{"gate1":[0.8972,0.0125],"grav":[0.3172,0.0183],"gate2":[43.3333,9.1287],"wipe":[76.6667,19.0029],"door":[10.0,9.1287],"suiteA":[0.4033,0.0629],"wrist":[0.3535,0.0421],"gate3":[11.9233,5.0182]},"lossy_multimodal_gram_g4":{"gate1":[0.7704,0.07],"grav":[0.0127,0.014],"gate2":[65.0,10.8653],"wipe":[73.3333,14.9071],"door":[56.6667,22.3607],"suiteA":[0.5467,0.034],"wrist":[0.4252,0.0323],"gate3":[3.8373,1.3008]}},"seeds":{"11":{"elapsed":226.38,"standard_cross_modal_jepa":{"gate1":-0.1891,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0811,"wrist":-0.0153,"gate3":40.6839},"unaligned_concat_jepa":{"gate1":0.8272,"grav":0.2735,"gate2":33.33,"wipe":66.67,"door":0.0,"suiteA":0.3948,"wrist":0.3072,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.8898,"grav":0.3279,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.3844,"wrist":0.3443,"gate3":9.6594},"lossy_multimodal_gram_g4":{"gate1":0.8233,"grav":0.0285,"gate2":50.0,"wipe":83.33,"door":16.67,"suiteA":0.5471,"wrist":0.4278,"gate3":3.1524}},"23":{"elapsed":200.57,"standard_cross_modal_jepa":{"gate1":-0.1886,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":0.0585,"wrist":-0.0002,"gate3":56.8468},"unaligned_concat_jepa":{"gate1":0.8259,"grav":0.2827,"gate2":33.33,"wipe":66.67,"door":0.0,"suiteA":0.4747,"wrist":0.2777,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9035,"grav":0.3173,"gate2":58.33,"wipe":100.0,"door":16.67,"suiteA":0.5065,"wrist":0.3656,"gate3":14.6164},"lossy_multimodal_gram_g4":{"gate1":0.7699,"grav":0.0,"gate2":75.0,"wipe":83.33,"door":66.67,"suiteA":0.5666,"wrist":0.4155,"gate3":5.4693}},"37":{"elapsed":189.79,"standard_cross_modal_jepa":{"gate1":-0.2019,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":0.0289,"wrist":-0.0033,"gate3":51.6848},"unaligned_concat_jepa":{"gate1":0.8544,"grav":0.2441,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4751,"wrist":0.3569,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.8959,"grav":0.2864,"gate2":33.33,"wipe":50.0,"door":16.67,"suiteA":0.3378,"wrist":0.2853,"gate3":16.7081},"lossy_multimodal_gram_g4":{"gate1":0.7852,"grav":0.0,"gate2":66.67,"wipe":66.67,"door":66.67,"suiteA":0.4982,"wrist":0.4542,"gate3":3.4476}},"53":{"elapsed":188.04,"standard_cross_modal_jepa":{"gate1":-0.1957,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0313,"wrist":-0.0028,"gate3":45.0717},"unaligned_concat_jepa":{"gate1":0.8536,"grav":0.2489,"gate2":25.0,"wipe":50.0,"door":0.0,"suiteA":0.4678,"wrist":0.2719,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9146,"grav":0.3336,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4072,"wrist":0.3799,"gate3":4.224},"lossy_multimodal_gram_g4":{"gate1":0.8216,"grav":0.0265,"gate2":75.0,"wipe":83.33,"door":66.67,"suiteA":0.5879,"wrist":0.4531,"gate3":2.2685}},"71":{"elapsed":186.63,"standard_cross_modal_jepa":{"gate1":-0.19,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0216,"wrist":-0.0115,"gate3":53.1629},"unaligned_concat_jepa":{"gate1":0.8782,"grav":0.3064,"gate2":50.0,"wipe":100.0,"door":0.0,"suiteA":0.5109,"wrist":0.38,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.8823,"grav":0.3206,"gate2":41.67,"wipe":66.67,"door":16.67,"suiteA":0.3808,"wrist":0.3925,"gate3":14.4086},"lossy_multimodal_gram_g4":{"gate1":0.6523,"grav":0.0087,"gate2":58.33,"wipe":50.0,"door":66.67,"suiteA":0.5338,"wrist":0.3757,"gate3":4.8486}}}},"s14_unmasked":{"title":"DINOv2-S/14 without free-air calibration, v0.1.0 baseline","aggregated":{"standard_cross_modal_jepa":{"gate1":[-0.1387,0.0024],"grav":[0.0,0.0],"gate2":[0.0,0.0],"wipe":[0.0,0.0],"door":[0.0,0.0],"suiteA":[-0.0302,0.0069],"wrist":[-0.0116,0.0008],"gate3":[57.3859,4.5855]},"unaligned_concat_jepa":{"gate1":[0.8579,0.0129],"grav":[0.3554,0.0671],"gate2":[30.0,11.1803],"wipe":[60.0,22.3607],"door":[0.0,0.0],"suiteA":[0.4732,0.0243],"wrist":[0.3574,0.053],"gate3":[0.0,0.0]},"standard_infonce_linear_split":{"gate1":[0.9383,0.0068],"grav":[0.3998,0.0291],"gate2":[55.0,12.6381],"wipe":[86.6667,13.9443],"door":[23.3333,22.3607],"suiteA":[0.4362,0.042],"wrist":[0.3117,0.0161],"gate3":[6.1223,3.4293]},"lossy_multimodal_gram_g4":{"gate1":[0.7355,0.0402],"grav":[0.1741,0.0552],"gate2":[71.6667,15.1383],"wipe":[83.3333,11.7851],"door":[60.0,19.0029],"suiteA":[0.5871,0.03],"wrist":[0.3353,0.0624],"gate3":[3.7189,0.9023]}},"seeds":{"11":{"elapsed":182.59,"standard_cross_modal_jepa":{"gate1":-0.1356,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0306,"wrist":-0.0106,"gate3":50.255},"unaligned_concat_jepa":{"gate1":0.8417,"grav":0.2484,"gate2":25.0,"wipe":50.0,"door":0.0,"suiteA":0.4528,"wrist":0.3427,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9429,"grav":0.3882,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4049,"wrist":0.288,"gate3":7.284},"lossy_multimodal_gram_g4":{"gate1":0.7864,"grav":0.1501,"gate2":66.67,"wipe":83.33,"door":50.0,"suiteA":0.6245,"wrist":0.4011,"gate3":2.8777}},"23":{"elapsed":188.08,"standard_cross_modal_jepa":{"gate1":-0.14,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0342,"wrist":-0.0127,"gate3":62.8034},"unaligned_concat_jepa":{"gate1":0.8674,"grav":0.3982,"gate2":16.67,"wipe":33.33,"door":0.0,"suiteA":0.5016,"wrist":0.3845,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9343,"grav":0.3764,"gate2":66.67,"wipe":100.0,"door":33.33,"suiteA":0.4836,"wrist":0.3022,"gate3":2.9486},"lossy_multimodal_gram_g4":{"gate1":0.7225,"grav":0.1273,"gate2":75.0,"wipe":83.33,"door":66.67,"suiteA":0.5856,"wrist":0.3503,"gate3":3.7434}},"37":{"elapsed":180.34,"standard_cross_modal_jepa":{"gate1":-0.1371,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0348,"wrist":-0.0118,"gate3":58.5564},"unaligned_concat_jepa":{"gate1":0.8566,"grav":0.3301,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.444,"wrist":0.3841,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.934,"grav":0.3993,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4503,"wrist":0.3194,"gate3":11.3229},"lossy_multimodal_gram_g4":{"gate1":0.7561,"grav":0.2361,"gate2":50.0,"wipe":66.67,"door":33.33,"suiteA":0.5593,"wrist":0.3087,"gate3":5.0061}},"53":{"elapsed":181.19,"standard_cross_modal_jepa":{"gate1":-0.1391,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0183,"wrist":-0.0109,"gate3":58.7504},"unaligned_concat_jepa":{"gate1":0.8499,"grav":0.3944,"gate2":25.0,"wipe":50.0,"door":0.0,"suiteA":0.4896,"wrist":0.2714,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.948,"grav":0.3854,"gate2":58.33,"wipe":66.67,"door":50.0,"suiteA":0.4611,"wrist":0.324,"gate3":3.2074},"lossy_multimodal_gram_g4":{"gate1":0.7344,"grav":0.1258,"gate2":75.0,"wipe":83.33,"door":66.67,"suiteA":0.6095,"wrist":0.3747,"gate3":4.1084}},"71":{"elapsed":186.74,"standard_cross_modal_jepa":{"gate1":-0.1417,"grav":0.0,"gate2":0.0,"wipe":0.0,"door":0.0,"suiteA":-0.0333,"wrist":-0.0118,"gate3":56.5643},"unaligned_concat_jepa":{"gate1":0.8737,"grav":0.4059,"gate2":41.67,"wipe":83.33,"door":0.0,"suiteA":0.4779,"wrist":0.4041,"gate3":0.0},"standard_infonce_linear_split":{"gate1":0.9324,"grav":0.4498,"gate2":66.67,"wipe":100.0,"door":33.33,"suiteA":0.3814,"wrist":0.3251,"gate3":5.8486},"lossy_multimodal_gram_g4":{"gate1":0.6782,"grav":0.231,"gate2":91.67,"wipe":100.0,"door":83.33,"suiteA":0.5566,"wrist":0.2416,"gate3":2.8589}}}}};
 
   function getVal(ver, mode, method, key) {
     if (mode === "mean") {
@@ -544,16 +542,16 @@
       var clamped = Math.max(0, v);
       var barW = Math.min(plotW, (clamped / maxScale) * plotW);
       var y = topY + i * rowH;
-      svg += '<text x="' + (padL - 10) + '" y="' + (y + 16) + '" text-anchor="end" font-size="11.5" fill="#1a1a2e" font-weight="' + (m === "lossy_multimodal_gram_g4" ? "700" : "500") + '">' + LABELS[m] + '<\/text>';
-      svg += '<rect x="' + padL + '" y="' + y + '" width="' + plotW + '" height="22" rx="4" fill="#f1f3f7"><\/rect>';
+      svg += '<text x="' + (padL - 10) + '" y="' + (y + 16) + '" text-anchor="end" font-family="Segoe UI, sans-serif" font-size="11.5" fill="#181a24" font-weight="' + (m === "lossy_multimodal_gram_g4" ? "700" : "500") + '">' + LABELS[m] + '<\/text>';
+      svg += '<rect x="' + padL + '" y="' + y + '" width="' + plotW + '" height="22" rx="4" fill="#eef1f6"><\/rect>';
       svg += '<rect x="' + padL + '" y="' + y + '" width="' + Math.max(2, barW).toFixed(1) + '" height="22" rx="4" fill="' + COLORS[m] + '"><\/rect>';
       var txt = v.toFixed(digits) + (isPct ? "%" : "");
-      svg += '<text x="' + (padL + Math.max(4, barW) + 6).toFixed(1) + '" y="' + (y + 15) + '" font-size="11.5" fill="#1a1a2e" font-weight="700">' + txt + '<\/text>';
+      svg += '<text x="' + (padL + Math.max(4, barW) + 6).toFixed(1) + '" y="' + (y + 15) + '" font-family="Segoe UI, sans-serif" font-size="11.5" fill="#181a24" font-weight="700">' + txt + '<\/text>';
     }
     if (typeof thresholdVal === "number") {
       var tx = padL + (thresholdVal / maxScale) * plotW;
       svg += '<line x1="' + tx.toFixed(1) + '" y1="8" x2="' + tx.toFixed(1) + '" y2="' + (topY + 4 * rowH - 6) + '" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4,3"><\/line>';
-      svg += '<text x="' + tx.toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle" font-size="10.5" fill="#0b5345" font-weight="600">' + thresholdLabel + '<\/text>';
+      svg += '<text x="' + tx.toFixed(1) + '" y="' + (h - 6) + '" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10.5" fill="#0b4f4a" font-weight="600">' + thresholdLabel + '<\/text>';
     }
     svg += '<\/svg>';
     el.innerHTML = svg;
@@ -562,41 +560,81 @@
   function renderAll() {
     var verEl = document.getElementById("verSelect");
     var selEl = document.getElementById("seedSelect");
-    var ver = verEl ? verEl.value : "v020";
+    var ver = verEl ? verEl.value : "s14_calibrated";
     var mode = selEl ? selEl.value : "mean";
 
     var g1 = getVal(ver, mode, "lossy_multimodal_gram_g4", "gate1");
+    var sym1 = getVal(ver, mode, "standard_cross_modal_jepa", "gate1");
     var g2 = getVal(ver, mode, "lossy_multimodal_gram_g4", "gate2");
-    var g3 = getVal(ver, mode, "lossy_multimodal_gram_g4", "gate3");
     var cat2 = getVal(ver, mode, "unaligned_concat_jepa", "gate2");
+    var g3 = getVal(ver, mode, "lossy_multimodal_gram_g4", "gate3");
 
     var card1 = document.getElementById("cardGate1");
     var tag1 = document.getElementById("tagGate1");
     var num1 = document.getElementById("numGate1");
+    var note1 = document.getElementById("noteGate1");
+    var card2 = document.getElementById("cardGate2");
+    var tag2 = document.getElementById("tagGate2");
     var num2 = document.getElementById("numGate2");
+    var note2 = document.getElementById("noteGate2");
+    var card3 = document.getElementById("cardGate3");
+    var tag3 = document.getElementById("tagGate3");
     var num3 = document.getElementById("numGate3");
+    var note3 = document.getElementById("noteGate3");
+
     if (num1) num1.textContent = g1.toFixed(4);
     if (num2) num2.textContent = g2.toFixed(2) + "%";
     if (num3) num3.textContent = g3.toFixed(2) + "%";
+
     if (card1 && tag1) {
       if (g1 >= 0.80) {
-        card1.className = "gate-card gate-pass";
-        tag1.textContent = "Kill-gate 1: Passed + 0.80 goal";
+        card1.className = "ledger-row ledger-pass";
+        tag1.textContent = "Passed + 0.80 goal";
       } else if (g1 >= 0.75) {
-        card1.className = "gate-card gate-pass";
-        tag1.textContent = "Kill-gate 1: Passed";
+        card1.className = "ledger-row ledger-pass";
+        tag1.textContent = "Passed 0.75 bar";
       } else {
-        card1.className = "gate-card gate-warn";
-        tag1.textContent = "Kill-gate 1: Borderline";
+        card1.className = "ledger-row ledger-warn";
+        tag1.textContent = "Below 0.75 bar";
       }
+    }
+    if (note1) {
+      note1.textContent = "LossyMM g4 scored " + g1.toFixed(4) + " while Standard Cross-Modal JEPA collapsed to " + sym1.toFixed(4) + ".";
+    }
+
+    var margin2 = g2 - cat2;
+    if (card2 && tag2) {
+      if (margin2 >= 10.0) {
+        card2.className = "ledger-row ledger-pass";
+        tag2.textContent = "Passed +" + margin2.toFixed(1) + " pp";
+      } else {
+        card2.className = "ledger-row ledger-warn";
+        tag2.textContent = "Margin " + margin2.toFixed(1) + " pp";
+      }
+    }
+    if (note2) {
+      note2.textContent = "Beat Two Separate JEPAs at " + cat2.toFixed(2) + "% by " + (margin2 >= 0 ? "+" : "") + margin2.toFixed(2) + " percentage points and Standard Cross-Modal JEPA at 0.00%.";
+    }
+
+    if (card3 && tag3) {
+      if (g3 <= 5.0) {
+        card3.className = "ledger-row ledger-pass";
+        tag3.textContent = "Passed < 5.0%";
+      } else {
+        card3.className = "ledger-row ledger-warn";
+        tag3.textContent = "Above 5.0% limit";
+      }
+    }
+    if (note3) {
+      note3.textContent = "Private memory drift stayed at " + g3.toFixed(2) + "% under 40% camera blackouts while frozen jepa-gramreg v1.9.0 remained untouched.";
     }
 
     var meta = document.getElementById("sliceMeta");
     if (meta) {
       if (mode === "mean") {
-        meta.textContent = "Showing " + STORE[ver].title + " five-seed mean and sample standard deviation.";
+        meta.textContent = "Showing " + STORE[ver].title + ", five-seed mean and sample standard deviation.";
       } else {
-        meta.textContent = "Showing " + STORE[ver].title + " on Seed " + mode + ", elapsed " + STORE[ver].seeds[mode].elapsed.toFixed(1) + " seconds.";
+        meta.textContent = "Showing " + STORE[ver].title + " on Seed " + mode + ", runtime " + STORE[ver].seeds[mode].elapsed.toFixed(1) + " seconds.";
       }
     }
 
@@ -619,6 +657,7 @@
         "<td>" + fmtVal(ver, mode, m, "wipe", true, 1) + "<\/td>" +
         "<td>" + fmtVal(ver, mode, m, "door", true, 1) + "<\/td>" +
         "<td>" + fmtVal(ver, mode, m, "suiteA", false, 3) + "<\/td>" +
+        "<td>" + fmtVal(ver, mode, m, "wrist", false, 3) + "<\/td>" +
         "<td>" + fmtVal(ver, mode, m, "gate3", true, 2) + "<\/td>" +
         "<\/tr>";
     }
