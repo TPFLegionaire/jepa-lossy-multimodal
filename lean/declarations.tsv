@@ -1,0 +1,2 @@
+paper_theorem	lean_file	declaration	kernel_axioms
+Theorem 1 (Lossy Multimodal Intersection-Complement Factorization, Curved-Gravity Residualization & Blackout Invariance)	LossyMultimodalProof.lean	LossyMultimodalJEPA.theorem1_lossy_multimodal_intersection_complement_verified	propext,Quot.sound

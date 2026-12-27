@@ -1,0 +1,150 @@
+import LossyMultimodalStatement
+
+namespace LossyMultimodalJEPA
+
+private theorem sq_pos_of_ne_zero (x : Int) (hx : x ≠ 0) : 0 < x * x := by
+  rcases Int.lt_trichotomy x 0 with hlt | heq | hgt
+  · have hpos : 0 < -x := Int.neg_pos_of_neg hlt
+    have hmul : 0 < (-x) * (-x) := Int.mul_pos hpos hpos
+    have heq2 : (-x) * (-x) = x * x := by
+      rw [Int.neg_mul_neg]
+    rw [← heq2]
+    exact hmul
+  · exact False.elim (hx heq)
+  · exact Int.mul_pos hgt hgt
+
+private theorem sq_nonneg (x : Int) : 0 ≤ x * x := by
+  rcases Int.lt_trichotomy x 0 with hlt | heq | hgt
+  · exact Int.le_of_lt (sq_pos_of_ne_zero x (Int.ne_of_lt hlt))
+  · subst heq
+    decide
+  · exact Int.le_of_lt (Int.mul_pos hgt hgt)
+
+private theorem parallelogram_int (u v : Int) :
+    2 * (u * u + v * v) = (u + v) * (u + v) + (u - v) * (u - v) := by
+  simp only [Int.add_mul, Int.mul_add, Int.sub_mul, Int.mul_sub, Int.mul_comm v u]
+  omega
+
+theorem part1a_symmetric_parallelogram (zA zBPos zBNeg : Int) :
+    TwiceSymmetricCrossModalRisk zA zBPos zBNeg =
+      (2 * zA - zBPos - zBNeg) * (2 * zA - zBPos - zBNeg) + (zBPos - zBNeg) * (zBPos - zBNeg) := by
+  unfold TwiceSymmetricCrossModalRisk
+  have h1 := parallelogram_int (zA - zBPos) (zA - zBNeg)
+  have hsum : (zA - zBPos) + (zA - zBNeg) = 2 * zA - zBPos - zBNeg := by omega
+  have hdiff : (zA - zBPos) - (zA - zBNeg) = zBNeg - zBPos := by omega
+  have hsq : (zBNeg - zBPos) * (zBNeg - zBPos) = (zBPos - zBNeg) * (zBPos - zBNeg) := by
+    have hneg : zBNeg - zBPos = -(zBPos - zBNeg) := by omega
+    rw [hneg, Int.neg_mul_neg]
+  rw [h1, hsum, hdiff, hsq]
+
+theorem part1b_collapsed_force_regret (u kF f : Int) (hk : kF ≠ 0) (hf : f ≠ 0) :
+    2 * ((kF * f) * (kF * f)) ≤ TwoForceControlRegretSq u u kF f ∧
+    0 < TwoForceControlRegretSq u u kF f := by
+  unfold TwoForceControlRegretSq
+  let t := kF * f
+  change 2 * (t * t) ≤ (u - t) * (u - t) + (u - (-t)) * (u - (-t)) ∧
+         0 < (u - t) * (u - t) + (u - (-t)) * (u - (-t))
+  have hid : (u - t) * (u - t) + (u - (-t)) * (u - (-t)) = 2 * (u * u) + 2 * (t * t) := by
+    have hplus : u - (-t) = u + t := by omega
+    rw [hplus, Int.sub_mul, Int.mul_sub, Int.mul_sub, Int.add_mul, Int.mul_add, Int.mul_add]
+    have hcomm : u * t = t * u := Int.mul_comm u t
+    omega
+  rw [hid]
+  have hu2 : 0 ≤ u * u := sq_nonneg u
+  have ht_ne : t ≠ 0 := Int.mul_ne_zero hk hf
+  have ht2 : 0 < t * t := sq_pos_of_ne_zero t ht_ne
+  constructor
+  · omega
+  · omega
+
+theorem part2a_curved_pose_gravity_cheats_linear_cov (L : Int) (hL : L ≠ 0) :
+    CurvedPoseGravitySum3 L = 0 ∧
+    CurvedPoseLinearCov3 L = 0 ∧
+    0 < CurvedPoseEnergySq3 L := by
+  unfold CurvedPoseGravitySum3 CurvedPoseLinearCov3 CurvedPoseEnergySq3 CurvedPoseGravityMode
+  have hnegSq : (-L) * (-L) = L * L := Int.neg_mul_neg L L
+  have hzeroSq : (0 : Int) * 0 = 0 := by decide
+  rw [hnegSq, hzeroSq]
+  let s := L * L
+  have hs_pos : 0 < s := sq_pos_of_ne_zero L hL
+  have hsum : (3 * s - 2 * s) + (3 * 0 - 2 * s) + (3 * s - 2 * s) = 0 := by omega
+  have hcov : (-L) * (3 * s - 2 * s) + 0 * (3 * 0 - 2 * s) + L * (3 * s - 2 * s) = 0 := by
+    have hsub : 3 * s - 2 * s = s := by omega
+    rw [hsub]
+    have hnegMul : (-L) * s = -(L * s) := Int.neg_mul L s
+    rw [hnegMul]
+    omega
+  have henergy :
+      0 < (3 * s - 2 * s) * (3 * s - 2 * s) +
+          (3 * 0 - 2 * s) * (3 * 0 - 2 * s) +
+          (3 * s - 2 * s) * (3 * s - 2 * s) := by
+    have hsub1 : 3 * s - 2 * s = s := by omega
+    have hsub2 : 3 * 0 - 2 * s = -(2 * s) := by omega
+    rw [hsub1, hsub2]
+    have hs2 : 0 < s * s := Int.mul_pos hs_pos hs_pos
+    have hmid : (-(2 * s)) * (-(2 * s)) = (2 * s) * (2 * s) := Int.neg_mul_neg (2 * s) (2 * s)
+    rw [hmid]
+    have h2s_pos : 0 < 2 * s := by omega
+    have h4s2 : 0 < (2 * s) * (2 * s) := Int.mul_pos h2s_pos h2s_pos
+    omega
+  exact ⟨hsum, hcov, henergy⟩
+
+theorem part2b_residualization_cancels_nonlinear_leakage (poseLeak f : Int) (hf : f ≠ 0) :
+    ResidualizedPrivateLatent poseLeak 0 poseLeak = 0 ∧
+    ResidualizedPrivateLatent poseLeak f poseLeak = f ∧
+    0 < (ResidualizedPrivateLatent poseLeak f poseLeak) * (ResidualizedPrivateLatent poseLeak f poseLeak) +
+        (ResidualizedPrivateLatent poseLeak (-f) poseLeak) * (ResidualizedPrivateLatent poseLeak (-f) poseLeak) := by
+  unfold ResidualizedPrivateLatent
+  have h0 : (poseLeak + 0) - poseLeak = 0 := by omega
+  have h1 : (poseLeak + f) - poseLeak = f := by omega
+  have h2 : (poseLeak + (-f)) - poseLeak = -f := by omega
+  rw [h0, h1, h2]
+  have hf2 : 0 < f * f := sq_pos_of_ne_zero f hf
+  have hnf2 : (-f) * (-f) = f * f := Int.neg_mul_neg f f
+  rw [hnf2]
+  exact ⟨rfl, rfl, by omega⟩
+
+theorem part3_beats_unaligned_concat_under_dropout (kA s tau0 : Int) (hk : kA ≠ 0) (hs : s ≠ 0) :
+    0 < UnalignedConcatDropoutSqErr 0 kA s ∧
+    PrecisionSharedNumerator 0 1 tau0 999 s s s s - PrecisionSharedDenominator 0 1 tau0 * s = 0 := by
+  unfold UnalignedConcatDropoutSqErr PrecisionSharedNumerator PrecisionSharedDenominator
+  have hks_ne : kA * s ≠ 0 := Int.mul_ne_zero hk hs
+  have herr : (kA * (0 * s) - kA * s) * (kA * (0 * s) - kA * s) = (kA * s) * (kA * s) := by
+    have hz : kA * (0 * s) - kA * s = -(kA * s) := by omega
+    rw [hz, Int.neg_mul_neg]
+  rw [herr]
+  have hpos : 0 < (kA * s) * (kA * s) := sq_pos_of_ne_zero (kA * s) hks_ne
+  have hcross :
+      ((0 + (1 - 0) * 1) * (0 * 999 + (1 - 0) * 1 * s) +
+       (1 + (1 - 1) * 0) * (1 * s + (1 - 1) * 0 * s) + tau0 * s) -
+      ((0 + (1 - 0) * 1) + (1 + (1 - 1) * 0) + tau0) * s = 0 := by
+    have hsimp1 : (0 + (1 - 0) * 1 : Int) = 1 := by decide
+    have hsimp2 : (1 + (1 - 1) * 0 : Int) = 1 := by decide
+    rw [hsimp1, hsimp2]
+    have ha : (0 : Int) * 999 + (1 - 0) * 1 * s = s := by omega
+    have hb : (1 : Int) * s + (1 - 1) * 0 * s = s := by omega
+    rw [ha, hb, Int.add_mul]
+    omega
+  exact ⟨hpos, hcross⟩
+
+theorem part4_exact_blackout_invariance
+    (xi1 xi2 gB tau0 shB shAFromB shBFromA priorSh priorPrivA : Int) :
+    PrecisionSharedNumerator 0 gB tau0 xi1 shB shAFromB shBFromA priorSh =
+      PrecisionSharedNumerator 0 gB tau0 xi2 shB shAFromB shBFromA priorSh ∧
+    PrecisionGatedPrivate 0 xi1 priorPrivA = PrecisionGatedPrivate 0 xi2 priorPrivA ∧
+    PrecisionSharedNumerator 0 0 tau0 xi1 xi2 shAFromB shBFromA priorSh = tau0 * priorSh := by
+  unfold PrecisionSharedNumerator PrecisionGatedPrivate
+  simp only [Int.zero_mul, Int.zero_add, Int.sub_zero, Int.one_mul, Int.mul_zero, Int.add_zero, and_self]
+
+/-- Master kernel-verified theorem for `jepa-lossy-multimodal` v0.1.0. -/
+theorem theorem1_lossy_multimodal_intersection_complement_verified : LossyMultimodalMasterSpec := by
+  unfold LossyMultimodalMasterSpec
+  refine ⟨part1a_symmetric_parallelogram, ?_, part2a_curved_pose_gravity_cheats_linear_cov,
+          part2b_residualization_cancels_nonlinear_leakage, part3_beats_unaligned_concat_under_dropout,
+          part4_exact_blackout_invariance⟩
+  intro zA zB kF f hk hf
+  have hb := part1b_collapsed_force_regret zB kF f hk hf
+  have ha := part1b_collapsed_force_regret zA kF f hk hf
+  exact ⟨hb.2, ha.1⟩
+
+end LossyMultimodalJEPA
