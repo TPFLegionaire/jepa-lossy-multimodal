@@ -1859,5 +1859,91 @@ def test_v040_colab_oxe_runner_atomic_resume_and_dual_backend_tfds_gpu_guard() -
         assert loaded is not None and loaded["version"] == "0.4.0"
 
 
+def test_v040_oxe_http200_range_fallback_and_preinitialized_tf_runtime_guard(monkeypatch) -> None:
+    """Verifies Quorum pre-merge hardenings in `oxe_stream`:
+    (1) `_stream_records_from_https_shard` safely slices full-body `200 OK` responses from HTTP mirrors/proxies
+        that ignore `Range` headers without re-reading byte 0 on `offset > 0`, and terminates cleanly at EOF;
+    (2) `_configure_tf_cpu_only_and_load_tfds` catches `RuntimeError` when TensorFlow was already initialized
+        earlier in a Colab notebook, emitting a `RuntimeWarning` instead of crashing."""
+    import urllib.request
+    import pytest
+    from jepa_lossy_multimodal import pack_tfrecord_example, stream_stanford_kuka_multimodal_episodes
+    from jepa_lossy_multimodal.oxe_stream import _stream_records_from_https_shard
+
+    rec0 = pack_tfrecord_example({"episode_id": [b"ep_alpha"], "val": np.array([1.25, 2.50], dtype=np.float32)})
+    rec1 = pack_tfrecord_example({"episode_id": [b"ep_beta"], "val": np.array([3.75, 5.00], dtype=np.float32)})
+    full_shard = rec0 + rec1
+
+    class _MockHTTP200FullBodyResponse:
+        status = 200
+
+        def __enter__(self) -> "_MockHTTP200FullBodyResponse":
+            return self
+
+        def __exit__(self, exc_type, exc, tb) -> bool:
+            return False
+
+        def getcode(self) -> int:
+            return 200
+
+        def read(self) -> bytes:
+            # Simulates a proxy/server ignoring the Range header and returning the entire shard with HTTP 200
+            return full_shard
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=45.0: _MockHTTP200FullBodyResponse())
+    parsed_recs = _stream_records_from_https_shard("https://mirror.example/oxe/shard-00000", max_records=5)
+    assert len(parsed_recs) == 2
+    assert parsed_recs[0]["episode_id"] == [b"ep_alpha"]
+    assert parsed_recs[1]["episode_id"] == [b"ep_beta"]
+    assert np.allclose(parsed_recs[1]["val"], np.array([3.75, 5.00], dtype=np.float32))
+
+    # Pre-initialized TensorFlow runtime raises RuntimeError on set_visible_devices -> must warn and continue
+    class _AlreadyInitTFConfig:
+        @staticmethod
+        def set_visible_devices(devs: list[object], dev_type: str) -> None:
+            raise RuntimeError("Visible devices cannot be modified after being initialized")
+
+    class _AlreadyInitTF:
+        config = _AlreadyInitTFConfig()
+
+    kuka_step = {
+        "observation": {
+            "image": np.full((84, 84, 3), 100, dtype=np.uint8),
+            "depth_image": np.full((84, 84, 1), 0.6, dtype=np.float32),
+            "ee_forces_continuous": np.ones((50, 6), dtype=np.float32),
+            "contact": np.zeros((50,), dtype=np.float32),
+            "joint_pos": np.zeros((7,), dtype=np.float32),
+            "joint_vel": np.zeros((7,), dtype=np.float32),
+            "ee_position": np.zeros((3,), dtype=np.float32),
+            "ee_orientation": np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32),
+            "ee_vel": np.zeros((3,), dtype=np.float32),
+        },
+        "action": np.zeros((4,), dtype=np.float32),
+        "language_instruction": np.array(b"insert peg"),
+    }
+
+    class _MockDataset:
+        def take(self, n: int) -> list[dict[str, object]]:
+            return [{"steps": [kuka_step, kuka_step]}][:n]
+
+    class _MockBuilder:
+        info = type("Info", (), {"splits": {"train": object()}})()
+
+        def as_dataset(self, split: str) -> _MockDataset:
+            return _MockDataset()
+
+    class _MockTFDS:
+        @staticmethod
+        def builder_from_directory(builder_dir: str) -> _MockBuilder:
+            return _MockBuilder()
+
+    with pytest.warns(RuntimeWarning, match="already initialized"):
+        eps = stream_stanford_kuka_multimodal_episodes(
+            1, backend="tfds", tf_module=_AlreadyInitTF, tfds_module=_MockTFDS
+        )
+    assert len(eps) == 1 and eps[0].num_steps == 2
+
+
+
 
 

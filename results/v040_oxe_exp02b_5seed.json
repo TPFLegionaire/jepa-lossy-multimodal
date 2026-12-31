@@ -26,83 +26,83 @@
   "aggregated_5seed": {
     "v021_empty_gripper_calib": {
       "unedited_post_lift_free_air_bias_n": {
-        "mean": 3.198,
-        "std": 0.13,
-        "ci95": 0.114
+        "mean": 3.2514,
+        "std": 0.1318,
+        "ci95": 0.1155
       },
       "loaded_wrench_rmse_n": {
-        "mean": 2.3767,
-        "std": 0.0424,
-        "ci95": 0.0372
+        "mean": 2.4211,
+        "std": 0.0593,
+        "ci95": 0.052
       },
       "active_contact_wrench_r2": {
-        "mean": -1.161,
-        "std": 0.1204,
-        "ci95": 0.1056
+        "mean": -0.9989,
+        "std": 0.1139,
+        "ci95": 0.0998
       },
       "ep1_loaded_wrench_rmse_n": {
-        "mean": 2.5079,
-        "std": 0.017,
-        "ci95": 0.0149
+        "mean": 2.545,
+        "std": 0.0402,
+        "ci95": 0.0352
       },
       "ep5_loaded_wrench_rmse_n": {
-        "mean": 2.1289,
-        "std": 0.0524,
-        "ci95": 0.046
+        "mean": 2.2723,
+        "std": 0.1341,
+        "ci95": 0.1175
       }
     },
     "online_sgd_ttt": {
       "unedited_post_lift_free_air_bias_n": {
-        "mean": 2.2774,
-        "std": 0.2982,
-        "ci95": 0.2614
+        "mean": 2.1899,
+        "std": 0.2232,
+        "ci95": 0.1956
       },
       "loaded_wrench_rmse_n": {
-        "mean": 1.753,
-        "std": 0.1853,
-        "ci95": 0.1625
+        "mean": 1.6715,
+        "std": 0.1526,
+        "ci95": 0.1337
       },
       "active_contact_wrench_r2": {
-        "mean": -0.3792,
-        "std": 0.3746,
-        "ci95": 0.3283
+        "mean": -0.0706,
+        "std": 0.2644,
+        "ci95": 0.2318
       },
       "ep1_loaded_wrench_rmse_n": {
-        "mean": 2.1034,
-        "std": 0.4646,
-        "ci95": 0.4072
+        "mean": 2.2049,
+        "std": 0.5166,
+        "ci95": 0.4528
       },
       "ep5_loaded_wrench_rmse_n": {
-        "mean": 2.1074,
-        "std": 0.4786,
-        "ci95": 0.4195
+        "mean": 1.8502,
+        "std": 0.1381,
+        "ci95": 0.121
       }
     },
     "exp02b_zero_grad_10step_tare": {
       "unedited_post_lift_free_air_bias_n": {
-        "mean": 2.007,
-        "std": 0.2577,
-        "ci95": 0.2259
+        "mean": 2.1427,
+        "std": 0.3258,
+        "ci95": 0.2856
       },
       "loaded_wrench_rmse_n": {
-        "mean": 1.3382,
-        "std": 0.0928,
-        "ci95": 0.0814
+        "mean": 1.4148,
+        "std": 0.0924,
+        "ci95": 0.081
       },
       "active_contact_wrench_r2": {
-        "mean": 0.3519,
-        "std": 0.0898,
-        "ci95": 0.0787
+        "mean": 0.428,
+        "std": 0.0593,
+        "ci95": 0.052
       },
       "ep1_loaded_wrench_rmse_n": {
-        "mean": 1.1717,
-        "std": 0.0991,
-        "ci95": 0.0869
+        "mean": 1.2773,
+        "std": 0.0711,
+        "ci95": 0.0623
       },
       "ep5_loaded_wrench_rmse_n": {
-        "mean": 1.6575,
-        "std": 0.1335,
-        "ci95": 0.117
+        "mean": 1.6301,
+        "std": 0.175,
+        "ci95": 0.1534
       }
     }
   },
@@ -111,29 +111,29 @@
       "version": "0.4.0",
       "experiment": "exp02b",
       "seed": 11,
-      "saved_at_unix": 1798743059.849,
-      "elapsed_sec": 5.52,
+      "saved_at_unix": 1798759760.826,
+      "elapsed_sec": 61.29,
       "methods": {
         "v021_empty_gripper_calib": {
-          "unedited_post_lift_free_air_bias_n": 3.228902053833008,
-          "loaded_wrench_rmse_n": 2.3873783429463704,
-          "active_contact_wrench_r2": -1.187841995549378,
-          "ep1_loaded_wrench_rmse_n": 2.480093459288279,
-          "ep5_loaded_wrench_rmse_n": 2.153522332509359
+          "unedited_post_lift_free_air_bias_n": 3.2472288767496744,
+          "loaded_wrench_rmse_n": 2.4144707282384235,
+          "active_contact_wrench_r2": -0.9618897846979013,
+          "ep1_loaded_wrench_rmse_n": 2.501732885837555,
+          "ep5_loaded_wrench_rmse_n": 2.3104148507118225
         },
         "online_sgd_ttt": {
-          "unedited_post_lift_free_air_bias_n": 2.2030696789423625,
-          "loaded_wrench_rmse_n": 1.6255522211392721,
-          "active_contact_wrench_r2": -0.11513934211808145,
-          "ep1_loaded_wrench_rmse_n": 2.1170553962389627,
-          "ep5_loaded_wrench_rmse_n": 1.631963849067688
+          "unedited_post_lift_free_air_bias_n": 2.2271312793095905,
+          "loaded_wrench_rmse_n": 1.7249879717826844,
+          "active_contact_wrench_r2": -0.09115647409537454,
+          "ep1_loaded_wrench_rmse_n": 2.3462546467781067,
+          "ep5_loaded_wrench_rmse_n": 1.773893117904663
         },
         "exp02b_zero_grad_10step_tare": {
-          "unedited_post_lift_free_air_bias_n": 2.022067912419637,
-          "loaded_wrench_rmse_n": 1.3061870048443476,
-          "active_contact_wrench_r2": 0.4666968439410083,
-          "ep1_loaded_wrench_rmse_n": 1.265334501862526,
-          "ep5_loaded_wrench_rmse_n": 1.6101626257101695
+          "unedited_post_lift_free_air_bias_n": 2.2286022742589315,
+          "loaded_wrench_rmse_n": 1.4616516838471094,
+          "active_contact_wrench_r2": 0.42144499837754595,
+          "ep1_loaded_wrench_rmse_n": 1.3989340017239253,
+          "ep5_loaded_wrench_rmse_n": 1.6970067818959553
         }
       }
     },
@@ -141,29 +141,29 @@
       "version": "0.4.0",
       "experiment": "exp02b",
       "seed": 23,
-      "saved_at_unix": 1798743065.635,
-      "elapsed_sec": 5.77,
+      "saved_at_unix": 1798759823.567,
+      "elapsed_sec": 62.73,
       "methods": {
         "v021_empty_gripper_calib": {
-          "unedited_post_lift_free_air_bias_n": 3.4019189357757567,
-          "loaded_wrench_rmse_n": 2.3728996833165485,
-          "active_contact_wrench_r2": -1.0316454072275474,
-          "ep1_loaded_wrench_rmse_n": 2.520099679629008,
-          "ep5_loaded_wrench_rmse_n": 2.17977108558019
+          "unedited_post_lift_free_air_bias_n": 3.4706298033396403,
+          "loaded_wrench_rmse_n": 2.4506784439086915,
+          "active_contact_wrench_r2": -1.0283163478045525,
+          "ep1_loaded_wrench_rmse_n": 2.5593071977297464,
+          "ep5_loaded_wrench_rmse_n": 2.379474620024363
         },
         "online_sgd_ttt": {
-          "unedited_post_lift_free_air_bias_n": 2.615238984425863,
-          "loaded_wrench_rmse_n": 1.9148063202699026,
-          "active_contact_wrench_r2": -0.5857035725478387,
-          "ep1_loaded_wrench_rmse_n": 2.7826682925224304,
-          "ep5_loaded_wrench_rmse_n": 1.8357875148455303
+          "unedited_post_lift_free_air_bias_n": 2.562698483467102,
+          "loaded_wrench_rmse_n": 1.8838292717933656,
+          "active_contact_wrench_r2": -0.46888646706949577,
+          "ep1_loaded_wrench_rmse_n": 2.895736277103424,
+          "ep5_loaded_wrench_rmse_n": 1.6730060875415802
         },
         "exp02b_zero_grad_10step_tare": {
-          "unedited_post_lift_free_air_bias_n": 2.4319194078445436,
-          "loaded_wrench_rmse_n": 1.4530494203170141,
-          "active_contact_wrench_r2": 0.2740653614644948,
-          "ep1_loaded_wrench_rmse_n": 1.0463691999514897,
-          "ep5_loaded_wrench_rmse_n": 1.8325195511182149
+          "unedited_post_lift_free_air_bias_n": 2.6608664830525717,
+          "loaded_wrench_rmse_n": 1.512765724460284,
+          "active_contact_wrench_r2": 0.4047513454085727,
+          "ep1_loaded_wrench_rmse_n": 1.243919735153516,
+          "ep5_loaded_wrench_rmse_n": 1.7656253774960835
         }
       }
     },
@@ -171,29 +171,29 @@
       "version": "0.4.0",
       "experiment": "exp02b",
       "seed": 37,
-      "saved_at_unix": 1798743071.687,
-      "elapsed_sec": 6.05,
+      "saved_at_unix": 1798759886.553,
+      "elapsed_sec": 62.98,
       "methods": {
         "v021_empty_gripper_calib": {
-          "unedited_post_lift_free_air_bias_n": 3.1083558559417725,
-          "loaded_wrench_rmse_n": 2.4430012067159015,
-          "active_contact_wrench_r2": -1.3502561623511007,
-          "ep1_loaded_wrench_rmse_n": 2.5168611804644265,
-          "ep5_loaded_wrench_rmse_n": 2.1594682137171426
+          "unedited_post_lift_free_air_bias_n": 3.215602477391561,
+          "loaded_wrench_rmse_n": 2.5000710010528566,
+          "active_contact_wrench_r2": -1.0932761254229009,
+          "ep1_loaded_wrench_rmse_n": 2.5684202710787454,
+          "ep5_loaded_wrench_rmse_n": 2.407615840435028
         },
         "online_sgd_ttt": {
-          "unedited_post_lift_free_air_bias_n": 2.1470770041147866,
-          "loaded_wrench_rmse_n": 1.664672734340032,
-          "active_contact_wrench_r2": -0.23744988036540318,
-          "ep1_loaded_wrench_rmse_n": 1.7543009122212727,
-          "ep5_loaded_wrench_rmse_n": 2.28802082935969
+          "unedited_post_lift_free_air_bias_n": 2.066760603586833,
+          "loaded_wrench_rmse_n": 1.487848432858785,
+          "active_contact_wrench_r2": 0.18918538001714744,
+          "ep1_loaded_wrench_rmse_n": 1.8429293036460876,
+          "ep5_loaded_wrench_rmse_n": 2.0082088808218637
         },
         "exp02b_zero_grad_10step_tare": {
-          "unedited_post_lift_free_air_bias_n": 1.7598010222117106,
-          "loaded_wrench_rmse_n": 1.2021601925293603,
-          "active_contact_wrench_r2": 0.4308250015093286,
-          "ep1_loaded_wrench_rmse_n": 1.1109558393557866,
-          "ep5_loaded_wrench_rmse_n": 1.4694033563137054
+          "unedited_post_lift_free_air_bias_n": 1.83199516137441,
+          "loaded_wrench_rmse_n": 1.3103277037541072,
+          "active_contact_wrench_r2": 0.4631220137903173,
+          "ep1_loaded_wrench_rmse_n": 1.2434542030096054,
+          "ep5_loaded_wrench_rmse_n": 1.4934445321559906
         }
       }
     },
@@ -201,29 +201,29 @@
       "version": "0.4.0",
       "experiment": "exp02b",
       "seed": 53,
-      "saved_at_unix": 1798743077.253,
-      "elapsed_sec": 5.55,
+      "saved_at_unix": 1798759950.62,
+      "elapsed_sec": 64.05,
       "methods": {
         "v021_empty_gripper_calib": {
-          "unedited_post_lift_free_air_bias_n": 3.182609272003174,
-          "loaded_wrench_rmse_n": 2.3398747007052103,
-          "active_contact_wrench_r2": -1.095524542817524,
-          "ep1_loaded_wrench_rmse_n": 2.519265671571096,
-          "ep5_loaded_wrench_rmse_n": 2.100740114847819
+          "unedited_post_lift_free_air_bias_n": 3.206525770823161,
+          "loaded_wrench_rmse_n": 2.3407533764839172,
+          "active_contact_wrench_r2": -0.8195407942548635,
+          "ep1_loaded_wrench_rmse_n": 2.504174788792928,
+          "ep5_loaded_wrench_rmse_n": 2.157736579577128
         },
         "online_sgd_ttt": {
-          "unedited_post_lift_free_air_bias_n": 1.8866188446680705,
-          "loaded_wrench_rmse_n": 1.572949194908142,
-          "active_contact_wrench_r2": -0.02681901865631963,
-          "ep1_loaded_wrench_rmse_n": 1.5991445581118267,
-          "ep5_loaded_wrench_rmse_n": 1.930535078048706
+          "unedited_post_lift_free_air_bias_n": 2.0105259815851846,
+          "loaded_wrench_rmse_n": 1.5669406274954478,
+          "active_contact_wrench_r2": 0.15110081823604815,
+          "ep1_loaded_wrench_rmse_n": 1.564319133758545,
+          "ep5_loaded_wrench_rmse_n": 1.829232354958852
         },
         "exp02b_zero_grad_10step_tare": {
-          "unedited_post_lift_free_air_bias_n": 1.8595038096110026,
-          "loaded_wrench_rmse_n": 1.351647170384725,
-          "active_contact_wrench_r2": 0.2911774003907742,
-          "ep1_loaded_wrench_rmse_n": 1.2765056490898132,
-          "ep5_loaded_wrench_rmse_n": 1.663577675819397
+          "unedited_post_lift_free_air_bias_n": 2.0638917446136475,
+          "loaded_wrench_rmse_n": 1.4676050961017608,
+          "active_contact_wrench_r2": 0.34704772148741103,
+          "ep1_loaded_wrench_rmse_n": 1.2792651454607646,
+          "ep5_loaded_wrench_rmse_n": 1.795662760734558
         }
       }
     },
@@ -231,29 +231,29 @@
       "version": "0.4.0",
       "experiment": "exp02b",
       "seed": 71,
-      "saved_at_unix": 1798743083.369,
-      "elapsed_sec": 6.1,
+      "saved_at_unix": 1798760013.089,
+      "elapsed_sec": 62.46,
       "methods": {
         "v021_empty_gripper_calib": {
-          "unedited_post_lift_free_air_bias_n": 3.0683653354644775,
-          "loaded_wrench_rmse_n": 2.340493547916412,
-          "active_contact_wrench_r2": -1.1395571623744303,
-          "ep1_loaded_wrench_rmse_n": 2.503190735975901,
-          "ep5_loaded_wrench_rmse_n": 2.0509738524754844
+          "unedited_post_lift_free_air_bias_n": 3.1170192400614423,
+          "loaded_wrench_rmse_n": 2.3997201919555664,
+          "active_contact_wrench_r2": -1.0913890627919671,
+          "ep1_loaded_wrench_rmse_n": 2.5914918382962546,
+          "ep5_loaded_wrench_rmse_n": 2.1064287026723227
         },
         "online_sgd_ttt": {
-          "unedited_post_lift_free_air_bias_n": 2.5350077470143635,
-          "loaded_wrench_rmse_n": 1.9870346446832021,
-          "active_contact_wrench_r2": -0.9310481994546101,
-          "ep1_loaded_wrench_rmse_n": 2.263689339160919,
-          "ep5_loaded_wrench_rmse_n": 2.850738823413849
+          "unedited_post_lift_free_air_bias_n": 2.08260600566864,
+          "loaded_wrench_rmse_n": 1.6936990519364674,
+          "active_contact_wrench_r2": -0.13322077006295086,
+          "ep1_loaded_wrench_rmse_n": 2.375011920928955,
+          "ep5_loaded_wrench_rmse_n": 1.9668635527292888
         },
         "exp02b_zero_grad_10step_tare": {
-          "unedited_post_lift_free_air_bias_n": 1.9619345903396606,
-          "loaded_wrench_rmse_n": 1.3778704444567362,
-          "active_contact_wrench_r2": 0.2965125591740185,
-          "ep1_loaded_wrench_rmse_n": 1.1594631870587666,
-          "ep5_loaded_wrench_rmse_n": 1.712010641892751
+          "unedited_post_lift_free_air_bias_n": 1.9280674616495768,
+          "loaded_wrench_rmse_n": 1.3215994318326314,
+          "active_contact_wrench_r2": 0.5035493436629345,
+          "ep1_loaded_wrench_rmse_n": 1.2210620641708374,
+          "ep5_loaded_wrench_rmse_n": 1.3986216286818187
         }
       }
     }

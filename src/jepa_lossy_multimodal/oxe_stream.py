@@ -34,6 +34,7 @@ import time
 from typing import Any, Literal
 import urllib.error
 import urllib.request
+import warnings
 
 import numpy as np
 from PIL import Image
@@ -378,13 +379,22 @@ def iter_tfrecord_buffer(buf: bytes | memoryview) -> list[dict[str, list[bytes] 
 def _http_get_bytes(url: str, *, byte_range: tuple[int, int] | None = None, retries: int = 3, timeout: float = 45.0) -> bytes:
     headers: dict[str, str] = {}
     if byte_range is not None:
-        headers["Range"] = f"bytes={int(byte_range[0])}-{int(byte_range[1])}"
+        start, end = int(byte_range[0]), int(byte_range[1])
+        if start < 0 or end < start:
+            raise ValueError(f"Invalid HTTP byte_range={byte_range}.")
+        headers["Range"] = f"bytes={start}-{end}"
     last_err: Exception | None = None
     for attempt in range(retries):
         try:
             req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return resp.read()
+                status = getattr(resp, "status", None) or resp.getcode()
+                data = resp.read()
+                if byte_range is not None and status == 200:
+                    # Fallback for HTTP mirrors/proxies that ignore Range and return 200 OK full body
+                    start, end = int(byte_range[0]), int(byte_range[1])
+                    return data[start : end + 1]
+                return data
         except (urllib.error.URLError, TimeoutError, ConnectionError) as err:
             last_err = err
             if attempt + 1 < retries:
@@ -554,7 +564,15 @@ def _configure_tf_cpu_only_and_load_tfds(
 
     # Critical Colab RTX 6000 guard: hide GPUs from TensorFlow before dataset creation so PyTorch keeps 100% VRAM
     if hasattr(tf, "config") and hasattr(tf.config, "set_visible_devices"):
-        tf.config.set_visible_devices([], "GPU")
+        try:
+            tf.config.set_visible_devices([], "GPU")
+        except RuntimeError as exc:
+            warnings.warn(
+                f"TensorFlow runtime was already initialized before oxe_stream tfds load ({exc}); "
+                "use backend='https_range' or disable TF GPU visibility before first TF op.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
 
     uri = dataset2path(dataset_name, bucket_prefix=gcs_prefix)
     builder = tfds.builder_from_directory(builder_dir=uri)

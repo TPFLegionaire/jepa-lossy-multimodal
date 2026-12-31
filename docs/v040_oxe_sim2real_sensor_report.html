@@ -42,7 +42,7 @@
         <span class="px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">jepa-lossy-multimodal v0.4.0</span>
         <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Open X-Embodiment Sim-to-Real Proof</span>
         <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">78,400 Real Kuka (50,6) F/T Substeps · 4,852 Real Franka 6D Steps</span>
-        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Lean 4.36.0: Theorems 1–3 (0 sorry) · Pytest: 19/19 green</span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Lean 4.36.0: Theorems 1–3 (0 sorry) · Pytest: 20/20 green</span>
       </div>
       <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
         Lossy Multimodal JEPA v0.4.0: Proving Self-Occlusion Huber Clipping, 10-Step Payload Taring, and 1-Step Spike Anticipation on Real Robot Sensors
@@ -75,12 +75,12 @@
             <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-02B · Real Franka Lifts</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(15, 118, 110, 0.16); color: #0f766e;">WON 5/5 SEEDS</span>
           </div>
-          <div class="text-2xl font-extrabold">1.34 N · -37.2% Air</div>
+          <div class="text-2xl font-extrabold">1.41 N · +0.43 R²</div>
           <div class="text-xs font-semibold text-[var(--muted-foreground)]">
-            Beats both <code>Online SGD TTT</code> (<code>1.75 N</code>) &amp; <code>v0.2.1</code> (<code>2.38 N</code>) across 5 persisted episodes
+            Beats both <code>Online SGD TTT</code> (<code>1.67 N</code>) &amp; <code>v0.2.1</code> (<code>2.42 N</code>) across 5 non-recycled persisted episodes
           </div>
           <p class="text-xs text-[var(--muted-foreground)] pt-1">
-            <strong>Plain English:</strong> On real Franka lifts of green blocks, pink blocks, and pink flowers (<code>gripper_open: 1.0 → 0.0</code>, shifting real free-air wrench by <code>1.4–4.0 N</code>), our 10-step zero-gradient post-lift tare cuts unedited mid-air phantom force by <code>37.2%</code> (<code>3.20 → 2.01 N</code>) and keeps real active contact R² positive (<code>+0.3519</code>), whereas <code>Online SGD TTT</code> collapses contact R² negative (<code>-0.3792</code>).
+            <strong>Plain English:</strong> Across 3 disjoint 5-episode real Franka lift chains (<code>15</code> distinct episodes, <code>gripper_open: 1.0 → 0.0</code>, shifting real free-air wrench by <code>1.4–4.0 N</code>), our 10-step zero-gradient post-lift tare cuts unedited mid-air phantom force by <code>34.1%</code> (<code>3.25 → 2.14 N</code>) and lifts active contact R² to <code>+0.4280 ± 0.0593</code>, whereas <code>Online SGD TTT</code> collapses contact R² negative (<code>-0.0706 ± 0.2644</code>).
           </p>
         </div>
 
@@ -89,12 +89,12 @@
             <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-02C · Kuka (50,6) Spikes</span>
             <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(15, 118, 110, 0.16); color: #0f766e;">#1 SPIKE AUROC</span>
           </div>
-          <div class="text-2xl font-extrabold">0.9564 ± 0.0038</div>
+          <div class="text-2xl font-extrabold">0.9582 ± 0.0019</div>
           <div class="text-xs font-semibold text-[var(--muted-foreground)]">
-            #1 overall 1-step <code>≥4.4 N</code> substep spike AUROC; beats all learned JEPA models on 5/5 seeds (<code>1.29 N</code> RMSE)
+            #1 overall 1-step <code>≥4.4 N</code> substep spike AUROC; beats <code>Reactive F_t</code> during F/T <code>bus_drop</code> (<code>1.86</code> vs <code>2.05 N</code>)
           </div>
           <p class="text-xs text-[var(--muted-foreground)] pt-1">
-            <strong>Plain English:</strong> Real Kuka peg insertion exhibits sudden <code>+10.97 N</code> intra-frame spikes (reaching <code>11.09 N &gt; 8.0 N</code>) hidden by outer-step force averaging (<code>5.24 N</code>, proved in Lean <code>Theorem 3</code>). Rolling full <code>[z_sh, z_pa, z_pb]</code> forward via <code>predict_next()</code> beats <code>Symmetric JEPA</code> (<code>0.8150</code>), <code>InfoNCE</code> (<code>0.7779</code>, <code>25.8%</code> false brakes), <code>Unaligned</code> (<code>0.8923</code>), and edges out raw <code>Reactive F_t</code> (<code>0.9525</code>).
+            <strong>Plain English:</strong> Real Kuka peg insertion exhibits sudden <code>+10.97 N</code> intra-frame spikes (reaching <code>11.09 N &gt; 8.0 N</code>) hidden by outer-step force averaging (<code>5.24 N</code>, proved in Lean <code>Theorem 3</code>). Rolling full <code>[z_sh, z_pa, z_pb]</code> forward via undamped <code>predict_next(coast_blend=False)</code> beats <code>Symmetric JEPA</code> (<code>0.8150</code>), <code>InfoNCE</code> (<code>0.7779</code>, <code>25.8%</code> false brakes), <code>Unaligned</code> (<code>0.8923</code>), and <code>Reactive F_t</code> (<code>0.9525</code>).
           </p>
         </div>
 
@@ -151,15 +151,15 @@
           </p>
         </div>
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1.5">
-          <div class="font-bold">3. Visual-Private Clearance `z_pa_next` Is Essential for Pre-Contact Spike Forecasting</div>
+          <div class="font-bold">3. Visual-Private Clearance `z_pa_next` + Undamped `coast_blend=False` Drive Spike Forecasting</div>
           <p class="text-[var(--muted-foreground)]">
-            During our Seed 11 diagnostic, decoding next-step contact force from <code>[z_sh_next, z_pb_next]</code> alone discarded camera-private peg-to-hole clearance <code>z_pa_next</code> (<code>1.71 N</code> RMSE). Retaining full 24D <code>[z_sh_next, z_pa_next, z_pb_next]</code> with an identical non-negative <code>Softplus</code> contact-boundary head across all learned JEPA models cut 1-step RMSE to <code>1.287 N</code> and lifted AUROC to <code>0.9564</code> (#1 overall).
+            Decoding next-step contact force from <code>[z_sh_next, z_pb_next]</code> alone discarded camera-private peg-to-hole clearance <code>z_pa_next</code> (<code>1.71 N</code> RMSE). Retaining full 24D <code>[z_sh_next, z_pa_next, z_pb_next]</code> with undamped <code>predict_next(coast_blend=False)</code> and an identical <code>Softplus</code> contact-boundary head cut 1-step RMSE to <code>1.283 N</code> (<code>1.857 N</code> vs. <code>2.048 N</code> reactive hold during F/T <code>bus_drop</code>) and lifted AUROC to <code>0.9582 ± 0.0019</code> (#1 overall).
           </p>
         </div>
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-1.5">
           <div class="font-bold">4. `Online SGD TTT` Collapses Active Contact Sensitivity on Real Franka Hardware</div>
           <p class="text-[var(--muted-foreground)]">
-            Replicating our <code>MuJoCo</code> finding on real Franka <code>6D</code> wrench streams, gradient-clipped <code>Online SGD TTT</code> adapts to post-lift air frames by warping encoder weights so active tabletop/hole contact R² collapses negative (<code>-0.3792 ± 0.3746</code>). Our 10-step zero-gradient closed-form tare leaves encoder weights untouched, achieving <code>+0.3519 ± 0.0898</code> contact R² and winning 5/5 seeds.
+            Across 3 disjoint non-recycled 5-episode chains of real Franka <code>6D</code> wrench streams, gradient-clipped <code>Online SGD TTT</code> adapts to post-lift air frames by warping encoder weights so active tabletop/hole contact R² collapses negative (<code>-0.0706 ± 0.2644</code>). Our 10-step zero-gradient closed-form tare leaves encoder weights untouched, achieving <code>+0.4280 ± 0.0593</code> contact R² and winning 5/5 seeds.
           </p>
         </div>
       </div>
@@ -171,7 +171,7 @@
         <strong>What is now proven on real hardware:</strong> Cross-modal Huber self-occlusion clipping (<code>EXP-02A</code>), 10-step zero-gradient post-lift payload taring (<code>EXP-02B</code>), and 1-step action-conditioned <code>predict_next()</code> sub-step contact-spike anticipation under phase-spanning asymmetric dropouts (<code>EXP-02C</code>) are all validated on unedited real Kuka IIWA and Franka Emika Panda RLDS sensor logs from <code>gs://gresearch/robotics/...</code>.
       </p>
       <p>
-        <strong>What still requires a live physical robot cell:</strong> Because Open X-Embodiment consists of offline logged trajectories, active closed-loop <code>200 Hz</code> Colgate-Hogan admittance braking (physically altering robot trajectory mid-impact to cap peak force <code>≤ 8.0 N</code>) remains validated in <code>1000 Hz</code> <code>MuJoCo 4.2.0</code> physics (<code>EXP-01C</code>, <code>2.86 N</code> mean peak force, <code>90.0%</code> compliance). Also note that on live-bus calm persistence frames in <code>EXP-02C</code>, unencoded raw <code>Reactive F_t Hold</code> keeps a small <code>0.09 N</code> persistence RMSE edge (<code>1.195 N</code> vs. <code>1.287 N</code>) because it reads raw ATI Newtons directly without a <code>D = 24</code> representation bottleneck, while our JEPA world model achieves the #1 overall spike-anticipation AUROC (<code>0.9564</code> vs. <code>0.9525</code>) and <code>3.3x</code> tighter seed stability.
+        <strong>What still requires a live physical robot cell:</strong> Because Open X-Embodiment consists of offline logged trajectories, active closed-loop <code>200 Hz</code> Colgate-Hogan admittance braking (physically altering robot trajectory mid-impact to cap peak force <code>≤ 8.0 N</code>) remains validated in <code>1000 Hz</code> <code>MuJoCo 4.2.0</code> physics (<code>EXP-01C</code>, <code>2.86 N</code> mean peak force, <code>90.0%</code> compliance). Also note that in <code>EXP-02A</code>, the Franka arm swaps <code>feat_main → feat_wrist</code> at contact (alive-frame cross-camera viewpoint/self-occlusion shift, <code>gate_a = 1.0</code>) while Kuka tests single-camera real depth-foreground arm self-occlusion (<code>gate_a = 1.0</code>); and in <code>EXP-02C</code>, unencoded raw <code>Reactive F_t Hold</code> keeps a small <code>0.088 N</code> overall persistence RMSE edge (<code>1.195 N</code> vs. <code>1.283 N</code>) across healthy-bus frames, whereas during the <code>24%</code> contact-entry F/T <code>bus_drop</code> window our JEPA world model beats blind-frozen <code>Reactive F_t Hold</code> (<code>1.857 N</code> vs. <code>2.048 N</code>) while achieving #1 overall spike AUROC (<code>0.9582 ± 0.0019</code> vs. <code>0.9525 ± 0.0127</code>, <code>6.7x</code> tighter seed stability).
       </p>
     </section>
 
@@ -231,7 +231,7 @@ const REPORT_DATA = {
     }
   },
   exp02b: {
-    subtitle: "EXP-02B (Real Franka 6D wrench post-grasp unknown object shift across green_block, pink_block, and pink_flower over 5 persisted episodes). Lower Force Error (N) and higher Contact R² are better.",
+    subtitle: "EXP-02B (Real Franka 6D wrench post-grasp unknown object shift across 3 disjoint non-recycled 5-episode chains = 15 distinct episodes, zero calibration overlap). Lower Force Error (N) and higher Contact R² are better.",
     chartKey: "loaded_wrench_rmse_n",
     chartLabel: "5-Episode Loaded Air+Contact Wrench RMSE (N, lower is better)",
     yMax: 3.6,
@@ -248,40 +248,40 @@ const REPORT_DATA = {
       { key: "ep5_loaded_wrench_rmse_n", name: "Ep 5 Persisted RMSE (N)", fmt: 4 }
     ],
     agg: {
-      v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: [3.1980, 0.1300], loaded_wrench_rmse_n: [2.3767, 0.0424], active_contact_wrench_r2: [-1.1610, 0.1204], ep1_loaded_wrench_rmse_n: [2.5079, 0.0170], ep5_loaded_wrench_rmse_n: [2.1289, 0.0524] },
-      online_sgd_ttt: { unedited_post_lift_free_air_bias_n: [2.2774, 0.2982], loaded_wrench_rmse_n: [1.7530, 0.1853], active_contact_wrench_r2: [-0.3792, 0.3746], ep1_loaded_wrench_rmse_n: [2.1034, 0.4646], ep5_loaded_wrench_rmse_n: [2.1074, 0.4786] },
-      exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: [2.0070, 0.2577], loaded_wrench_rmse_n: [1.3382, 0.0928], active_contact_wrench_r2: [0.3519, 0.0898], ep1_loaded_wrench_rmse_n: [1.1717, 0.0991], ep5_loaded_wrench_rmse_n: [1.6575, 0.1335] }
+      v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: [3.2514, 0.1318], loaded_wrench_rmse_n: [2.4211, 0.0593], active_contact_wrench_r2: [-0.9989, 0.1139], ep1_loaded_wrench_rmse_n: [2.5450, 0.0402], ep5_loaded_wrench_rmse_n: [2.2723, 0.1341] },
+      online_sgd_ttt: { unedited_post_lift_free_air_bias_n: [2.1899, 0.2232], loaded_wrench_rmse_n: [1.6715, 0.1526], active_contact_wrench_r2: [-0.0706, 0.2644], ep1_loaded_wrench_rmse_n: [2.2049, 0.5166], ep5_loaded_wrench_rmse_n: [1.8502, 0.1381] },
+      exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: [2.1427, 0.3258], loaded_wrench_rmse_n: [1.4148, 0.0924], active_contact_wrench_r2: [0.4280, 0.0593], ep1_loaded_wrench_rmse_n: [1.2773, 0.0711], ep5_loaded_wrench_rmse_n: [1.6301, 0.1750] }
     },
     seeds: {
       "11": {
-        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.2289, loaded_wrench_rmse_n: 2.3874, active_contact_wrench_r2: -1.1878, ep1_loaded_wrench_rmse_n: 2.4801, ep5_loaded_wrench_rmse_n: 2.1535 },
-        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.2031, loaded_wrench_rmse_n: 1.6256, active_contact_wrench_r2: -0.1151, ep1_loaded_wrench_rmse_n: 2.1171, ep5_loaded_wrench_rmse_n: 1.6320 },
-        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 2.0221, loaded_wrench_rmse_n: 1.3062, active_contact_wrench_r2: 0.4667, ep1_loaded_wrench_rmse_n: 1.2653, ep5_loaded_wrench_rmse_n: 1.6102 }
+        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.2472, loaded_wrench_rmse_n: 2.4145, active_contact_wrench_r2: -0.9619, ep1_loaded_wrench_rmse_n: 2.5017, ep5_loaded_wrench_rmse_n: 2.3104 },
+        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.2271, loaded_wrench_rmse_n: 1.7250, active_contact_wrench_r2: -0.0912, ep1_loaded_wrench_rmse_n: 2.3463, ep5_loaded_wrench_rmse_n: 1.7739 },
+        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 2.2286, loaded_wrench_rmse_n: 1.4617, active_contact_wrench_r2: 0.4214, ep1_loaded_wrench_rmse_n: 1.3989, ep5_loaded_wrench_rmse_n: 1.6970 }
       },
       "23": {
-        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.4019, loaded_wrench_rmse_n: 2.3729, active_contact_wrench_r2: -1.0316, ep1_loaded_wrench_rmse_n: 2.5201, ep5_loaded_wrench_rmse_n: 2.1798 },
-        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.6152, loaded_wrench_rmse_n: 1.9148, active_contact_wrench_r2: -0.5857, ep1_loaded_wrench_rmse_n: 2.7827, ep5_loaded_wrench_rmse_n: 1.8358 },
-        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 2.4319, loaded_wrench_rmse_n: 1.4530, active_contact_wrench_r2: 0.2741, ep1_loaded_wrench_rmse_n: 1.0464, ep5_loaded_wrench_rmse_n: 1.8325 }
+        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.4706, loaded_wrench_rmse_n: 2.4507, active_contact_wrench_r2: -1.0283, ep1_loaded_wrench_rmse_n: 2.5593, ep5_loaded_wrench_rmse_n: 2.3795 },
+        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.5627, loaded_wrench_rmse_n: 1.8838, active_contact_wrench_r2: -0.4689, ep1_loaded_wrench_rmse_n: 2.8957, ep5_loaded_wrench_rmse_n: 1.6730 },
+        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 2.6609, loaded_wrench_rmse_n: 1.5128, active_contact_wrench_r2: 0.4048, ep1_loaded_wrench_rmse_n: 1.2439, ep5_loaded_wrench_rmse_n: 1.7656 }
       },
       "37": {
-        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.1084, loaded_wrench_rmse_n: 2.4430, active_contact_wrench_r2: -1.3503, ep1_loaded_wrench_rmse_n: 2.5169, ep5_loaded_wrench_rmse_n: 2.1595 },
-        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.1471, loaded_wrench_rmse_n: 1.6647, active_contact_wrench_r2: -0.2374, ep1_loaded_wrench_rmse_n: 1.7543, ep5_loaded_wrench_rmse_n: 2.2880 },
-        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 1.7598, loaded_wrench_rmse_n: 1.2022, active_contact_wrench_r2: 0.4308, ep1_loaded_wrench_rmse_n: 1.1110, ep5_loaded_wrench_rmse_n: 1.4694 }
+        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.2156, loaded_wrench_rmse_n: 2.5001, active_contact_wrench_r2: -1.0933, ep1_loaded_wrench_rmse_n: 2.5684, ep5_loaded_wrench_rmse_n: 2.4076 },
+        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.0668, loaded_wrench_rmse_n: 1.4878, active_contact_wrench_r2: 0.1892, ep1_loaded_wrench_rmse_n: 1.8429, ep5_loaded_wrench_rmse_n: 2.0082 },
+        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 1.8320, loaded_wrench_rmse_n: 1.3103, active_contact_wrench_r2: 0.4631, ep1_loaded_wrench_rmse_n: 1.2435, ep5_loaded_wrench_rmse_n: 1.4934 }
       },
       "53": {
-        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.1826, loaded_wrench_rmse_n: 2.3399, active_contact_wrench_r2: -1.0955, ep1_loaded_wrench_rmse_n: 2.5193, ep5_loaded_wrench_rmse_n: 2.1007 },
-        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 1.8866, loaded_wrench_rmse_n: 1.5729, active_contact_wrench_r2: -0.0268, ep1_loaded_wrench_rmse_n: 1.5991, ep5_loaded_wrench_rmse_n: 1.9305 },
-        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 1.8595, loaded_wrench_rmse_n: 1.3516, active_contact_wrench_r2: 0.2912, ep1_loaded_wrench_rmse_n: 1.2765, ep5_loaded_wrench_rmse_n: 1.6636 }
+        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.2065, loaded_wrench_rmse_n: 2.3408, active_contact_wrench_r2: -0.8195, ep1_loaded_wrench_rmse_n: 2.5042, ep5_loaded_wrench_rmse_n: 2.1577 },
+        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.0105, loaded_wrench_rmse_n: 1.5669, active_contact_wrench_r2: 0.1511, ep1_loaded_wrench_rmse_n: 1.5643, ep5_loaded_wrench_rmse_n: 1.8292 },
+        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 2.0639, loaded_wrench_rmse_n: 1.4676, active_contact_wrench_r2: 0.3470, ep1_loaded_wrench_rmse_n: 1.2793, ep5_loaded_wrench_rmse_n: 1.7957 }
       },
       "71": {
-        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.0684, loaded_wrench_rmse_n: 2.3405, active_contact_wrench_r2: -1.1396, ep1_loaded_wrench_rmse_n: 2.5032, ep5_loaded_wrench_rmse_n: 2.0510 },
-        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.5350, loaded_wrench_rmse_n: 1.9870, active_contact_wrench_r2: -0.9310, ep1_loaded_wrench_rmse_n: 2.2637, ep5_loaded_wrench_rmse_n: 2.8507 },
-        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 1.9619, loaded_wrench_rmse_n: 1.3779, active_contact_wrench_r2: 0.2965, ep1_loaded_wrench_rmse_n: 1.1595, ep5_loaded_wrench_rmse_n: 1.7120 }
+        v021_empty_gripper_calib: { unedited_post_lift_free_air_bias_n: 3.1170, loaded_wrench_rmse_n: 2.3997, active_contact_wrench_r2: -1.0914, ep1_loaded_wrench_rmse_n: 2.5915, ep5_loaded_wrench_rmse_n: 2.1064 },
+        online_sgd_ttt: { unedited_post_lift_free_air_bias_n: 2.0826, loaded_wrench_rmse_n: 1.6937, active_contact_wrench_r2: -0.1332, ep1_loaded_wrench_rmse_n: 2.3750, ep5_loaded_wrench_rmse_n: 1.9669 },
+        exp02b_zero_grad_10step_tare: { unedited_post_lift_free_air_bias_n: 1.9281, loaded_wrench_rmse_n: 1.3216, active_contact_wrench_r2: 0.5035, ep1_loaded_wrench_rmse_n: 1.2211, ep5_loaded_wrench_rmse_n: 1.3986 }
       }
     }
   },
   exp02c: {
-    subtitle: "EXP-02C (Real Kuka IIWA (50, 6) continuous sub-step peg-insertion contact-spike anticipation 1 outer step ahead under phase-spanning F/T bus drop, camera blackout, and arm occlusion). Higher AUROC / R² and lower RMSE are better.",
+    subtitle: "EXP-02C (Real Kuka IIWA (50, 6) continuous sub-step peg-insertion contact-spike anticipation 1 outer step ahead via predict_next(coast_blend=False) under held-out test-time ~60% phase-spanning bursty faults). Higher AUROC / R² and lower RMSE are better.",
     chartKey: "upcoming_spike_auroc",
     chartLabel: "1-Step Sub-Step Spike Forecast AUROC (≥ 4.4 N, higher is better)",
     yMax: 1.05,
@@ -295,52 +295,53 @@ const REPORT_DATA = {
     columns: [
       { key: "upcoming_spike_auroc", name: "Spike Forecast AUROC", fmt: 4 },
       { key: "next_substep_peak_force_rmse_n", name: "1-Step Peak RMSE (N)", fmt: 4 },
+      { key: "bus_drop_peak_force_rmse_n", name: "Bus-Drop RMSE (N)", fmt: 4 },
       { key: "next_substep_peak_force_r2", name: "1-Step Peak R²", fmt: 4 },
       { key: "onset_prebrake_recall_pct", name: "Onset Pre-Brake Recall (%)", fmt: 1 },
       { key: "non_spike_false_brake_pct", name: "Non-Spike False Brake (%)", fmt: 1 }
     ],
     agg: {
-      reactive_step_t_hold: { upcoming_spike_auroc: [0.9525, 0.0127], next_substep_peak_force_rmse_n: [1.1947, 0.0604], next_substep_peak_force_r2: [0.7797, 0.0229], onset_prebrake_recall_pct: [48.5714, 3.1944], non_spike_false_brake_pct: [4.4516, 0.2699] },
-      symmetric_cross_modal_jepa: { upcoming_spike_auroc: [0.8150, 0.0271], next_substep_peak_force_rmse_n: [2.0574, 0.0222], next_substep_peak_force_r2: [0.3478, 0.0141], onset_prebrake_recall_pct: [14.2857, 13.3631], non_spike_false_brake_pct: [4.3871, 2.5256] },
-      unaligned_concat_jepa: { upcoming_spike_auroc: [0.8923, 0.0178], next_substep_peak_force_rmse_n: [1.4314, 0.0148], next_substep_peak_force_r2: [0.6843, 0.0065], onset_prebrake_recall_pct: [18.5714, 3.9123], non_spike_false_brake_pct: [1.5484, 0.3534] },
-      infonce_linear_split: { upcoming_spike_auroc: [0.7779, 0.2028], next_substep_peak_force_rmse_n: [2.7455, 0.7836], next_substep_peak_force_r2: [-0.2370, 0.5717], onset_prebrake_recall_pct: [55.7143, 5.9761], non_spike_false_brake_pct: [25.8065, 16.7866] },
-      v040_jepa_predict_next: { upcoming_spike_auroc: [0.9564, 0.0038], next_substep_peak_force_rmse_n: [1.2870, 0.0875], next_substep_peak_force_r2: [0.7439, 0.0357], onset_prebrake_recall_pct: [40.0000, 10.8327], non_spike_false_brake_pct: [4.9677, 0.7426] }
+      reactive_step_t_hold: { upcoming_spike_auroc: [0.9525, 0.0127], next_substep_peak_force_rmse_n: [1.1947, 0.0604], bus_drop_peak_force_rmse_n: [2.0475, 0.1643], next_substep_peak_force_r2: [0.7797, 0.0229], onset_prebrake_recall_pct: [48.5714, 3.1944], non_spike_false_brake_pct: [4.4516, 0.2699] },
+      symmetric_cross_modal_jepa: { upcoming_spike_auroc: [0.8150, 0.0271], next_substep_peak_force_rmse_n: [2.0574, 0.0222], bus_drop_peak_force_rmse_n: [1.6430, 0.0615], next_substep_peak_force_r2: [0.3478, 0.0141], onset_prebrake_recall_pct: [14.2857, 13.3631], non_spike_false_brake_pct: [4.3871, 2.5256] },
+      unaligned_concat_jepa: { upcoming_spike_auroc: [0.8923, 0.0178], next_substep_peak_force_rmse_n: [1.4314, 0.0148], bus_drop_peak_force_rmse_n: [2.5510, 0.0770], next_substep_peak_force_r2: [0.6843, 0.0065], onset_prebrake_recall_pct: [18.5714, 3.9123], non_spike_false_brake_pct: [1.5484, 0.3534] },
+      infonce_linear_split: { upcoming_spike_auroc: [0.7779, 0.2028], next_substep_peak_force_rmse_n: [2.7455, 0.7836], bus_drop_peak_force_rmse_n: [4.4350, 1.4583], next_substep_peak_force_r2: [-0.2370, 0.5717], onset_prebrake_recall_pct: [55.7143, 5.9761], non_spike_false_brake_pct: [25.8065, 16.7866] },
+      v040_jepa_predict_next: { upcoming_spike_auroc: [0.9582, 0.0019], next_substep_peak_force_rmse_n: [1.2828, 0.0807], bus_drop_peak_force_rmse_n: [1.8572, 0.1768], next_substep_peak_force_r2: [0.7457, 0.0327], onset_prebrake_recall_pct: [35.7143, 8.7482], non_spike_false_brake_pct: [4.9677, 0.7426] }
     },
     seeds: {
       "11": {
-        reactive_step_t_hold: { upcoming_spike_auroc: 0.9612, next_substep_peak_force_rmse_n: 1.1528, next_substep_peak_force_r2: 0.7952, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.2 },
-        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.8371, next_substep_peak_force_rmse_n: 2.0259, next_substep_peak_force_r2: 0.3677, onset_prebrake_recall_pct: 35.7, non_spike_false_brake_pct: 6.5 },
-        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8818, next_substep_peak_force_rmse_n: 1.4496, next_substep_peak_force_r2: 0.6763, onset_prebrake_recall_pct: 21.4, non_spike_false_brake_pct: 1.9 },
-        infonce_linear_split: { upcoming_spike_auroc: 0.8618, next_substep_peak_force_rmse_n: 2.8206, next_substep_peak_force_r2: -0.2257, onset_prebrake_recall_pct: 57.1, non_spike_false_brake_pct: 24.8 },
-        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9566, next_substep_peak_force_rmse_n: 1.2091, next_substep_peak_force_r2: 0.7747, onset_prebrake_recall_pct: 42.9, non_spike_false_brake_pct: 6.1 }
+        reactive_step_t_hold: { upcoming_spike_auroc: 0.9612, next_substep_peak_force_rmse_n: 1.1528, bus_drop_peak_force_rmse_n: 1.9386, next_substep_peak_force_r2: 0.7952, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.2 },
+        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.8371, next_substep_peak_force_rmse_n: 2.0259, bus_drop_peak_force_rmse_n: 1.6106, next_substep_peak_force_r2: 0.3677, onset_prebrake_recall_pct: 35.7, non_spike_false_brake_pct: 6.5 },
+        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8818, next_substep_peak_force_rmse_n: 1.4496, bus_drop_peak_force_rmse_n: 2.6208, next_substep_peak_force_r2: 0.6763, onset_prebrake_recall_pct: 21.4, non_spike_false_brake_pct: 1.9 },
+        infonce_linear_split: { upcoming_spike_auroc: 0.8618, next_substep_peak_force_rmse_n: 2.8206, bus_drop_peak_force_rmse_n: 5.3267, next_substep_peak_force_r2: -0.2257, onset_prebrake_recall_pct: 57.1, non_spike_false_brake_pct: 24.8 },
+        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9584, next_substep_peak_force_rmse_n: 1.2093, bus_drop_peak_force_rmse_n: 1.6449, next_substep_peak_force_r2: 0.7747, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 6.1 }
       },
       "23": {
-        reactive_step_t_hold: { upcoming_spike_auroc: 0.9595, next_substep_peak_force_rmse_n: 1.1622, next_substep_peak_force_r2: 0.7919, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.5 },
-        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.7934, next_substep_peak_force_rmse_n: 2.0842, next_substep_peak_force_r2: 0.3307, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 4.8 },
-        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8912, next_substep_peak_force_rmse_n: 1.4242, next_substep_peak_force_r2: 0.6875, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 1.3 },
-        infonce_linear_split: { upcoming_spike_auroc: 0.9642, next_substep_peak_force_rmse_n: 1.4205, next_substep_peak_force_r2: 0.6891, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 5.5 },
-        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9585, next_substep_peak_force_rmse_n: 1.2891, next_substep_peak_force_r2: 0.7440, onset_prebrake_recall_pct: 57.1, non_spike_false_brake_pct: 5.2 }
+        reactive_step_t_hold: { upcoming_spike_auroc: 0.9595, next_substep_peak_force_rmse_n: 1.1622, bus_drop_peak_force_rmse_n: 1.9597, next_substep_peak_force_r2: 0.7919, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.5 },
+        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.7934, next_substep_peak_force_rmse_n: 2.0842, bus_drop_peak_force_rmse_n: 1.6967, next_substep_peak_force_r2: 0.3307, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 4.8 },
+        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8912, next_substep_peak_force_rmse_n: 1.4242, bus_drop_peak_force_rmse_n: 2.5194, next_substep_peak_force_r2: 0.6875, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 1.3 },
+        infonce_linear_split: { upcoming_spike_auroc: 0.9642, next_substep_peak_force_rmse_n: 1.4205, bus_drop_peak_force_rmse_n: 2.3843, next_substep_peak_force_r2: 0.6891, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 5.5 },
+        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9586, next_substep_peak_force_rmse_n: 1.3119, bus_drop_peak_force_rmse_n: 2.0166, next_substep_peak_force_r2: 0.7348, onset_prebrake_recall_pct: 35.7, non_spike_false_brake_pct: 5.2 }
       },
       "37": {
-        reactive_step_t_hold: { upcoming_spike_auroc: 0.9558, next_substep_peak_force_rmse_n: 1.1912, next_substep_peak_force_r2: 0.7814, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.2 },
-        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.7861, next_substep_peak_force_rmse_n: 2.0593, next_substep_peak_force_r2: 0.3466, onset_prebrake_recall_pct: 0.0, non_spike_false_brake_pct: 1.9 },
-        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8768, next_substep_peak_force_rmse_n: 1.4452, next_substep_peak_force_r2: 0.6782, onset_prebrake_recall_pct: 21.4, non_spike_false_brake_pct: 1.3 },
-        infonce_linear_split: { upcoming_spike_auroc: 0.4374, next_substep_peak_force_rmse_n: 3.3195, next_substep_peak_force_r2: -0.6977, onset_prebrake_recall_pct: 57.1, non_spike_false_brake_pct: 52.3 },
-        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9612, next_substep_peak_force_rmse_n: 1.2247, next_substep_peak_force_r2: 0.7689, onset_prebrake_recall_pct: 35.7, non_spike_false_brake_pct: 4.8 }
+        reactive_step_t_hold: { upcoming_spike_auroc: 0.9558, next_substep_peak_force_rmse_n: 1.1912, bus_drop_peak_force_rmse_n: 2.0305, next_substep_peak_force_r2: 0.7814, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.2 },
+        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.7861, next_substep_peak_force_rmse_n: 2.0593, bus_drop_peak_force_rmse_n: 1.7197, next_substep_peak_force_r2: 0.3466, onset_prebrake_recall_pct: 0.0, non_spike_false_brake_pct: 1.9 },
+        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8768, next_substep_peak_force_rmse_n: 1.4452, bus_drop_peak_force_rmse_n: 2.6207, next_substep_peak_force_r2: 0.6782, onset_prebrake_recall_pct: 21.4, non_spike_false_brake_pct: 1.3 },
+        infonce_linear_split: { upcoming_spike_auroc: 0.4374, next_substep_peak_force_rmse_n: 3.3195, bus_drop_peak_force_rmse_n: 3.4246, next_substep_peak_force_r2: -0.6977, onset_prebrake_recall_pct: 57.1, non_spike_false_brake_pct: 52.3 },
+        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9605, next_substep_peak_force_rmse_n: 1.2404, bus_drop_peak_force_rmse_n: 1.7384, next_substep_peak_force_r2: 0.7629, onset_prebrake_recall_pct: 35.7, non_spike_false_brake_pct: 4.8 }
       },
       "53": {
-        reactive_step_t_hold: { upcoming_spike_auroc: 0.9303, next_substep_peak_force_rmse_n: 1.2997, next_substep_peak_force_r2: 0.7397, onset_prebrake_recall_pct: 42.9, non_spike_false_brake_pct: 4.8 },
-        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.8098, next_substep_peak_force_rmse_n: 2.0476, next_substep_peak_force_r2: 0.3541, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 7.1 },
-        unaligned_concat_jepa: { upcoming_spike_auroc: 0.9223, next_substep_peak_force_rmse_n: 1.4187, next_substep_peak_force_r2: 0.6899, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 1.3 },
-        infonce_linear_split: { upcoming_spike_auroc: 0.7662, next_substep_peak_force_rmse_n: 3.3451, next_substep_peak_force_r2: -0.7240, onset_prebrake_recall_pct: 64.3, non_spike_false_brake_pct: 23.5 },
-        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9544, next_substep_peak_force_rmse_n: 1.2813, next_substep_peak_force_r2: 0.7470, onset_prebrake_recall_pct: 28.6, non_spike_false_brake_pct: 4.5 }
+        reactive_step_t_hold: { upcoming_spike_auroc: 0.9303, next_substep_peak_force_rmse_n: 1.2997, bus_drop_peak_force_rmse_n: 2.3351, next_substep_peak_force_r2: 0.7397, onset_prebrake_recall_pct: 42.9, non_spike_false_brake_pct: 4.8 },
+        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.8098, next_substep_peak_force_rmse_n: 2.0476, bus_drop_peak_force_rmse_n: 1.6098, next_substep_peak_force_r2: 0.3541, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 7.1 },
+        unaligned_concat_jepa: { upcoming_spike_auroc: 0.9223, next_substep_peak_force_rmse_n: 1.4187, bus_drop_peak_force_rmse_n: 2.4372, next_substep_peak_force_r2: 0.6899, onset_prebrake_recall_pct: 14.3, non_spike_false_brake_pct: 1.3 },
+        infonce_linear_split: { upcoming_spike_auroc: 0.7662, next_substep_peak_force_rmse_n: 3.3451, bus_drop_peak_force_rmse_n: 5.7774, next_substep_peak_force_r2: -0.7240, onset_prebrake_recall_pct: 64.3, non_spike_false_brake_pct: 23.5 },
+        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9581, next_substep_peak_force_rmse_n: 1.2417, bus_drop_peak_force_rmse_n: 1.8295, next_substep_peak_force_r2: 0.7625, onset_prebrake_recall_pct: 28.6, non_spike_false_brake_pct: 4.5 }
       },
       "71": {
-        reactive_step_t_hold: { upcoming_spike_auroc: 0.9555, next_substep_peak_force_rmse_n: 1.1674, next_substep_peak_force_r2: 0.7900, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.5 },
-        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.8485, next_substep_peak_force_rmse_n: 2.0700, next_substep_peak_force_r2: 0.3398, onset_prebrake_recall_pct: 7.1, non_spike_false_brake_pct: 1.6 },
-        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8895, next_substep_peak_force_rmse_n: 1.4193, next_substep_peak_force_r2: 0.6896, onset_prebrake_recall_pct: 21.4, non_spike_false_brake_pct: 1.9 },
-        infonce_linear_split: { upcoming_spike_auroc: 0.8600, next_substep_peak_force_rmse_n: 2.8216, next_substep_peak_force_r2: -0.2267, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 22.9 },
-        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9513, next_substep_peak_force_rmse_n: 1.4307, next_substep_peak_force_r2: 0.6846, onset_prebrake_recall_pct: 35.7, non_spike_false_brake_pct: 4.2 }
+        reactive_step_t_hold: { upcoming_spike_auroc: 0.9555, next_substep_peak_force_rmse_n: 1.1674, bus_drop_peak_force_rmse_n: 1.9738, next_substep_peak_force_r2: 0.7900, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 4.5 },
+        symmetric_cross_modal_jepa: { upcoming_spike_auroc: 0.8485, next_substep_peak_force_rmse_n: 2.0700, bus_drop_peak_force_rmse_n: 1.5780, next_substep_peak_force_r2: 0.3398, onset_prebrake_recall_pct: 7.1, non_spike_false_brake_pct: 1.6 },
+        unaligned_concat_jepa: { upcoming_spike_auroc: 0.8895, next_substep_peak_force_rmse_n: 1.4193, bus_drop_peak_force_rmse_n: 2.5570, next_substep_peak_force_r2: 0.6896, onset_prebrake_recall_pct: 21.4, non_spike_false_brake_pct: 1.9 },
+        infonce_linear_split: { upcoming_spike_auroc: 0.8600, next_substep_peak_force_rmse_n: 2.8216, bus_drop_peak_force_rmse_n: 5.2620, next_substep_peak_force_r2: -0.2267, onset_prebrake_recall_pct: 50.0, non_spike_false_brake_pct: 22.9 },
+        v040_jepa_predict_next: { upcoming_spike_auroc: 0.9553, next_substep_peak_force_rmse_n: 1.4105, bus_drop_peak_force_rmse_n: 2.0565, next_substep_peak_force_r2: 0.6935, onset_prebrake_recall_pct: 28.6, non_spike_false_brake_pct: 4.2 }
       }
     }
   }

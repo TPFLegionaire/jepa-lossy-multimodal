@@ -6,26 +6,27 @@ with dual-backend `https_range` Castagnoli CRC-32C TFRecord streaming and `tfds.
 preloads frozen foveal `DINOv2-S/14` (`TF32 + bfloat16`) tokens into GPU VRAM, and executes three isolated-to-combined
 5-seed (`11, 23, 37, 53, 71`) real-sensor benchmarks with atomic per-seed Google Drive checkpoint resume:
 
-  - `EXP-02A` (Real-Camera Alive-Frame Self-Occlusion at Contact, `gate_a == 1.0`):
+  - `EXP-02A` (Real-Camera Alive-Frame Cross-Camera Shift & Self-Occlusion at Contact, `gate_a == 1.0`):
       Evaluates cross-modal Huber innovation clipping (`clip_c=1.65`) against `v0.2.1` dead-frame-only
       gating (`clip_c=None`) and heteroscedastic soft variance weighting on:
-        1. Real Franka Emika Panda (`iamlab_cmu_pickup_insert`) physical wrist-mounted RGB camera (`wrist_image`)
-           during low-elevation tabletop/hole grasp & insertion contact (`100%` real camera pixels, `gate_a == 1.0`).
+        1. Real Franka Emika Panda (`iamlab_cmu_pickup_insert`) alive-frame cross-camera viewpoint/self-occlusion
+           shift swapping physical wrist-mounted RGB (`wrist_image`) on tabletop/hole contact frames (`gate_a == 1.0`).
         2. Real Kuka IIWA (`stanford_kuka_multimodal`) depth-foreground arm/wrist self-occlusion during
            active peg-in-hole contact (`100%` real camera pixels, `gate_a == 1.0`).
 
-  - `EXP-02B` (Real Franka `6D` Wrench Post-Grasp Unknown Object Shift Across 5 Persisted Episodes):
+  - `EXP-02B` (Real Franka `6D` Wrench Post-Grasp Unknown Object Shift Across 5 Non-Recycled Persisted Episodes):
       Evaluates elevation-safe zero-gradient 10-step post-lift free-air payload taring (`tare_free_air_b=True`)
       on real Franka Panda object lifts (`green_block`, `pink_block`, `pink_flower` in `pink_holes`, where
       `gripper_open` transitions `1.0 -> 0.0` and shifts real free-air `6D` wrist wrench by `1.4-4.0 N`)
-      across 5 persisted post-grasp episodes against `v0.2.1` empty-gripper `calib_mask_b` and gradient-clipped
-      `Online SGD TTT`, reporting both unedited real post-lift free-air phantom-force bias (`F_table === 0 N`)
-      and loaded active-contact (`7-22 N`) wrench RMSE & $R^2$.
+      across 5 distinct non-recycled post-grasp episodes per chain against `v0.2.1` empty-gripper `calib_mask_b`
+      and gradient-clipped `Online SGD TTT`, reporting both unedited real post-lift free-air phantom-force bias
+      (`F_table === 0 N`) and loaded active-contact (`7-22 N`) wrench RMSE & $R^2$.
 
-  - `EXP-02C` (Real Kuka `(50, 6)` Sub-Step Peg-Insertion Contact-Spike Anticipation via `predict_next()`):
+  - `EXP-02C` (Real Kuka `(50, 6)` Sub-Step Peg-Insertion Contact-Spike Anticipation via `predict_next(coast_blend=False)`):
       Evaluates 1-step-ahead forecasting of real `(50, 6)` high-rate continuous F/T sub-step force peaks
       (`max_{s in 0..49} ||F_{t+1, s}||_2`, reaching `11.09 N` intra-step spikes on real Kuka hardware) under
-      `30%` bursty asymmetric sensor dropouts & contact occlusion, pitting `LossyMultimodalBeliefFusion.predict_next()`
+      held-out test-time `~60%` phase-spanning bursty faults (`24% bus_drop`, `18% cam_blackout`, `18% real_arm_occ`;
+      trained under `20%` i.i.d. single-sensor dropout), pitting `LossyMultimodalBeliefFusion.predict_next(coast_blend=False)`
       against Reactive Step-`t` Force Hold (`F_t` only), Symmetric Cross-Modal JEPA (`arXiv:2610.39302`),
       Unaligned Concatenation `[z_A, z_B]`, and `InfoNCE + Linear Split`.
 """
@@ -608,12 +609,12 @@ def train_oxe_models_for_seed(
         kw_wrench6 = ridge_fit(torch.cat([kz_sh, kz_pb], dim=-1), kwr6_tr, lam=5e-2)
 
         # Full 24D 1-step-ahead predicted latent [z_sh_next, z_pa_next, z_pb_next, u] (retaining visual-private
-        # peg-to-hole clearance z_pa_next!) matched 1-to-1 to tracker.predict_next(coast_blend=True)
+        # peg-to-hole clearance z_pa_next!) matched 1-to-1 to undamped tracker.predict_next(coast_blend=False)
         knsh_raw, knpa_raw, knpb_raw, _ = k_g4.predict_next(kz_sh, kz_pa, kz_pb, kac_t)
-        knsh_b = (0.25 * kz_sh + 0.75 * knsh_raw).clamp(-4.5, 4.5)
-        knpa_b = (0.65 * kz_pa + 0.35 * knpa_raw).clamp(-4.5, 4.5)
-        knpb_b = (0.65 * kz_pb + 0.35 * knpb_raw).clamp(-4.5, 4.5)
-        kz_next_full = torch.cat([knsh_b, knpa_b, knpb_b, kac_t], dim=-1)
+        kz_next_full = torch.cat(
+            [knsh_raw.clamp(-4.5, 4.5), knpa_raw.clamp(-4.5, 4.5), knpb_raw.clamp(-4.5, 4.5), kac_t],
+            dim=-1,
+        )
 
         sz_tr = 0.5 * (s_enc_a(kxa_t) + s_enc_b(kxb_t))
         sz_next_tr = torch.cat([s_pred(torch.cat([sz_tr, kac_t], dim=-1)), kac_t], dim=-1)
@@ -854,14 +855,26 @@ def evaluate_exp02b_real_franka_payload_tare_seed(
         for m in EXP02B_METHODS
     }
 
-    # Evaluate across object families + real payload mass multipliers (1.0x unedited + 1.5x / 2.2x physical load ladder)
+    # Evaluate across non-recycled 5-episode object-family chains (len(e_list) >= 5 -> 5 distinct real episodes)
+    # plus physical payload mass multipliers (1.0x unedited + 1.65x physical load ladder)
     family_chains: list[tuple[list[int], float]] = []
     for oid, e_list in sorted(by_family.items()):
-        if not e_list:
-            continue
-        chain5 = [e_list[k % len(e_list)] for k in range(5)]
-        family_chains.append((chain5, 1.0))
-        family_chains.append((chain5, 1.65))
+        if len(e_list) >= 5:
+            for start_c in range(0, len(e_list) - 4, 5):
+                chain5 = list(e_list[start_c : start_c + 5])
+                family_chains.append((chain5, 1.0))
+                family_chains.append((chain5, 1.65))
+    if not family_chains:
+        # Fallback only for tiny smoke-test episode counts (<5 episodes per family): never recycle calibration e_list[0]
+        for oid, e_list in sorted(by_family.items()):
+            if not e_list:
+                continue
+            if len(e_list) >= 2:
+                chain5 = [e_list[0]] + [e_list[1 + (k % (len(e_list) - 1))] for k in range(4)]
+            else:
+                chain5 = [e_list[0]] * 5
+            family_chains.append((chain5, 1.0))
+            family_chains.append((chain5, 1.65))
 
     for chain5, load_scale in family_chains:
         tr_empty = LossyMultimodalBeliefFusion(im["g4"], clip_c=None)
@@ -912,12 +925,12 @@ def evaluate_exp02b_real_franka_payload_tare_seed(
             tr_tare.reset(clear_tare=False)
             assert tr_tare.has_payload_tare_b is True
 
-            # 1. Pure unedited real post-lift free-air frames (skip first 10 tare frames on ep 0 -> zero train/test overlap!)
+            # 1. Pure unedited real post-lift free-air frames (keyed on eid == chain5[0] -> strict zero calibration-frame overlap!)
             xa_air_all = iam_vram["feat_main"][pm].float()
             bus_air_all = iam_vram["bus_raw"][pm].float().clone()
             pose_air_all = iam_vram["pose"][pm].float()
             ac_air_all = iam_vram["act"][pm].float()
-            start_air = 10 if (ep_idx == 0 and xa_air_all.shape[0] > 12) else 0
+            start_air = 10 if (eid == chain5[0] and xa_air_all.shape[0] > 12) else 0
             xa_air = xa_air_all[start_air:]
             bus_air = bus_air_all[start_air:]
             pose_air = pose_air_all[start_air:]
@@ -1110,9 +1123,9 @@ def evaluate_exp02c_real_kuka_substep_spike_anticipation_seed(
             zn_nce = torch.cat([km["n_pred"](torch.cat([z_nce, uk], dim=-1)), uk], dim=-1)
             p_nce = float(km["h_fnext_nce"](zn_nce).item())
 
-            # 5. Ours: LossyMultimodalBeliefFusion (01A Huber + 01B calib_mask_b + full-subspace predict_next(uk))
+            # 5. Ours: LossyMultimodalBeliefFusion (01A Huber + 01B calib_mask_b + undamped 1-step predict_next(uk, coast_blend=False))
             _ = tracker.step(km["enc_a"](xak), km["enc_b"](xbk), gate_a=ga_k, gate_b=gb_k, last_action=last_u)
-            _, _, _, zn_g4_full = tracker.predict_next(uk, coast_blend=True)
+            _, _, _, zn_g4_full = tracker.predict_next(uk, coast_blend=False)
             p_g4 = float(km["h_fnext_g4"](torch.cat([zn_g4_full, uk], dim=-1)).item())
             last_u = uk
 
@@ -1143,6 +1156,7 @@ def evaluate_exp02c_real_kuka_substep_spike_anticipation_seed(
     # New sudden contact-onset jumps: outer mean at step t is below 4.4 N, yet step t+1 (50, 6) substep peak jumps >= 4.4 N!
     onset_jump_mask = (f_prev_mean < MA2026_SOFT_ONSET_N) & (y_true >= MA2026_SOFT_ONSET_N)
     non_spike_mask = y_true < MA2026_SOFT_ONSET_N
+    bus_drop_mask = torch.tensor([f == "bus_drop" for f in faults], device=device, dtype=torch.bool)
 
     out_c: dict[str, dict[str, float]] = {}
     for m_name in EXP02C_METHODS:
@@ -1150,12 +1164,18 @@ def evaluate_exp02c_real_kuka_substep_spike_anticipation_seed(
         p_t = torch.from_numpy(p_arr.astype(np.float32)).to(device)
         br_arr = np.asarray(guard_prebrake[m_name], dtype=bool)
         rmse = float((p_t - y_true_t).pow(2).mean().sqrt().item())
+        bus_drop_rmse = (
+            float((p_t[bus_drop_mask] - y_true_t[bus_drop_mask]).pow(2).mean().sqrt().item())
+            if bool(bus_drop_mask.any().item())
+            else rmse
+        )
         r2 = r2_score_torch(y_true_t.unsqueeze(-1), p_t.unsqueeze(-1))
         auroc = binary_auroc(spike_mask, p_arr)
         onset_lead = 100.0 * float(br_arr[onset_jump_mask].mean()) if bool(onset_jump_mask.any()) else 0.0
         free_air_fpr = 100.0 * float(br_arr[non_spike_mask].mean()) if bool(non_spike_mask.any()) else 0.0
         out_c[m_name] = {
             "next_substep_peak_force_rmse_n": rmse,
+            "bus_drop_peak_force_rmse_n": bus_drop_rmse,
             "next_substep_peak_force_r2": r2,
             "upcoming_spike_auroc": auroc,
             "onset_prebrake_recall_pct": onset_lead,

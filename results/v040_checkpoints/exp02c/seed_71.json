@@ -2,11 +2,12 @@
   "version": "0.4.0",
   "experiment": "exp02c",
   "seed": 71,
-  "saved_at_unix": 1798743121.977,
-  "elapsed_sec": 7.74,
+  "saved_at_unix": 1798760049.673,
+  "elapsed_sec": 7.1,
   "methods": {
     "reactive_step_t_hold": {
       "next_substep_peak_force_rmse_n": 1.1674349308013916,
+      "bus_drop_peak_force_rmse_n": 1.973806619644165,
       "next_substep_peak_force_r2": 0.7900150240597936,
       "upcoming_spike_auroc": 0.9555074744295831,
       "onset_prebrake_recall_pct": 50.0,
@@ -14,6 +15,7 @@
     },
     "symmetric_cross_modal_jepa": {
       "next_substep_peak_force_rmse_n": 2.070011615753174,
+      "bus_drop_peak_force_rmse_n": 1.57801353931427,
       "next_substep_peak_force_r2": 0.33981077950488914,
       "upcoming_spike_auroc": 0.8485444531864673,
       "onset_prebrake_recall_pct": 7.142857142857142,
@@ -21,6 +23,7 @@
     },
     "unaligned_concat_jepa": {
       "next_substep_peak_force_rmse_n": 1.4193085432052612,
+      "bus_drop_peak_force_rmse_n": 2.557004928588867,
       "next_substep_peak_force_r2": 0.6896323284306802,
       "upcoming_spike_auroc": 0.8894964594807239,
       "onset_prebrake_recall_pct": 21.428571428571427,
@@ -28,16 +31,18 @@
     },
     "infonce_linear_split": {
       "next_substep_peak_force_rmse_n": 2.821645975112915,
+      "bus_drop_peak_force_rmse_n": 5.262012958526611,
       "next_substep_peak_force_r2": -0.22667054736322134,
       "upcoming_spike_auroc": 0.8599527930763179,
       "onset_prebrake_recall_pct": 50.0,
       "non_spike_false_brake_pct": 22.903225806451612
     },
     "v040_jepa_predict_next": {
-      "next_substep_peak_force_rmse_n": 1.4306824207305908,
-      "next_substep_peak_force_r2": 0.6846380039963289,
-      "upcoming_spike_auroc": 0.9512981904012588,
-      "onset_prebrake_recall_pct": 35.714285714285715,
+      "next_substep_peak_force_rmse_n": 1.410541296005249,
+      "bus_drop_peak_force_rmse_n": 2.0564827919006348,
+      "next_substep_peak_force_r2": 0.6934548043873174,
+      "upcoming_spike_auroc": 0.9552714398111724,
+      "onset_prebrake_recall_pct": 28.57142857142857,
       "non_spike_false_brake_pct": 4.193548387096775
     }
   }
