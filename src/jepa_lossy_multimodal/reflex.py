@@ -1,7 +1,12 @@
-"""Deterministic 200 Hz `<= 8 N` Force-Admittance Inner Guard (`jepa-lossy-multimodal` v0.3.0).
+"""Deterministic 200 Hz `<= 8 N` Force-Admittance Inner Guard with JEPA-Predictive Pre-Contact Cushion (`v0.3.1`).
 
-Implements the fast inner force-admittance reflex paired beneath the 20 Hz `LossyMultimodalBeliefFusion`
-outer loop for the Ma 2026 (`arXiv:2609.09597v2` preprint) `<= 8 N` OOD contact-force kill gate.
+Pairs two complementary safety layers for the Ma 2026 (`arXiv:2609.09597v2` preprint) `<= 8 N` OOD kill gate:
+  1. Pre-Contact Predictive Kinetic Cushion (`20 Hz` JEPA world-model clearance + `200 Hz` onboard velocity brake):
+     Smoothly decelerates inward closing speed `v_into <= v_touch + alpha * d_eff` before physical collision so
+     `2x` OOD payload momentum cannot cause a `1 ms` first-touch viscous spike above `8 N` while `F_wrist == 0`.
+  2. In-Contact Passive Colgate-Hogan Admittance Reflex (`200 Hz` deterministic wrist F/T loop):
+     Regulates live external contact reaction force strictly `<= 8 N` without high-gain derivative pogo bounce,
+     while rejecting mid-air D'Alembert payload inertial acceleration spikes outside the contact proximity zone.
 """
 
 from __future__ import annotations
@@ -20,10 +25,11 @@ class ForceReflexStepOutput:
     effective_force_n: float | torch.Tensor
     reflex_triggered: bool | torch.Tensor
     hard_retreat_active: bool | torch.Tensor
+    precontact_cushion_active: bool | torch.Tensor = False
 
 
 class ForceAdmittanceReflexGuard:
-    """Deterministic high-rate (`200 Hz`) force-admittance inner safety guard beneath a `20 Hz` belief policy.
+    """Deterministic high-rate (`200 Hz`) force-admittance inner safety guard beneath a `20 Hz` JEPA belief policy.
 
     Convention:
       - `desired_action` has translational command in its first 3 coordinates (`[..., :3]`), with any
@@ -31,24 +37,29 @@ class ForceAdmittanceReflexGuard:
       - `ext_force_on_eef` (`[..., 3]`, in Newtons) is the calibrated external reaction force exerted
         BY the environment ON the end-effector in the same Cartesian frame as `desired_action[..., :3]`.
         Its unit vector `n_relief = F_on_eef / ||F_on_eef||` points in the natural compliant relief
-        direction (upward `+Z` against a horizontal table, `-Y` unloading a `+Y` locked-door pull,
-        and inward/upward off a tilted insertion chamfer).
+        direction (upward `+Z` against a horizontal table, `+Y` unloading a `-Y` locked-door push,
+        and upward/inward off an insertion collar).
     """
 
     def __init__(
         self,
         force_limit_n: float = 8.0,
         *,
-        soft_onset_frac: float = 0.62,
-        hard_reflex_frac: float = 0.85,
-        admittance_gain: float = 0.14,
-        reflex_retreat_gain: float = 0.34,
-        derivative_lead_steps: float = 1.5,
-        derivative_damping_gain: float = 0.0022,
+        soft_onset_frac: float = 0.55,
+        hard_reflex_frac: float = 0.78,
+        admittance_gain: float = 0.08,
+        reflex_retreat_gain: float = 0.18,
+        derivative_lead_steps: float = 0.6,
+        derivative_damping_gain: float = 0.0005,
         contact_noise_floor_n: float = 0.75,
         inner_hz: float = 200.0,
         outer_hz: float = 20.0,
         max_translation_cmd: float = 1.0,
+        precontact_brake_margin_m: float = 0.090,
+        precontact_touch_cmd: float = 0.090,
+        precontact_touch_vel_mps: float = 0.015,
+        precontact_vel_brake_gain: float = 7.5,
+        uncertainty_margin_gain: float = 0.025,
     ) -> None:
         if force_limit_n <= 0.0:
             raise ValueError("force_limit_n must be > 0.")
@@ -58,6 +69,8 @@ class ForceAdmittanceReflexGuard:
             raise ValueError("Require inner_hz >= outer_hz > 0.")
         if max_translation_cmd <= 0.0:
             raise ValueError("max_translation_cmd must be > 0.")
+        if precontact_brake_margin_m <= 0.0 or precontact_touch_cmd <= 0.0:
+            raise ValueError("precontact_brake_margin_m and precontact_touch_cmd must be > 0.")
 
         self.force_limit_n = float(force_limit_n)
         self.soft_onset_n = float(force_limit_n * soft_onset_frac)
@@ -70,6 +83,12 @@ class ForceAdmittanceReflexGuard:
         self.inner_hz = float(inner_hz)
         self.outer_hz = float(outer_hz)
         self.max_translation_cmd = float(max_translation_cmd)
+
+        self.precontact_brake_margin_m = float(precontact_brake_margin_m)
+        self.precontact_touch_cmd = float(precontact_touch_cmd)
+        self.precontact_touch_vel_mps = float(precontact_touch_vel_mps)
+        self.precontact_vel_brake_gain = float(precontact_vel_brake_gain)
+        self.uncertainty_margin_gain = float(uncertainty_margin_gain)
 
         self._prev_force_norm: torch.Tensor | None = None
         self._world_force_tare: torch.Tensor | None = None
@@ -115,8 +134,14 @@ class ForceAdmittanceReflexGuard:
         ext_force_on_eef: torch.Tensor | np.ndarray,
         *,
         already_tared: bool = True,
+        predicted_clearance_m: float | torch.Tensor | None = None,
+        predicted_surface_normal: torch.Tensor | np.ndarray | None = None,
+        eef_velocity: torch.Tensor | np.ndarray | None = None,
+        belief_uncertainty: float | torch.Tensor = 0.0,
+        in_contact_proximity: bool | torch.Tensor | None = None,
     ) -> ForceReflexStepOutput:
-        """Filter one `200 Hz` inner control command to enforce the deterministic `<= force_limit_n` guard."""
+        """Filter one `200 Hz` inner control command using optional JEPA-predicted pre-contact velocity
+        cushioning plus deterministic `<= force_limit_n` live force admittance."""
         is_numpy = isinstance(desired_action, np.ndarray)
         act_t = torch.as_tensor(desired_action)
         orig_dtype = act_t.dtype if not is_numpy else torch.float32
@@ -132,7 +157,7 @@ class ForceAdmittanceReflexGuard:
             empty_out = desired_action.copy() if is_numpy else act_t.clone()
             empty_f = torch.zeros((0,), device=dev, dtype=torch.float32)
             empty_b = torch.zeros((0,), device=dev, dtype=torch.bool)
-            return ForceReflexStepOutput(empty_out, empty_f, empty_f, empty_b, empty_b)
+            return ForceReflexStepOutput(empty_out, empty_f, empty_f, empty_b, empty_b, empty_b)
 
         f_raw = torch.as_tensor(ext_force_on_eef, device=dev, dtype=torch.float32)
         if f_raw.ndim == 1:
@@ -143,6 +168,11 @@ class ForceAdmittanceReflexGuard:
         if (not already_tared) and (self._world_force_tare is not None):
             f_raw = f_raw - self._world_force_tare.to(device=dev, dtype=torch.float32).unsqueeze(0)
 
+        # Reject mid-air D'Alembert payload inertial acceleration spikes (-m_payload * a_eef) outside contact zone
+        if in_contact_proximity is not None:
+            prox_m = torch.as_tensor(in_contact_proximity, device=dev, dtype=torch.bool).reshape(-1, 1).expand(bsz, 1)
+            f_raw = torch.where(prox_m, f_raw, torch.zeros_like(f_raw))
+
         finite_f = torch.isfinite(f_raw).all(dim=-1, keepdim=True)
         f_safe = torch.where(finite_f, f_raw, torch.zeros_like(f_raw))
 
@@ -150,6 +180,42 @@ class ForceAdmittanceReflexGuard:
         u_rest = act_2d[:, 3:]
         u_max = self.max_translation_cmd
 
+        # Layer 1: JEPA-Predictive Pre-Contact Velocity & Command Cushion (C^0 continuous overdamped landing)
+        pre_active = torch.zeros((bsz,), device=dev, dtype=torch.bool)
+        if predicted_clearance_m is not None and predicted_surface_normal is not None:
+            d_clr = torch.as_tensor(predicted_clearance_m, device=dev, dtype=torch.float32).reshape(-1, 1).expand(bsz, 1)
+            unc = torch.as_tensor(belief_uncertainty, device=dev, dtype=torch.float32).reshape(-1, 1).expand(bsz, 1).clamp(min=0.0)
+            d_eff = (d_clr - self.uncertainty_margin_gain * unc).clamp(min=0.0)
+
+            n_surf = torch.as_tensor(predicted_surface_normal, device=dev, dtype=torch.float32)
+            if n_surf.ndim == 1:
+                n_surf = n_surf.unsqueeze(0).expand(bsz, 3)
+            n_surf = n_surf / torch.linalg.vector_norm(n_surf, dim=-1, keepdim=True).clamp(min=1e-6)
+
+            d_brk = self.precontact_brake_margin_m
+            beta = (d_eff / d_brk).clamp(0.0, 1.0)
+            u_in_pre = (-torch.sum(u_pos * n_surf, dim=-1, keepdim=True)).clamp(min=0.0)
+            u_tang_pre = u_pos + u_in_pre * n_surf
+
+            u_cap = self.precontact_touch_cmd + (u_max - self.precontact_touch_cmd) * beta.pow(1.35)
+            u_in_clamped = torch.minimum(u_in_pre, u_cap)
+
+            if eef_velocity is not None:
+                v_t = torch.as_tensor(eef_velocity, device=dev, dtype=torch.float32)
+                if v_t.ndim == 1:
+                    v_t = v_t.unsqueeze(0).expand(bsz, 3)
+                v_into = (-torch.sum(v_t * n_surf, dim=-1, keepdim=True)).clamp(min=0.0)
+                v_allow = self.precontact_touch_vel_mps + 0.18 * beta.pow(1.15)
+                brake_push = self.precontact_vel_brake_gain * (v_into - v_allow).clamp(min=0.0)
+            else:
+                brake_push = torch.zeros_like(u_in_pre)
+
+            u_norm_cmd = (-u_in_clamped + brake_push).clamp(-u_max, 0.45 * u_max)
+            in_brake_zone = (d_eff < d_brk) & (u_in_pre > 0.0)
+            u_pos = torch.where(in_brake_zone, u_tang_pre + u_norm_cmd * n_surf, u_pos)
+            pre_active = in_brake_zone.squeeze(-1)
+
+        # Layer 2: Passive Colgate-Hogan 200 Hz In-Contact Force-Admittance Reflex
         f_norm = torch.linalg.vector_norm(f_safe, dim=-1, keepdim=True)
         n_relief = f_safe / f_norm.clamp(min=1e-6)
 
@@ -212,6 +278,7 @@ class ForceAdmittanceReflexGuard:
                 effective_force_n=float(f_eff.item()),
                 reflex_triggered=bool(trig.item()),
                 hard_retreat_active=bool(hard.item()),
+                precontact_cushion_active=bool(pre_active.item()),
             )
 
         out_batch: torch.Tensor | np.ndarray = (
@@ -225,4 +292,5 @@ class ForceAdmittanceReflexGuard:
             effective_force_n=f_eff.squeeze(-1),
             reflex_triggered=trig,
             hard_retreat_active=hard,
+            precontact_cushion_active=pre_active,
         )

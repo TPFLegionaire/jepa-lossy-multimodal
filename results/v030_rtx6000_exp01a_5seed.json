@@ -1,6 +1,6 @@
 {
   "package": "jepa-lossy-multimodal",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "experiment": "exp01a",
   "hardware": {
     "gpu_name": "NVIDIA GeForce RTX 3090",
@@ -20,19 +20,19 @@
   "aggregated_5seed": {
     "v021_dead_frame_only": {
       "occluded_contact_pose_r2": {
-        "mean": 0.5642,
-        "std": 0.0374,
-        "ci95": 0.0328
+        "mean": 0.901,
+        "std": 0.006,
+        "ci95": 0.0052
       },
       "occluded_contact_wrench_r2": {
-        "mean": 0.0585,
-        "std": 0.0289,
-        "ci95": 0.0254
+        "mean": 0.2553,
+        "std": 0.0079,
+        "ci95": 0.0069
       },
       "clean_unoccluded_pose_r2": {
-        "mean": 0.5226,
-        "std": 0.0313,
-        "ci95": 0.0275
+        "mean": 0.8593,
+        "std": 0.0116,
+        "ci95": 0.0102
       },
       "alive_gate_a_rate_pct": {
         "mean": 100.0,
@@ -42,19 +42,19 @@
     },
     "soft_variance_weighting": {
       "occluded_contact_pose_r2": {
-        "mean": 0.5617,
-        "std": 0.0371,
-        "ci95": 0.0326
+        "mean": 0.9005,
+        "std": 0.0058,
+        "ci95": 0.0051
       },
       "occluded_contact_wrench_r2": {
-        "mean": 0.058,
-        "std": 0.028,
-        "ci95": 0.0245
+        "mean": 0.2551,
+        "std": 0.0079,
+        "ci95": 0.0069
       },
       "clean_unoccluded_pose_r2": {
-        "mean": 0.5213,
-        "std": 0.0307,
-        "ci95": 0.0269
+        "mean": 0.8579,
+        "std": 0.0102,
+        "ci95": 0.0089
       },
       "alive_gate_a_rate_pct": {
         "mean": 100.0,
@@ -64,19 +64,19 @@
     },
     "exp01a_huber_clip": {
       "occluded_contact_pose_r2": {
-        "mean": 0.6731,
-        "std": 0.0248,
-        "ci95": 0.0217
+        "mean": 0.9224,
+        "std": 0.0056,
+        "ci95": 0.0049
       },
       "occluded_contact_wrench_r2": {
-        "mean": 0.0469,
-        "std": 0.0637,
-        "ci95": 0.0559
+        "mean": 0.2575,
+        "std": 0.006,
+        "ci95": 0.0053
       },
       "clean_unoccluded_pose_r2": {
-        "mean": 0.5287,
-        "std": 0.0274,
-        "ci95": 0.024
+        "mean": 0.8602,
+        "std": 0.0075,
+        "ci95": 0.0066
       },
       "alive_gate_a_rate_pct": {
         "mean": 100.0,
@@ -87,136 +87,136 @@
   },
   "per_seed": [
     {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "experiment": "exp01a",
       "seed": 11,
-      "saved_at_unix": 1798723906.551,
-      "elapsed_sec": 92.41,
+      "saved_at_unix": 1798734659.771,
+      "elapsed_sec": 109.66,
       "methods": {
         "v021_dead_frame_only": {
-          "occluded_contact_pose_r2": 0.6094812050399129,
-          "occluded_contact_wrench_r2": 0.0598068307832508,
-          "clean_unoccluded_pose_r2": 0.5448867349706373,
+          "occluded_contact_pose_r2": 0.9053628546498772,
+          "occluded_contact_wrench_r2": 0.25017114053329825,
+          "clean_unoccluded_pose_r2": 0.8784551163995946,
           "alive_gate_a_rate_pct": 100.0
         },
         "soft_variance_weighting": {
-          "occluded_contact_pose_r2": 0.6059057328629278,
-          "occluded_contact_wrench_r2": 0.058361415933878134,
-          "clean_unoccluded_pose_r2": 0.5416948868602214,
+          "occluded_contact_pose_r2": 0.9039482781654108,
+          "occluded_contact_wrench_r2": 0.250065387816418,
+          "clean_unoccluded_pose_r2": 0.8741053591105569,
           "alive_gate_a_rate_pct": 100.0
         },
         "exp01a_huber_clip": {
-          "occluded_contact_pose_r2": 0.6863344431766198,
-          "occluded_contact_wrench_r2": 0.04039463834883383,
-          "clean_unoccluded_pose_r2": 0.5500871434353954,
+          "occluded_contact_pose_r2": 0.9146481294740477,
+          "occluded_contact_wrench_r2": 0.25489988617496845,
+          "clean_unoccluded_pose_r2": 0.8714700963896177,
           "alive_gate_a_rate_pct": 100.0
         }
       }
     },
     {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "experiment": "exp01a",
       "seed": 23,
-      "saved_at_unix": 1798724463.613,
-      "elapsed_sec": 101.83,
+      "saved_at_unix": 1798735944.48,
+      "elapsed_sec": 96.7,
       "methods": {
         "v021_dead_frame_only": {
-          "occluded_contact_pose_r2": 0.5881278345485191,
-          "occluded_contact_wrench_r2": 0.04468635019187909,
-          "clean_unoccluded_pose_r2": 0.5215808901643223,
+          "occluded_contact_pose_r2": 0.9001601553941088,
+          "occluded_contact_wrench_r2": 0.25660440053682515,
+          "clean_unoccluded_pose_r2": 0.861660639689862,
           "alive_gate_a_rate_pct": 100.0
         },
         "soft_variance_weighting": {
-          "occluded_contact_pose_r2": 0.5860972800268586,
-          "occluded_contact_wrench_r2": 0.043587307303210227,
-          "clean_unoccluded_pose_r2": 0.5213474269696042,
+          "occluded_contact_pose_r2": 0.8998283540211031,
+          "occluded_contact_wrench_r2": 0.2565216910942925,
+          "clean_unoccluded_pose_r2": 0.8611022612741938,
           "alive_gate_a_rate_pct": 100.0
         },
         "exp01a_huber_clip": {
-          "occluded_contact_pose_r2": 0.7011177339397624,
-          "occluded_contact_wrench_r2": -0.0016296023701078965,
-          "clean_unoccluded_pose_r2": 0.5131543543445655,
+          "occluded_contact_pose_r2": 0.9250481889155466,
+          "occluded_contact_wrench_r2": 0.2585627029087066,
+          "clean_unoccluded_pose_r2": 0.8634870506109387,
           "alive_gate_a_rate_pct": 100.0
         }
       }
     },
     {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "experiment": "exp01a",
       "seed": 37,
-      "saved_at_unix": 1798724561.313,
-      "elapsed_sec": 97.69,
+      "saved_at_unix": 1798736040.253,
+      "elapsed_sec": 95.75,
       "methods": {
         "v021_dead_frame_only": {
-          "occluded_contact_pose_r2": 0.5429435797038141,
-          "occluded_contact_wrench_r2": 0.03168489464115725,
-          "clean_unoccluded_pose_r2": 0.5358782865588415,
+          "occluded_contact_pose_r2": 0.9061639202712061,
+          "occluded_contact_wrench_r2": 0.26823830122730147,
+          "clean_unoccluded_pose_r2": 0.8552135513825071,
           "alive_gate_a_rate_pct": 100.0
         },
         "soft_variance_weighting": {
-          "occluded_contact_pose_r2": 0.5392821277099954,
-          "occluded_contact_wrench_r2": 0.032814467830768405,
-          "clean_unoccluded_pose_r2": 0.5340475267186933,
+          "occluded_contact_pose_r2": 0.9058740791911166,
+          "occluded_contact_wrench_r2": 0.2681487809913872,
+          "clean_unoccluded_pose_r2": 0.8547896960612092,
           "alive_gate_a_rate_pct": 100.0
         },
         "exp01a_huber_clip": {
-          "occluded_contact_pose_r2": 0.6753232095967032,
-          "occluded_contact_wrench_r2": -0.0025338704832159054,
-          "clean_unoccluded_pose_r2": 0.5458874802952282,
+          "occluded_contact_pose_r2": 0.9281298547440514,
+          "occluded_contact_wrench_r2": 0.2672811350922433,
+          "clean_unoccluded_pose_r2": 0.859040079457563,
           "alive_gate_a_rate_pct": 100.0
         }
       }
     },
     {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "experiment": "exp01a",
       "seed": 53,
-      "saved_at_unix": 1798724660.096,
-      "elapsed_sec": 98.77,
+      "saved_at_unix": 1798736136.458,
+      "elapsed_sec": 96.19,
       "methods": {
         "v021_dead_frame_only": {
-          "occluded_contact_pose_r2": 0.5665261349279133,
-          "occluded_contact_wrench_r2": 0.04912681022347001,
-          "clean_unoccluded_pose_r2": 0.5417637063921509,
+          "occluded_contact_pose_r2": 0.891254367687491,
+          "occluded_contact_wrench_r2": 0.24850901154958327,
+          "clean_unoccluded_pose_r2": 0.8517118047405453,
           "alive_gate_a_rate_pct": 100.0
         },
         "soft_variance_weighting": {
-          "occluded_contact_pose_r2": 0.5650058825014804,
-          "occluded_contact_wrench_r2": 0.05007816449238545,
-          "clean_unoccluded_pose_r2": 0.5411335073946594,
+          "occluded_contact_pose_r2": 0.8908252754006786,
+          "occluded_contact_wrench_r2": 0.2484112064641795,
+          "clean_unoccluded_pose_r2": 0.8512331917990386,
           "alive_gate_a_rate_pct": 100.0
         },
         "exp01a_huber_clip": {
-          "occluded_contact_pose_r2": 0.6679530917787483,
-          "occluded_contact_wrench_r2": 0.04451981008236694,
-          "clean_unoccluded_pose_r2": 0.5465905125178833,
+          "occluded_contact_pose_r2": 0.9256869396085955,
+          "occluded_contact_wrench_r2": 0.25145908239567155,
+          "clean_unoccluded_pose_r2": 0.8537535851863387,
           "alive_gate_a_rate_pct": 100.0
         }
       }
     },
     {
-      "version": "0.3.0",
+      "version": "0.3.1",
       "experiment": "exp01a",
       "seed": 71,
-      "saved_at_unix": 1798724769.06,
-      "elapsed_sec": 108.95,
+      "saved_at_unix": 1798736231.748,
+      "elapsed_sec": 95.27,
       "methods": {
         "v021_dead_frame_only": {
-          "occluded_contact_pose_r2": 0.5141343398062685,
-          "occluded_contact_wrench_r2": 0.10697600027906563,
-          "clean_unoccluded_pose_r2": 0.4688530694648709,
+          "occluded_contact_pose_r2": 0.9021968616356514,
+          "occluded_contact_wrench_r2": 0.2527514565227322,
+          "clean_unoccluded_pose_r2": 0.849576893792296,
           "alive_gate_a_rate_pct": 100.0
         },
         "soft_variance_weighting": {
-          "occluded_contact_pose_r2": 0.5121671213069977,
-          "occluded_contact_wrench_r2": 0.10523375370640735,
-          "clean_unoccluded_pose_r2": 0.4684592598348562,
+          "occluded_contact_pose_r2": 0.9018367090431026,
+          "occluded_contact_wrench_r2": 0.25245912785906605,
+          "clean_unoccluded_pose_r2": 0.848476860645396,
           "alive_gate_a_rate_pct": 100.0
         },
         "exp01a_huber_clip": {
-          "occluded_contact_pose_r2": 0.6347803276691093,
-          "occluded_contact_wrench_r2": 0.15364736393443199,
-          "clean_unoccluded_pose_r2": 0.48765749995474933,
+          "occluded_contact_pose_r2": 0.9183170540381148,
+          "occluded_contact_wrench_r2": 0.25551629139006793,
+          "clean_unoccluded_pose_r2": 0.8534720433662986,
           "alive_gate_a_rate_pct": 100.0
         }
       }

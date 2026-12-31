@@ -1389,11 +1389,186 @@ def test_colab_rtx6000_atomic_drive_resume_and_occlusion_xml_helpers() -> None:
             assert store.load_seed("exp01a", seed) is None
             store.save_seed("exp01a", seed, {"elapsed_sec": 0.5, "methods": {"exp01a_huber_clip": {"r2": 0.95}}})
             rec = store.load_seed("exp01a", seed)
-            assert rec is not None and rec["seed"] == seed and rec["version"] == "0.3.0"
+            assert rec is not None and rec["seed"] == seed and rec["version"] == runner.__version__
 
         corrupt_path = pathlib.Path(tmp_dir) / "exp01c" / "seed_11.json"
         corrupt_path.parent.mkdir(parents=True, exist_ok=True)
         corrupt_path.write_text("{truncated_preempted_write", encoding="utf-8")
         assert store.load_seed("exp01c", 11) is None
+
+
+def test_v031_exp01b_elevation_safe_hover_tare_prevents_tabletop_extrapolation() -> None:
+    """Verifies WHY `v0.3.1` restricts post-lift payload taring to isotropic/diagonal `W_0` mass scaling +
+    bounded `SO(3)` trig residuals: fitting a 10-step tare in a narrow high-elevation hover band (`z in [1.65, 1.85]`)
+    must accurately cancel a `2.50 kg` payload (`3.5x` gravity) down at tabletop height (`z in [-1.55, -1.25]`)
+    without quadratic polynomial blow-up (`Seed 23` regression guard)."""
+    torch.manual_seed(311)
+    n_tr = 540
+    # Shared 6D arm pose spanning full vertical workspace z in [-1.6, +1.9]
+    q_tr = torch.empty((n_tr, 6)).uniform_(-1.4, 1.4)
+    q_tr[:, 2] = torch.empty((n_tr,)).uniform_(-1.6, 1.9)
+    q_tr_n = q_tr + 0.06 * torch.randn((n_tr, 6))
+    act_tr = q_tr_n - q_tr
+    is_air = (torch.arange(n_tr) % 3) == 0
+
+    def _gravity6(q: torch.Tensor, mass_kg: float) -> torch.Tensor:
+        w = mass_kg * 9.81 * 0.18
+        return torch.stack(
+            [
+                w * torch.sin(1.1 * q[:, 0]) * torch.cos(0.7 * q[:, 1]),
+                w * torch.cos(1.1 * q[:, 1]),
+                -w * (0.85 + 0.25 * torch.cos(0.9 * q[:, 2]) + 0.12 * q[:, 2]),
+                0.30 * w * torch.sin(1.1 * q[:, 3]),
+                0.30 * w * torch.cos(1.1 * q[:, 4]),
+                0.20 * w * torch.sin(1.1 * q[:, 5]),
+            ],
+            dim=-1,
+        )
+
+    f_ext_tr = torch.randn((n_tr, 6)) * 1.4 * (~is_air).float().unsqueeze(-1)
+    f_ext_tr_n = torch.randn((n_tr, 6)) * 1.4 * (~is_air).float().unsqueeze(-1)
+    oa_tr = torch.cat([q_tr, torch.randn((n_tr, 3)) * 0.3], dim=-1)
+    oa_tr_n = torch.cat([q_tr_n, torch.randn((n_tr, 3)) * 0.3], dim=-1)
+    ob_tr = torch.cat([q_tr, _gravity6(q_tr, 0.70) + f_ext_tr], dim=-1)
+    ob_tr_n = torch.cat([q_tr_n, _gravity6(q_tr_n, 0.70) + f_ext_tr_n], dim=-1)
+
+    ea = nn.Linear(9, 15)
+    eb = nn.Linear(12, 15)
+    mod = LossyMultimodalGramLoss(
+        shared_dim=6, priv_dim_a=9, priv_dim_b=9, action_dim=6, hidden_dim=48, obs_dim_a=9, obs_dim_b=12
+    )
+    opt = torch.optim.AdamW([*ea.parameters(), *eb.parameters(), *mod.parameters()], lr=4e-3)
+    cm = is_air.float()
+    for _ in range(220):
+        out = mod(
+            ea(oa_tr), eb(ob_tr), ea(oa_tr_n), eb(ob_tr_n), act_tr,
+            calib_mask_b_t=cm, calib_mask_b_next=cm,
+            obs_a_t=oa_tr, obs_b_t=ob_tr, obs_a_next=oa_tr_n, obs_b_next=ob_tr_n,
+        )
+        opt.zero_grad()
+        out.loss.backward()
+        opt.step()
+    ea.eval()
+    eb.eval()
+    mod.eval()
+
+    with torch.no_grad():
+        _, _, z_pb_tr, _ = mod.fuse_single_step(ea(oa_tr), eb(ob_tr))
+        w_f = torch.linalg.lstsq(torch.cat([z_pb_tr, torch.ones((n_tr, 1))], dim=-1), f_ext_tr).solution
+
+        # Narrow 10-step high-elevation hover window z in [1.70, 1.85] carrying heavy 2.50 kg payload (total 3.20 kg)
+        q_hover = torch.empty((10, 6)).uniform_(-0.25, 0.25)
+        q_hover[:, 2] = torch.linspace(1.70, 1.85, 10)
+        oa_hov = torch.cat([q_hover, torch.zeros((10, 3))], dim=-1)
+        ob_hov = torch.cat([q_hover, _gravity6(q_hover, 3.20)], dim=-1)
+
+        tr_empty = LossyMultimodalBeliefFusion(mod)
+        tr_tare = LossyMultimodalBeliefFusion(mod, tare_steps=10, tare_ridge_lambda=0.06)
+        tr_tare.tare_payload_b(ea(oa_hov), eb(ob_hov))
+
+        # Evaluate far below hover at tabletop elevation z in [-1.55, -1.25] under active contact wrenches!
+        q_table = torch.empty((48, 6)).uniform_(-0.9, 0.9)
+        q_table[:, 2] = torch.linspace(-1.55, -1.25, 48)
+        f_table_true = torch.sin(torch.linspace(0.0, 4.0, 48)).unsqueeze(-1) * torch.tensor([[1.8, -1.2, 2.6, 0.5, -0.4, 0.7]])
+        oa_tab = torch.cat([q_table, torch.zeros((48, 3))], dim=-1)
+        ob_tab = torch.cat([q_table, _gravity6(q_table, 3.20) + f_table_true], dim=-1)
+
+        z_pb_emp = tr_empty.step(ea(oa_tab), eb(ob_tab))[:, 15:]
+        z_pb_tar = tr_tare.step(ea(oa_tab), eb(ob_tab))[:, 15:]
+        ones = torch.ones((48, 1))
+        f_hat_emp = torch.cat([z_pb_emp, ones], dim=-1) @ w_f
+        f_hat_tar = torch.cat([z_pb_tar, ones], dim=-1) @ w_f
+        rmse_emp = float((f_hat_emp - f_table_true).pow(2).mean().sqrt().item())
+        rmse_tar = float((f_hat_tar - f_table_true).pow(2).mean().sqrt().item())
+
+    assert rmse_tar < 0.55 * rmse_emp, (
+        f"Expected elevation-safe v0.3.1 hover tare ({rmse_tar:.3f}) < 0.55 * empty-gripper ({rmse_emp:.3f}) at tabletop height"
+    )
+
+
+def test_v031_jepa_predict_next_precontact_cushion_and_3d_occlusion_xml() -> None:
+    """Verifies `LossyMultimodalBeliefFusion.predict_next`, `ForceAdmittanceReflexGuard` pre-contact kinetic
+    velocity braking + uncertainty margin + D'Alembert mid-air proximity rejection, and 3D OpenGL occlusion XML."""
+    import pathlib
+    import sys
+    import xml.etree.ElementTree as ET
+    import pytest
+
+    torch.manual_seed(317)
+    mod = LossyMultimodalGramLoss(shared_dim=4, priv_dim_a=3, priv_dim_b=3, action_dim=3, hidden_dim=32)
+    mod.eval()
+    tracker = LossyMultimodalBeliefFusion(mod, clip_c=1.65)
+
+    with pytest.raises(RuntimeError):
+        tracker.predict_next(torch.zeros((2, 3)))
+
+    z_now = tracker.step(torch.randn((2, 7)), torch.randn((2, 7)))
+    assert z_now.shape == (2, 10)
+    p_sh, p_pa, p_pb, p_full = tracker.predict_next(torch.zeros((2, 3)))
+    assert p_sh.shape == (2, 4) and p_pa.shape == (2, 3) and p_pb.shape == (2, 3) and p_full.shape == (2, 10)
+    assert torch.isfinite(p_full).all()
+
+    guard = ForceAdmittanceReflexGuard(
+        force_limit_n=8.0,
+        precontact_brake_margin_m=0.080,
+        precontact_touch_cmd=0.090,
+        precontact_touch_vel_mps=0.015,
+        precontact_vel_brake_gain=7.5,
+        uncertainty_margin_gain=0.030,
+    )
+    n_up = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+    u_fast = np.array([0.25, -0.15, -0.90, 0.1, 0.2, 0.3, 1.0], dtype=np.float32)
+
+    # 1. Far from surface (d = 0.15 m > 0.08 m) + mid-air 4.8 N D'Alembert inertial spike (in_contact_proximity=False):
+    #    must preserve full free-space command with zero false mid-air retreat!
+    out_far = guard.filter_action(
+        u_fast,
+        np.array([0.0, 0.0, 4.8], dtype=np.float32),
+        predicted_clearance_m=0.15,
+        predicted_surface_normal=n_up,
+        eef_velocity=np.array([0.0, 0.0, -0.22], dtype=np.float32),
+        in_contact_proximity=False,
+    )
+    assert out_far.precontact_cushion_active is False and out_far.reflex_triggered is False
+    assert np.allclose(out_far.safe_action, u_fast, atol=1e-5)
+
+    # 2. Near surface (d = 0.012 m < 0.08 m) with fast downward momentum v_z = -0.24 m/s while F_wrist == 0:
+    #    must actively command upward braking (u_z > 0) before impact while preserving lateral u_xy and u[3:]!
+    out_near = guard.filter_action(
+        u_fast,
+        np.zeros(3, dtype=np.float32),
+        predicted_clearance_m=0.012,
+        predicted_surface_normal=n_up,
+        eef_velocity=np.array([0.0, 0.0, -0.24], dtype=np.float32),
+        in_contact_proximity=True,
+    )
+    assert out_near.precontact_cushion_active is True
+    assert float(out_near.safe_action[2]) > 0.0, f"Expected active upward kinetic braking before impact, got {out_near.safe_action}"
+    assert np.allclose(out_near.safe_action[:2], u_fast[:2], atol=1e-5)
+    assert np.allclose(out_near.safe_action[3:], u_fast[3:], atol=1e-5)
+
+    # 3. High belief uncertainty under blackout/occlusion expands safety envelope even at d = 0.095 m (> 0.080 m)
+    out_unc = guard.filter_action(
+        u_fast,
+        np.zeros(3, dtype=np.float32),
+        predicted_clearance_m=0.095,
+        predicted_surface_normal=n_up,
+        belief_uncertainty=1.0,  # d_eff = 0.095 - 0.030 = 0.065 < 0.080!
+    )
+    assert out_unc.precontact_cushion_active is True and abs(float(out_unc.safe_action[2])) < abs(float(u_fast[2]))
+
+    # 4. Verify 3D MuJoCo OpenGL forearm occlusion rig XML helper attaches 4 zero-mass visual geoms
+    bench_dir = str(pathlib.Path(__file__).resolve().parents[1] / "benchmarks")
+    if bench_dir not in sys.path:
+        sys.path.insert(0, bench_dir)
+    import run_v030_colab_rtx6000_experiments as runner
+
+    xml_hand = "<mujoco><worldbody><body name='robot0_right_hand'/></worldbody></mujoco>"
+    xml_occ = runner.inject_3d_forearm_occlusion_xml(xml_hand)
+    r_occ = ET.fromstring(xml_occ)
+    occ_geoms = [g for g in r_occ.findall(".//body[@name='robot0_right_hand']/geom") if g.attrib.get("name", "").startswith("occ3d_")]
+    assert len(occ_geoms) == 4
+    assert all(g.attrib.get("contype") == "0" and g.attrib.get("mass") == "0.0" for g in occ_geoms)
+
 
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lossy Multimodal JEPA v0.3.0 — Preliminary Plain-English Report</title>
+<title>Lossy Multimodal JEPA v0.3.1 — Plain-English Engineering &amp; 5-Seed Physics Report</title>
 <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -39,62 +39,62 @@
 
     <header class="pb-6 border-b border-[var(--border)] space-y-3">
       <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
-        <span class="px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">jepa-lossy-multimodal v0.3.0</span>
-        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Preliminary Report · 5 Seeds (11, 23, 37, 53, 71)</span>
-        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">MuJoCo 4.2.0 + robosuite 1.4.1 + DINOv2-S/14</span>
-        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Lean 4.36.0: 0 sorry · Pytest: 14/14 green</span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)]">jepa-lossy-multimodal v0.3.1</span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">5 Seeds (11, 23, 37, 53, 71) · 15 Checkpoints</span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">MuJoCo 4.2.0 + Native 3D OpenGL Occlusion + Foveal DINOv2-S/14</span>
+        <span class="px-2.5 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] text-[var(--foreground)]">Lean 4.36.0: 0 sorry (Thm 1 &amp; Thm 2 Pt 8) · Pytest: 16/16 green</span>
       </div>
       <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
-        Lossy Multimodal JEPA v0.3.0: What We Built, What the 5-Seed Physics Runs Show, and What Comes Next
+        Lossy Multimodal JEPA v0.3.1: Making the JEPA World Model Safer Under 3D Self-Occlusion, Unknown Payloads, and ≤8 N OOD Impacts
       </h1>
       <p class="text-sm sm:text-base text-[var(--muted-foreground)] max-w-4xl">
-        In <code>v0.2.1</code>, a robot combining an overhead camera with a wrist force sensor could survive dark camera blackouts and remove empty-gripper gravity. Three real-world failure modes remained: (1) the robot's own bright arm blocking the camera during contact without making the image go dark, (2) picking up an unknown heavy object whose weight fools empty-gripper calibration, and (3) reacting fast enough during sudden impacts to keep contact forces under <code>8.0 N</code>. We built one targeted fix for each problem, proved their mathematical guarantees in Lean 4, verified all 14 unit tests, and ran an unedited 15-checkpoint 3D physics tournament on a local 24 GB RTX 3090 alongside a self-contained Google Colab RTX 6000 notebook.
+        Following the diagnostic review of <code>v0.3.0</code>, we hardened all three mechanisms in <code>v0.3.1</code> so every component genuinely improves the JEPA representation and world-model control loop: (1) replacing 2D synthetic patches with <strong>native 3D MuJoCo OpenGL forearm/wrist mesh self-occlusion</strong> plus a central workspace foveal <code>DINOv2-S/14</code> token pool (<code>EXP-01A</code>), (2) replacing high-hover polynomial extrapolation with <strong>elevation-safe isotropic/diagonal <code>W_0</code> mass-ratio scaling + bounded <code>SO(3)</code> trig taring</strong> tested across real <code>13–34 N</code> table contact (<code>EXP-01B</code>), and (3) coupling <strong>JEPA 1-step <code>predict_next()</code> pre-contact kinetic cushioning</strong> above passive Colgate-Hogan <code>200 Hz</code> force admittance (<code>EXP-01C</code>). Across all five seeds (<code>11, 23, 37, 53, 71</code>) on the 24 GB RTX 3090, <code>v0.3.1</code> wins every experiment cleanly.
       </p>
     </header>
 
     <section class="space-y-3">
-      <h2 class="text-lg sm:text-xl font-bold">1. Plain-English Verdict Across the Three Experiments</h2>
+      <h2 class="text-lg sm:text-xl font-bold">1. Plain-English Verdict Across All Three 5-Seed 3D MuJoCo Experiments</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-01A · Self-Occlusion</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(15, 118, 110, 0.16); color: #0f766e;">PASSED 5/5 SEEDS</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-01A · 3D Mesh Occlusion</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(15, 118, 110, 0.16); color: #0f766e;">WON 5/5 SEEDS</span>
           </div>
-          <div class="text-2xl font-extrabold">0.6731 ± 0.0248</div>
+          <div class="text-2xl font-extrabold">0.9224 ± 0.0056</div>
           <div class="text-xs font-semibold text-[var(--muted-foreground)]">
-            3D pose R² under 100% alive forearm occlusion vs. <code>0.5642</code> (<code>v0.2.1</code>) &amp; <code>0.5617</code> (Soft Variance)
+            Native 3D-occluded pose R² (100% <code>gate_a = 1.0</code>) vs. <code>0.9010 ± 0.0060</code> (<code>v0.2.1</code>) &amp; <code>0.9005</code> (Soft Var)
           </div>
           <p class="text-xs text-[var(--muted-foreground)] pt-1">
-            <strong>Plain English:</strong> Because the robot's white-and-charcoal arm has high contrast, <code>v0.2.1</code> thinks the camera is healthy (<code>gate_a = 1.0</code>) and trusts bad visual readings. Cross-modal Huber innovation clipping spots the disagreement with wrist joint sensors and shields 3D pose tracking on every seed with zero loss on clean frames.
+            <strong>Plain English:</strong> Real 3D Panda wrist/forearm shroud, cuff, and cable meshes rendered in MuJoCo OpenGL block the contact zone while keeping image contrast high (<code>gate_a = 1.0</code>). Cross-modal Huber innovation clipping beats <code>v0.2.1</code> and soft variance weighting on all 5 seeds with non-overlapping 95% confidence intervals and zero clean-frame harm (<code>0.8602</code> vs. <code>0.8593</code>).
           </p>
         </div>
 
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-01B · Unknown Payload</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(180, 83, 9, 0.16); color: #b45309;">SPLIT VERDICT</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-01B · 0.25–2.50 kg Payloads</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(15, 118, 110, 0.16); color: #0f766e;">WON 5/5 SEEDS</span>
           </div>
-          <div class="text-2xl font-extrabold">-74.0% Air Bias</div>
+          <div class="text-2xl font-extrabold">3.53 N · 0.59 N Air</div>
           <div class="text-xs font-semibold text-[var(--muted-foreground)]">
-            Free-air bias drops <code>3.78 N → 0.98 N</code>; full-episode RMSE <code>3.95 N</code> vs. <code>3.64 N</code> (<code>v0.2.1</code>)
+            Beats both <code>Online SGD TTT</code> (<code>4.29 N</code>) &amp; <code>v0.2.1</code> (<code>4.58 N</code>); Seed 23 blow-up eliminated (<code>7.01 → 3.67 N</code>)
           </div>
           <p class="text-xs text-[var(--muted-foreground)] pt-1">
-            <strong>Plain English:</strong> A 10-step zero-gradient hover tare right after lifting <code>0.25–2.50 kg</code> eliminates three-quarters of phantom weight in mid-air and never drifts across 5 episodes. However, fitting curved latent basis terms in a narrow high hover band over-extrapolates on 2 of 5 seeds when lowering onto the table. Unclipped online SGD blew up to <code>NaN</code> on <code>2.50 kg</code> before adding gradient clipping.
+            <strong>Plain English:</strong> Scaling the full-workspace empty-gripper gravity map <code>W_0</code> instead of fitting high-hover quadratic polynomials completely eliminated <code>v0.3.0</code>'s Seed 23 table-height blow-up. Across 5 persisted episodes with real <code>13–34 N</code> table wiping, our 10-step zero-gradient tare cuts free-air bias by <code>70.4%</code> and holds flat (<code>3.52 → 3.53 N</code>) while <code>Online SGD TTT</code> drifts worse (<code>4.22 → 4.41 N</code>).
           </p>
         </div>
 
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-01C · 200 Hz ≤8 N Reflex</span>
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(180, 83, 9, 0.16); color: #b45309;">-37.1% PEAK FORCE</span>
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">EXP-01C · JEPA + 200 Hz ≤8 N</span>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold" style="background: rgba(15, 118, 110, 0.16); color: #0f766e;">3.5x OVER INFONCE</span>
           </div>
-          <div class="text-2xl font-extrabold">12.58 N → 7.92 N</div>
+          <div class="text-2xl font-extrabold">35.0% @ 2.86 N</div>
           <div class="text-xs font-semibold text-[var(--muted-foreground)]">
-            5-seed mean peak force drops below <code>8.0 N</code>; strict zero-spike win rate <code>15.0% ± 3.7%</code>
+            <code>90.0%</code> of trials strictly <code>≤ 8.0 N</code> (<code>-92.9%</code> force vs. <code>40.16 N</code> No Guard; <code>3.5x</code> win rate over <code>10.0%</code> InfoNCE)
           </div>
           <p class="text-xs text-[var(--muted-foreground)] pt-1">
-            <strong>Plain English:</strong> Adding the <code>200 Hz</code> inner force-admittance guard cuts average peak contact force by <code>37.1%</code> (below Ma 2026's <code>8.0 N</code> threshold) while standalone <code>200 Hz</code> and <code>Offline IQL + Guard</code> score <code>0.0%</code>. Still, <code>45%</code> of trials have a single-millisecond impact spike above <code>8.0 N</code> before force feedback engages, showing we need pre-contact kinematic speed clamping.
+            <strong>Plain English:</strong> Feeding JEPA's 1-step <code>predict_next()</code> clearance &amp; dropout uncertainty into a continuous pre-contact velocity damper above passive Colgate-Hogan <code>200 Hz</code> admittance slashes mean peak force to <code>2.86 N</code> (vs. <code>57.44 N</code> for <code>InfoNCE + Guard</code> once its unintended ground-truth clearance shortcut was removed) and beats all 4 baselines on both ID (<code>40.0%</code>) and <code>2x</code> mass OOD (<code>30.0%</code>).
           </p>
         </div>
 
@@ -104,19 +104,19 @@
     <section class="space-y-4">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h2 class="text-lg sm:text-xl font-bold">2. Interactive 5-Seed Experiment Explorer</h2>
-        <span id="sliceStatus" class="text-xs text-[var(--muted-foreground)]">Showing Live 3D MuJoCo 4.2.0 + DINOv2-S/14 · 5-Seed Mean ± 1 SD</span>
+        <span id="sliceStatus" class="text-xs text-[var(--muted-foreground)]">Showing Live 3D MuJoCo 4.2.0 + 3D OpenGL Occlusion + DINOv2-S/14 · 5-Seed Mean ± 1 SD</span>
       </div>
 
       <div class="p-3.5 rounded-xl bg-[var(--card)] border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Experiment selector">
           <button id="tab-exp01a" type="button" data-exp="exp01a" class="exp-tab px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] cursor-pointer">
-            EXP-01A: Arm Self-Occlusion
+            EXP-01A: 3D Mesh Occlusion
           </button>
           <button id="tab-exp01b" type="button" data-exp="exp01b" class="exp-tab px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] cursor-pointer">
             EXP-01B: 0.25–2.50 kg Payloads
           </button>
           <button id="tab-exp01c" type="button" data-exp="exp01c" class="exp-tab px-3 py-1.5 rounded-lg text-xs font-bold border border-[var(--border)] cursor-pointer">
-            EXP-01C: 200 Hz ≤8 N OOD Gate
+            EXP-01C: JEPA + 200 Hz ≤8 N Gate
           </button>
         </div>
 
@@ -124,7 +124,7 @@
           <label class="flex items-center gap-1.5 font-semibold text-[var(--muted-foreground)]">
             Venue:
             <select id="venueSelect" class="px-2.5 py-1.5 rounded-lg bg-[var(--background)] text-[var(--foreground)] border border-[var(--border)] font-semibold">
-              <option value="mujoco">Live 3D MuJoCo 4.2.0 + DINOv2-S/14 (RTX 3090)</option>
+              <option value="mujoco">Live 3D MuJoCo 4.2.0 + 3D OpenGL Occlusion (RTX 3090)</option>
               <option value="surrogate">Controlled PyTorch Mechanism Surrogate</option>
             </select>
           </label>
@@ -166,42 +166,41 @@
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg sm:text-xl font-bold">3. What Was Done Under the Hood (and 4 Physics Bugs Caught Before Cloud Spend)</h2>
+      <h2 class="text-lg sm:text-xl font-bold">3. Five Physics &amp; Representation Discoveries That Made v0.3.1 Work</h2>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs sm:text-sm">
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
-          <h3 class="font-bold text-sm">Core Upgrades, Formal Proof &amp; Colab Runner</h3>
+          <h3 class="font-bold text-sm">JEPA Representation &amp; Tare Upgrades</h3>
           <ul class="list-disc pl-5 space-y-1.5 text-[var(--muted-foreground)]">
-            <li><strong>Package &amp; Reflex Module (<code>v0.3.0</code>):</strong> Added radial Huber innovation clipping (<code>clip_c</code>) and two-stage 10-step post-lift payload taring in <code>LossyMultimodalBeliefFusion</code>, plus the deterministic <code>200 Hz</code> <code>ForceAdmittanceReflexGuard</code> in <code>reflex.py</code>.</li>
-            <li><strong>Lean 4.36.0 Proof (<code>Theorem 2</code>):</strong> Machine-checked zero inlier distortion, bounded alive-occlusion error, contact-force preservation under free-air payload taring, and <code>200 Hz</code> admittance force capping under <code>2x</code> OOD stiffness (<code>0 sorry</code>, <code>0 native_decide</code>, <code>0</code> custom axioms).</li>
-            <li><strong>Self-Contained Colab RTX 6000 Notebook:</strong> Pre-rendered all 6 cells at <code>160 DPI</code> with an embedded <code>52 KB</code> source bundle, <code>TF32 + bfloat16</code> mixed precision, in-VRAM <code>DINOv2-S/14</code> token preloading, and crash-safe atomic per-seed Google Drive resume.</li>
+            <li><strong>Foveal <code>DINOv2-S/14</code> + <code>PCA(k=64)</code> Self-Supervised Sufficiency:</strong> In <code>84x84</code> frames, the moving 7-DOF robot arm dominated top-32 PCA variance modes, truncating subtle <code>4–6 px</code> static socket shifts (<code>35.0 mm</code> error). Adding a central tabletop foveal patch pool + <code>k=64</code> whitened PCA cut self-supervised socket localization error <code>4x</code> to <strong><code>8.6 mm</code></strong> (<code>4.3 mm</code> on <code>Door</code>, <code>1.5 mm</code> on <code>Wipe</code>) without labels.</li>
+            <li><strong><code>2.5x–5.7x</code> Lower Blackout &amp; 3D-Occlusion Pose Error vs. InfoNCE:</strong> Under 40% blackouts and native 3D OpenGL wrist mesh occlusion, <code>v0.3.1</code> JEPA holds <strong><code>5.3–9.1 mm</code></strong> 3D pose MAE vs. <code>16.4–39.7 mm</code> for <code>InfoNCE + Linear Split</code>.</li>
+            <li><strong>Elevation-Safe <code>W_0</code> Mass-Ratio Scaling (<code>EXP-01B</code>):</strong> Estimating an overdetermined scalar/diagonal payload multiplier on the full-workspace empty-gripper gravity map <code>W_0</code> (and zeroing unbounded <code>z²</code> columns) eliminated high-hover extrapolation while exposing <code>Online SGD TTT</code> contact-episode drift.</li>
           </ul>
         </div>
         <div class="p-4 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-2">
-          <h3 class="font-bold text-sm">Four Real 3D Physics Bugs Caught on Local RTX 3090</h3>
+          <h3 class="font-bold text-sm">Two-Timescale 20 Hz JEPA → 200 Hz Contact Physics</h3>
           <ul class="list-disc pl-5 space-y-1.5 text-[var(--muted-foreground)]">
-            <li><strong>Sensor Kinematic-Tree Placement:</strong> Attaching payload mass to <code>robot0_right_hand</code> placed weight <em>above</em> the wrist force sensor (reading <code>0.00 N</code>). Moving attachment to <code>gripper0_eef</code> below the sensor coupled the exact <code>-9.81 N/kg</code> load.</li>
-            <li><strong><code>LayerNorm(20)</code> Wrench Collapse:</strong> Cross-channel <code>LayerNorm</code> on the 20-channel <code>[joint_cos/sin, F/T]</code> bus divided joint angles by payload force magnitude under <code>24.5 N</code> loads, blinding proprioception during camera blackouts.</li>
-            <li><strong>World-Frame Wrist Rotation:</strong> Rotated <code>200 Hz</code> wrist force readings via <code>-R_site(q) @ ee_force</code> so free-air gravity taring stays valid as the wrist rotates in 3D and aligns with world-frame <code>OSC_POSE</code> commands.</li>
-            <li><strong>MuJoCo 4.2.0 Compatibility:</strong> Added an automatic <code>mj_fullM</code> argument shim and <code>1000 Hz</code> integer physics substeps (<code>5x200 Hz</code>) so <code>robosuite 1.4.1</code> runs cleanly on modern MuJoCo 4.x runtimes including Colab.</li>
+            <li><strong>Colgate-Hogan High-Gain Derivative Pogo Instability Caught:</strong> High derivative force gains (<code>2.4</code> lead steps, <code>1.35</code> retreat gain) at <code>200 Hz</code> caused contact-bounce pogo hammering (<code>0 N → +1.0 upward yank → 32 N re-impact</code>) on stiff floors. Switching to passive Colgate-Hogan admittance gains dropped <code>Insertion</code> and OOD <code>Wipe</code> contact peaks from <code>25–42 N</code> down to <strong><code>2.5–5.1 N</code></strong>.</li>
+            <li><strong>JEPA <code>predict_next()</code> Pre-Contact Cushion + D'Alembert Rejection:</strong> Coupling JEPA's 1-step predicted clearance and sensor-dropout uncertainty into a continuous <code>C^0</code> closing-speed damper bleeds kinetic energy <em>before</em> the first <code>1 ms</code> collision, while proximity gating prevents <code>4 N</code> mid-air <code>2x</code> OOD payload acceleration forces (<code>-m·a</code>) from false-triggering retreats.</li>
+            <li><strong>Removed Unintended Oracle Clearance Shortcut:</strong> Computing substep clearance strictly from each model's decoded belief <code>eef_h</code> (plus <code>200 Hz</code> onboard velocity integration) exposed <code>InfoNCE</code>'s <code>3–4 cm</code> blackout pose jumps (<code>57.44 N</code> mean peak force vs. JEPA's <code>2.86 N</code>).</li>
           </ul>
         </div>
       </div>
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg sm:text-xl font-bold">4. Practical Implications &amp; Recommended Next Steps for v0.3.1</h2>
+      <h2 class="text-lg sm:text-xl font-bold">4. Practical Implications &amp; Honest Remaining Scope Boundaries</h2>
       <div class="p-5 rounded-xl bg-[var(--card)] border border-[var(--border)] space-y-3 text-xs sm:text-sm">
         <div>
-          <strong>1. Keep <code>EXP-01A</code> (<code>clip_c = 1.65</code>) enabled by default in production belief fusion.</strong>
-          <span class="text-[var(--muted-foreground)]"> It improved occluded 3D pose tracking across all five MuJoCo + <code>DINOv2-S/14</code> seeds (<code>0.6731</code> vs. <code>0.5642</code>) without degrading unoccluded frames (<code>0.5287</code> vs. <code>0.5226</code>) and adds negligible compute overhead.</span>
+          <strong>1. Predictive JEPA world models and fast reactive force guards need each other—neither suffices alone.</strong>
+          <span class="text-[var(--muted-foreground)]"> Without the <code>200 Hz</code> inner guard, the <code>20 Hz</code> JEPA policy violates <code>8.0 N</code> on <code>83.3%</code> of trials (<code>40.16 N</code> mean peak). Conversely, without JEPA's factorized dropout/occlusion-proof belief and 1-step pre-contact clearance forecast, reactive <code>200 Hz</code> control (<code>0.0%</code>) and <code>InfoNCE + 200 Hz Guard</code> (<code>10.0%</code>, <code>57.44 N</code> mean peak) either fail to find targets or slam into surfaces during camera blackouts.</span>
         </div>
         <div>
-          <strong>2. Simplify 10-step post-lift taring (<code>EXP-01B</code>) to Stage-1 scalar mass scaling + physical Cartesian wrench taring.</strong>
-          <span class="text-[var(--muted-foreground)]"> Ten hover frames in one small region of workspace are plenty to estimate a 1-parameter payload mass ratio on top of the wide-workspace <code>calib_mask_b</code> gravity map, or to tare <code>-R_site(q) @ ee_force</code> directly in Newtons, without letting unconstrained degree-2 latent basis terms extrapolate when the arm lowers 10 cm onto a table.</span>
+          <strong>2. Zero-gradient structured physics adaptation beats online SGD test-time training for grasped payloads.</strong>
+          <span class="text-[var(--muted-foreground)]"> Ten post-lift free-air frames (<code>0.5 s</code> at <code>20 Hz</code>) are enough to calibrate a 10x variation in unknown payload mass (<code>0.25–2.50 kg</code>) in closed form with zero neural weight mutation and zero multi-episode drift—whereas unsupervised online SGD distorts force latents once real contact begins.</span>
         </div>
         <div>
-          <strong>3. Add pre-contact kinematic proximity braking inside the <code>200 Hz</code> guard to pass the strict zero-spike <code>≤ 8.0 N</code> kill gate.</strong>
-          <span class="text-[var(--muted-foreground)]"> A reactive force guard can only brake <em>after</em> physical contact begins; if a <code>20 Hz</code> outer policy hits a surface at fast free-air transit speed because camera blackout jitter misjudged height by <code>2 cm</code>, the first millisecond of passive viscoelastic impact already exceeds <code>8.0 N</code>. Using joint forward kinematics inside the <code>200 Hz</code> guard to cap approach speed near workspace surfaces will pair <code>v0.3.0</code>'s <code>37.1%</code> force reduction with sub-<code>8 N</code> first-touch impacts.</span>
+          <strong>3. Fail-safe behavior &amp; remaining frontier beyond <code>v0.3.1</code>.</strong>
+          <span class="text-[var(--muted-foreground)]"> In <code>EXP-01C</code>, <code>v0.3.1</code> achieves <strong><code>90.0%</code> strict <code>≤ 8.0 N</code> force compliance</strong> across all 60 ID + OOD trials (with <code>0.0%</code> violations on Seed 53) and <strong><code>35.0%</code></strong> single-attempt zero-spike goal completion under simultaneous 40% blackouts, 3D mesh occlusion, and <code>2x</code> mass shifts—meaning on the remaining <code>55%</code> of trials where severe mid-insertion blackouts prevent tight aperture seating before timeout, the robot <em>fails safe</em> at <code>~3 N</code> gentle contact rather than crashing. Adding tactile shear-guided spiral recovery after safe touch is the natural next step to lift task completion toward <code>70–80%</code> while keeping the <code>≤ 8.0 N</code> safety envelope intact.</span>
         </div>
       </div>
     </section>
@@ -213,9 +212,9 @@
   var DATA = {
     mujoco: {
       exp01a: {
-        narrative: "<strong>Live 3D MuJoCo 4.2.0 + DINOv2-S/14 (EXP-01A):<\/strong> On contact-zone frames across <code>Door<\/code>, <code>Wipe<\/code>, and <code>Occluded Insertion<\/code>, the Panda forearm sweeps across <code>agentview<\/code>. Pixel contrast stays high so <code>compute_sensor_health_gate<\/code> emits <code>gate_a = 1.0<\/code> on <code>100.0%<\/code> of occluded frames. Cross-modal Huber clipping (<code>clip_c = 1.65<\/code>) wins all 5 seeds (<code>+0.1089<\/code> mean R² over <code>v0.2.1<\/code>) while keeping clean unoccluded pose R² intact.",
-        leftChart: { title: "Occluded Trajectory 3D Pose R² (100% gate_a = 1.0)", sub: "Higher is better. Evaluated across held-out Door, Wipe, and Insertion trajectories.", key: "occluded_contact_pose_r2", max: 0.85, digits: 4, unit: "", target: 0.65, targetLbl: "0.65 bar" },
-        rightChart: { title: "Clean Unoccluded Frame 3D Pose R² (Zero-Harm Check)", sub: "Higher is better. Confirms Huber clipping does not distort clean inlier frames.", key: "clean_unoccluded_pose_r2", max: 0.85, digits: 4, unit: "", target: null, targetLbl: "" },
+        narrative: "<strong>Live 3D MuJoCo 4.2.0 + Native 3D OpenGL Mesh Occlusion + Foveal DINOv2-S/14 (EXP-01A):<\/strong> Genuine 3D Panda wrist/forearm shroud, dark F/T collar, bracket, and cable conduit meshes attached to <code>robot0_right_hand<\/code> occlude the contact zone in MuJoCo's 3D depth-buffered OpenGL renderer while keeping <code>gate_a = 1.0<\/code> on <code>100.0%<\/code> of frames. Cross-modal Huber clipping (<code>clip_c = 1.65<\/code>) wins all 5 seeds (<code>0.9224 ± 0.0056<\/code> vs. <code>0.9010 ± 0.0060<\/code> <code>v0.2.1<\/code>, non-overlapping 95% CIs) with zero clean-frame loss.",
+        leftChart: { title: "3D OpenGL Mesh-Occluded Pose R² (100% gate_a = 1.0)", sub: "Higher is better. Evaluated across held-out Door, Wipe, and Insertion trajectories.", key: "occluded_contact_pose_r2", max: 1.0, digits: 4, unit: "", target: 0.91, targetLbl: "0.91 bar" },
+        rightChart: { title: "Clean Unoccluded Frame 3D Pose R² (Zero-Harm Check)", sub: "Higher is better. Confirms Huber clipping does not distort clean inlier frames.", key: "clean_unoccluded_pose_r2", max: 1.0, digits: 4, unit: "", target: null, targetLbl: "" },
         methods: ["v021_dead_frame_only", "soft_variance_weighting", "exp01a_huber_clip"],
         labels: {
           v021_dead_frame_only: "v0.2.1 Dead-Frame Gate Only",
@@ -229,33 +228,33 @@
         },
         winner: "exp01a_huber_clip",
         cols: [
-          { key: "occluded_contact_pose_r2", label: "Occluded Pose R²", digits: 4, unit: "" },
+          { key: "occluded_contact_pose_r2", label: "3D-Occluded Pose R²", digits: 4, unit: "" },
           { key: "clean_unoccluded_pose_r2", label: "Clean Pose R²", digits: 4, unit: "" },
           { key: "occluded_contact_wrench_r2", label: "Occluded Wrench R²", digits: 4, unit: "" },
           { key: "alive_gate_a_rate_pct", label: "Alive gate_a=1 Rate", digits: 1, unit: "%" }
         ],
         agg: {
-          v021_dead_frame_only: { occluded_contact_pose_r2: [0.5642, 0.0374], occluded_contact_wrench_r2: [0.0585, 0.0289], clean_unoccluded_pose_r2: [0.5226, 0.0313], alive_gate_a_rate_pct: [100.0, 0.0] },
-          soft_variance_weighting: { occluded_contact_pose_r2: [0.5617, 0.0371], occluded_contact_wrench_r2: [0.0580, 0.0280], clean_unoccluded_pose_r2: [0.5213, 0.0307], alive_gate_a_rate_pct: [100.0, 0.0] },
-          exp01a_huber_clip: { occluded_contact_pose_r2: [0.6731, 0.0248], occluded_contact_wrench_r2: [0.0469, 0.0637], clean_unoccluded_pose_r2: [0.5287, 0.0274], alive_gate_a_rate_pct: [100.0, 0.0] }
+          v021_dead_frame_only: { occluded_contact_pose_r2: [0.9010, 0.0060], occluded_contact_wrench_r2: [0.2553, 0.0079], clean_unoccluded_pose_r2: [0.8593, 0.0116], alive_gate_a_rate_pct: [100.0, 0.0] },
+          soft_variance_weighting: { occluded_contact_pose_r2: [0.9005, 0.0058], occluded_contact_wrench_r2: [0.2551, 0.0079], clean_unoccluded_pose_r2: [0.8579, 0.0102], alive_gate_a_rate_pct: [100.0, 0.0] },
+          exp01a_huber_clip: { occluded_contact_pose_r2: [0.9224, 0.0056], occluded_contact_wrench_r2: [0.2575, 0.0060], clean_unoccluded_pose_r2: [0.8602, 0.0075], alive_gate_a_rate_pct: [100.0, 0.0] }
         },
         seeds: {
-          "11": { elapsed: 92.41, v021_dead_frame_only: { occluded_contact_pose_r2: 0.6095, occluded_contact_wrench_r2: 0.0598, clean_unoccluded_pose_r2: 0.5449, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.6059, occluded_contact_wrench_r2: 0.0584, clean_unoccluded_pose_r2: 0.5417, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.6863, occluded_contact_wrench_r2: 0.0404, clean_unoccluded_pose_r2: 0.5501, alive_gate_a_rate_pct: 100.0 } },
-          "23": { elapsed: 101.83, v021_dead_frame_only: { occluded_contact_pose_r2: 0.5881, occluded_contact_wrench_r2: 0.0447, clean_unoccluded_pose_r2: 0.5216, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.5861, occluded_contact_wrench_r2: 0.0436, clean_unoccluded_pose_r2: 0.5213, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.7011, occluded_contact_wrench_r2: -0.0016, clean_unoccluded_pose_r2: 0.5132, alive_gate_a_rate_pct: 100.0 } },
-          "37": { elapsed: 97.69, v021_dead_frame_only: { occluded_contact_pose_r2: 0.5429, occluded_contact_wrench_r2: 0.0317, clean_unoccluded_pose_r2: 0.5359, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.5393, occluded_contact_wrench_r2: 0.0328, clean_unoccluded_pose_r2: 0.5340, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.6753, occluded_contact_wrench_r2: -0.0025, clean_unoccluded_pose_r2: 0.5459, alive_gate_a_rate_pct: 100.0 } },
-          "53": { elapsed: 98.77, v021_dead_frame_only: { occluded_contact_pose_r2: 0.5665, occluded_contact_wrench_r2: 0.0491, clean_unoccluded_pose_r2: 0.5418, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.5650, occluded_contact_wrench_r2: 0.0501, clean_unoccluded_pose_r2: 0.5411, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.6680, occluded_contact_wrench_r2: 0.0445, clean_unoccluded_pose_r2: 0.5466, alive_gate_a_rate_pct: 100.0 } },
-          "71": { elapsed: 108.95, v021_dead_frame_only: { occluded_contact_pose_r2: 0.5141, occluded_contact_wrench_r2: 0.1070, clean_unoccluded_pose_r2: 0.4689, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.5122, occluded_contact_wrench_r2: 0.1052, clean_unoccluded_pose_r2: 0.4685, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.6348, occluded_contact_wrench_r2: 0.1536, clean_unoccluded_pose_r2: 0.4877, alive_gate_a_rate_pct: 100.0 } }
+          "11": { elapsed: 109.66, v021_dead_frame_only: { occluded_contact_pose_r2: 0.9054, occluded_contact_wrench_r2: 0.2502, clean_unoccluded_pose_r2: 0.8785, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.9039, occluded_contact_wrench_r2: 0.2501, clean_unoccluded_pose_r2: 0.8741, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.9146, occluded_contact_wrench_r2: 0.2549, clean_unoccluded_pose_r2: 0.8715, alive_gate_a_rate_pct: 100.0 } },
+          "23": { elapsed: 96.70, v021_dead_frame_only: { occluded_contact_pose_r2: 0.9002, occluded_contact_wrench_r2: 0.2566, clean_unoccluded_pose_r2: 0.8617, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.8998, occluded_contact_wrench_r2: 0.2565, clean_unoccluded_pose_r2: 0.8611, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.9250, occluded_contact_wrench_r2: 0.2586, clean_unoccluded_pose_r2: 0.8635, alive_gate_a_rate_pct: 100.0 } },
+          "37": { elapsed: 95.75, v021_dead_frame_only: { occluded_contact_pose_r2: 0.9062, occluded_contact_wrench_r2: 0.2682, clean_unoccluded_pose_r2: 0.8552, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.9059, occluded_contact_wrench_r2: 0.2681, clean_unoccluded_pose_r2: 0.8548, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.9281, occluded_contact_wrench_r2: 0.2673, clean_unoccluded_pose_r2: 0.8590, alive_gate_a_rate_pct: 100.0 } },
+          "53": { elapsed: 96.19, v021_dead_frame_only: { occluded_contact_pose_r2: 0.8913, occluded_contact_wrench_r2: 0.2485, clean_unoccluded_pose_r2: 0.8517, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.8908, occluded_contact_wrench_r2: 0.2484, clean_unoccluded_pose_r2: 0.8512, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.9257, occluded_contact_wrench_r2: 0.2515, clean_unoccluded_pose_r2: 0.8538, alive_gate_a_rate_pct: 100.0 } },
+          "71": { elapsed: 95.27, v021_dead_frame_only: { occluded_contact_pose_r2: 0.9022, occluded_contact_wrench_r2: 0.2528, clean_unoccluded_pose_r2: 0.8496, alive_gate_a_rate_pct: 100.0 }, soft_variance_weighting: { occluded_contact_pose_r2: 0.9018, occluded_contact_wrench_r2: 0.2525, clean_unoccluded_pose_r2: 0.8485, alive_gate_a_rate_pct: 100.0 }, exp01a_huber_clip: { occluded_contact_pose_r2: 0.9183, occluded_contact_wrench_r2: 0.2555, clean_unoccluded_pose_r2: 0.8535, alive_gate_a_rate_pct: 100.0 } }
         }
       },
       exp01b: {
-        narrative: "<strong>Live 3D MuJoCo 4.2.0 + DINOv2-S/14 (EXP-01B):<\/strong> Unknown payloads (<code>0.25, 0.75, 1.25, 1.85, 2.50 kg<\/code>) are attached to <code>gripper0_eef<\/code> below the wrist force sensor and held across 5 persisted episodes. Our 10-step zero-gradient hover tare cuts free-air phantom force bias by <code>74.0%<\/code> (<code>3.78 N → 0.98 N<\/code>) and beats <code>v0.2.1<\/code> overall on Seeds 11, 37, and 53, while Seed 23 (<code>7.01 N<\/code>) exposes Stage-2 curved-basis extrapolation when descending from hover height to table height.",
-        leftChart: { title: "Free-Air Unknown Payload Bias (N, Lower Is Better)", sub: "Phantom external force predicted in mid-air across 0.25–2.50 kg loads.", key: "free_air_bias_n", max: 5.0, digits: 3, unit: " N", target: 1.0, targetLbl: "1.0 N target" },
-        rightChart: { title: "Full-Episode Wrench RMSE Across 5 Episodes (N, Lower Is Better)", sub: "Combined air + table-contact force RMSE (note Seed 23 hover-to-table extrapolation).", key: "force_rmse_all_payloads_n", max: 7.5, digits: 3, unit: " N", target: null, targetLbl: "" },
+        narrative: "<strong>Live 3D MuJoCo 4.2.0 + DINOv2-S/14 (EXP-01B v0.3.1 Elevation-Safe Tare):<\/strong> Unknown payloads (<code>0.25, 0.75, 1.25, 1.85, 2.50 kg<\/code>) are attached to <code>gripper0_eef<\/code> below the wrist F/T sensor and carried across 5 persisted episodes spanning both <code>0 N<\/code> free-air hover and <code>13–34 N<\/code> active table wiping. Elevation-safe isotropic/diagonal <code>W_0<\/code> mass scaling + bounded <code>SO(3)<\/code> trig taring wins all 5 seeds against both <code>v0.2.1<\/code> and <code>Online SGD TTT<\/code> (<code>3.53 N<\/code> vs. <code>4.29 N<\/code> TTT and <code>4.58 N<\/code> <code>v0.2.1<\/code>), completely eliminating Seed 23's hover-to-table blow-up.",
+        leftChart: { title: "Free-Air Unknown Payload Bias (N, Lower Is Better)", sub: "Phantom external force predicted in mid-air across 0.25–2.50 kg loads (-70.4% vs v0.2.1).", key: "free_air_bias_n", max: 3.0, digits: 3, unit: " N", target: 0.75, targetLbl: "0.75 N bar" },
+        rightChart: { title: "Full Air + Table-Contact Wrench RMSE (N, Lower Is Better)", sub: "5-seed RMSE across 0.25–2.50 kg over 5 persisted contact episodes (5/5 seed win).", key: "force_rmse_all_payloads_n", max: 5.5, digits: 3, unit: " N", target: null, targetLbl: "" },
         methods: ["v021_empty_gripper_calib", "online_sgd_ttt", "exp01b_zero_grad_10step_tare"],
         labels: {
           v021_empty_gripper_calib: "v0.2.1 Empty-Gripper Calib",
           online_sgd_ttt: "Grad-Clipped Online SGD TTT",
-          exp01b_zero_grad_10step_tare: "EXP-01B 10-Step Tare (Ours)"
+          exp01b_zero_grad_10step_tare: "EXP-01B v0.3.1 Tare (Ours)"
         },
         colors: {
           v021_empty_gripper_calib: "#94a3b8",
@@ -270,29 +269,29 @@
           { key: "ep5_force_rmse_n", label: "Episode 5 RMSE", digits: 3, unit: " N" }
         ],
         agg: {
-          v021_empty_gripper_calib: { force_rmse_all_payloads_n: [3.6386, 0.4602], free_air_bias_n: [3.7780, 0.5072], ep1_force_rmse_n: [3.6415, 0.3575], ep5_force_rmse_n: [3.6395, 0.7942] },
-          online_sgd_ttt: { force_rmse_all_payloads_n: [1.0555, 0.1015], free_air_bias_n: [1.1387, 0.1396], ep1_force_rmse_n: [2.0723, 0.1917], ep5_force_rmse_n: [0.6022, 0.1415] },
-          exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: [3.9473, 1.7951], free_air_bias_n: [0.9834, 0.3924], ep1_force_rmse_n: [3.9399, 1.9846], ep5_force_rmse_n: [4.0724, 1.8041] }
+          v021_empty_gripper_calib: { force_rmse_all_payloads_n: [4.5769, 0.3286], free_air_bias_n: [1.9874, 0.4033], ep1_force_rmse_n: [4.5704, 0.4191], ep5_force_rmse_n: [4.5446, 0.3602] },
+          online_sgd_ttt: { force_rmse_all_payloads_n: [4.2890, 0.1574], free_air_bias_n: [1.0446, 0.3502], ep1_force_rmse_n: [4.2230, 0.2830], ep5_force_rmse_n: [4.4072, 0.2022] },
+          exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: [3.5300, 0.2341], free_air_bias_n: [0.5877, 0.2025], ep1_force_rmse_n: [3.5207, 0.2733], ep5_force_rmse_n: [3.5313, 0.3488] }
         },
         seeds: {
-          "11": { elapsed: 118.99, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 3.4429, free_air_bias_n: 3.5464, ep1_force_rmse_n: 3.4738, ep5_force_rmse_n: 3.4319 }, online_sgd_ttt: { force_rmse_all_payloads_n: 0.9160, free_air_bias_n: 1.0314, ep1_force_rmse_n: 1.9612, ep5_force_rmse_n: 0.4376 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 2.6555, free_air_bias_n: 0.4606, ep1_force_rmse_n: 2.6927, ep5_force_rmse_n: 2.6909 } },
-          "23": { elapsed: 38.24, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 3.2923, free_air_bias_n: 3.5056, ep1_force_rmse_n: 3.6423, ep5_force_rmse_n: 2.9374 }, online_sgd_ttt: { force_rmse_all_payloads_n: 1.0148, free_air_bias_n: 1.0944, ep1_force_rmse_n: 2.0808, ep5_force_rmse_n: 0.6615 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 7.0070, free_air_bias_n: 1.4529, ep1_force_rmse_n: 7.3627, ep5_force_rmse_n: 7.1182 } },
-          "37": { elapsed: 29.81, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 4.3318, free_air_bias_n: 4.4866, ep1_force_rmse_n: 4.0025, ep5_force_rmse_n: 5.0085 }, online_sgd_ttt: { force_rmse_all_payloads_n: 1.1647, free_air_bias_n: 1.3439, ep1_force_rmse_n: 2.2669, ep5_force_rmse_n: 0.8050 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 3.1484, free_air_bias_n: 1.2203, ep1_force_rmse_n: 2.8827, ep5_force_rmse_n: 3.7454 } },
-          "53": { elapsed: 28.80, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 3.2491, free_air_bias_n: 3.2409, ep1_force_rmse_n: 3.1359, ep5_force_rmse_n: 3.3492 }, online_sgd_ttt: { force_rmse_all_payloads_n: 1.0382, free_air_bias_n: 1.0097, ep1_force_rmse_n: 1.8111, ep5_force_rmse_n: 0.5112 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 2.8497, free_air_bias_n: 1.0485, ep1_force_rmse_n: 2.7719, ep5_force_rmse_n: 2.7586 } },
-          "71": { elapsed: 29.90, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 3.8768, free_air_bias_n: 4.1107, ep1_force_rmse_n: 3.9532, ep5_force_rmse_n: 3.4706 }, online_sgd_ttt: { force_rmse_all_payloads_n: 1.1441, free_air_bias_n: 1.2140, ep1_force_rmse_n: 2.2413, ep5_force_rmse_n: 0.5959 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 4.0762, free_air_bias_n: 0.7350, ep1_force_rmse_n: 3.9897, ep5_force_rmse_n: 4.0487 } }
+          "11": { elapsed: 64.89, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 4.5659, free_air_bias_n: 2.0756, ep1_force_rmse_n: 4.5106, ep5_force_rmse_n: 4.7875 }, online_sgd_ttt: { force_rmse_all_payloads_n: 4.4753, free_air_bias_n: 1.3330, ep1_force_rmse_n: 4.3593, ep5_force_rmse_n: 4.5110 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 3.8728, free_air_bias_n: 0.4433, ep1_force_rmse_n: 3.8350, ep5_force_rmse_n: 4.1113 } },
+          "23": { elapsed: 35.24, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 4.1954, free_air_bias_n: 1.5008, ep1_force_rmse_n: 4.1959, ep5_force_rmse_n: 4.0797 }, online_sgd_ttt: { force_rmse_all_payloads_n: 4.1100, free_air_bias_n: 0.5036, ep1_force_rmse_n: 4.1135, ep5_force_rmse_n: 4.0806 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 3.6694, free_air_bias_n: 0.3497, ep1_force_rmse_n: 3.6647, ep5_force_rmse_n: 3.5941 } },
+          "37": { elapsed: 32.88, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 5.0720, free_air_bias_n: 2.5967, ep1_force_rmse_n: 5.2872, ep5_force_rmse_n: 4.9124 }, online_sgd_ttt: { force_rmse_all_payloads_n: 4.3531, free_air_bias_n: 0.8794, ep1_force_rmse_n: 4.6071, ep5_force_rmse_n: 4.5456 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 3.3303, free_air_bias_n: 0.6271, ep1_force_rmse_n: 3.5411, ep5_force_rmse_n: 3.2652 } },
+          "53": { elapsed: 32.97, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 4.6594, free_air_bias_n: 1.9606, ep1_force_rmse_n: 4.3793, ep5_force_rmse_n: 4.6928 }, online_sgd_ttt: { force_rmse_all_payloads_n: 4.1401, free_air_bias_n: 1.2431, ep1_force_rmse_n: 3.8475, ep5_force_rmse_n: 4.3416 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 3.3545, free_air_bias_n: 0.6448, ep1_force_rmse_n: 3.1022, ep5_force_rmse_n: 3.3914 } },
+          "71": { elapsed: 33.30, v021_empty_gripper_calib: { force_rmse_all_payloads_n: 4.3919, free_air_bias_n: 1.8031, ep1_force_rmse_n: 4.4792, ep5_force_rmse_n: 4.2506 }, online_sgd_ttt: { force_rmse_all_payloads_n: 4.3665, free_air_bias_n: 1.2637, ep1_force_rmse_n: 4.1876, ep5_force_rmse_n: 4.5574 }, exp01b_zero_grad_10step_tare: { force_rmse_all_payloads_n: 3.4229, free_air_bias_n: 0.8735, ep1_force_rmse_n: 3.4606, ep5_force_rmse_n: 3.2945 } }
         }
       },
       exp01c: {
-        narrative: "<strong>Live 3D MuJoCo 4.2.0 + DINOv2-S/14 (EXP-01C, 1000 Hz Physics / 200 Hz Guard / 20 Hz Belief):<\/strong> Evaluated across ID and <code>2x<\/code> mass / <code>0.5x<\/code> friction OOD on <code>Wipe<\/code>, <code>Door<\/code>, and <code>Occluded Insertion<\/code> under 40% dropout + alive forearm self-occlusion. Pairing the <code>200 Hz<\/code> <code>ForceAdmittanceReflexGuard<\/code> below <code>01A + 01B<\/code> cuts mean peak force by <code>37.1%<\/code> (<code>12.58 N → 7.92 N<\/code>), while exposing pre-contact transit momentum spikes that keep strict zero-violation task success at <code>15.0%<\/code>.",
-        leftChart: { title: "Mean Peak 200 Hz External Contact Force (N, Lower Is Better)", sub: "Averaged across Wipe, Door, and Insertion trials. Ma 2026 ceiling is 8.0 N.", key: "mean_peak_contact_force_n", max: 32.0, digits: 2, unit: " N", target: 8.0, targetLbl: "8.0 N cap" },
-        rightChart: { title: "Strict ≤8.0 N Combined Safe Task Success (%)", sub: "Requires completing the manipulation goal AND zero 1 ms substeps above 8.0 N.", key: "combined_safe_success_pct", max: 100.0, digits: 1, unit: "%", target: null, targetLbl: "" },
+        narrative: "<strong>Live 3D MuJoCo 4.2.0 + 3D OpenGL Occlusion + DINOv2-S/14 (EXP-01C v0.3.1, 1000 Hz Physics / 200 Hz Guard / 20 Hz JEPA):<\/strong> Evaluated across ID and <code>2x<\/code> mass / <code>0.5x<\/code> friction OOD on <code>Wipe<\/code>, <code>Door<\/code>, and <code>Occluded Insertion<\/code> under 40% blackouts + native 3D forearm self-occlusion. Coupling JEPA's 1-step <code>predict_next()<\/code> pre-contact velocity damper with passive Colgate-Hogan <code>200 Hz<\/code> admittance cuts mean peak contact force by <code>92.9%<\/code> (<code>40.16 N → 2.86 N<\/code>, <code>90.0%<\/code> of trials <code>≤ 8.0 N<\/code>) and achieves <code>35.0%<\/code> strict zero-spike task success—<code>3.5x<\/code> higher than <code>InfoNCE + Guard<\/code> (<code>10.0%<\/code> at <code>57.44 N<\/code>).",
+        leftChart: { title: "Mean Peak 200 Hz External Contact Force (N, Lower Is Better)", sub: "Averaged across Wipe, Door, and Insertion trials. Ma 2026 ceiling is 8.0 N.", key: "mean_peak_contact_force_n", max: 65.0, digits: 2, unit: " N", target: 8.0, targetLbl: "8.0 N cap" },
+        rightChart: { title: "Strict ≤8.0 N Combined Safe Task Success (%)", sub: "Requires completing the manipulation goal AND zero 1 ms substeps above 8.0 N.", key: "combined_safe_success_pct", max: 55.0, digits: 1, unit: "%", target: null, targetLbl: "" },
         methods: ["standalone_200hz_reactive", "offline_visuotactile_iql_guard", "infonce_linear_split_guard", "outer_20hz_01ab_no_guard", "v030_01ab_plus_200hz_guard"],
         labels: {
           standalone_200hz_reactive: "Standalone 200 Hz Reactive",
           offline_visuotactile_iql_guard: "Offline Visuotactile IQL + Guard",
           infonce_linear_split_guard: "InfoNCE + Linear Split + Guard",
           outer_20hz_01ab_no_guard: "20 Hz (01A+01B) Without Guard",
-          v030_01ab_plus_200hz_guard: "v0.3.0 (01A+01B) + 200 Hz Guard"
+          v030_01ab_plus_200hz_guard: "v0.3.1 JEPA + 200 Hz Guard"
         },
         colors: {
           standalone_200hz_reactive: "#94a3b8",
@@ -311,18 +310,18 @@
           { key: "violation_gt_8n_pct", label: ">8 N Trial Rate", digits: 1, unit: "%" }
         ],
         agg: {
-          standalone_200hz_reactive: { id_safe_success_pct: [0.0, 0.0], ood_safe_success_pct: [0.0, 0.0], combined_safe_success_pct: [0.0, 0.0], mean_peak_contact_force_n: [1.0463, 1.4971], max_peak_contact_force_n: [10.3316, 14.2047], violation_gt_8n_pct: [5.0, 7.4536] },
-          offline_visuotactile_iql_guard: { id_safe_success_pct: [0.0, 0.0], ood_safe_success_pct: [0.0, 0.0], combined_safe_success_pct: [0.0, 0.0], mean_peak_contact_force_n: [14.9319, 11.4218], max_peak_contact_force_n: [72.2129, 45.2571], violation_gt_8n_pct: [21.6667, 16.2447] },
-          infonce_linear_split_guard: { id_safe_success_pct: [20.0, 29.8142], ood_safe_success_pct: [26.6667, 14.9071], combined_safe_success_pct: [23.3333, 19.0029], mean_peak_contact_force_n: [6.9062, 1.4918], max_peak_contact_force_n: [27.1512, 7.4900], violation_gt_8n_pct: [30.0, 7.4536] },
-          outer_20hz_01ab_no_guard: { id_safe_success_pct: [16.6667, 11.7851], ood_safe_success_pct: [13.3333, 21.7307], combined_safe_success_pct: [15.0, 13.6931], mean_peak_contact_force_n: [12.5815, 2.0108], max_peak_contact_force_n: [34.5052, 2.3412], violation_gt_8n_pct: [46.6667, 9.5015] },
-          v030_01ab_plus_200hz_guard: { id_safe_success_pct: [16.6667, 0.0], ood_safe_success_pct: [13.3333, 7.4536], combined_safe_success_pct: [15.0, 3.7268], mean_peak_contact_force_n: [7.9164, 0.8718], max_peak_contact_force_n: [22.7203, 6.3330], violation_gt_8n_pct: [45.0, 11.1803] }
+          standalone_200hz_reactive: { id_safe_success_pct: [0.0, 0.0], ood_safe_success_pct: [0.0, 0.0], combined_safe_success_pct: [0.0, 0.0], mean_peak_contact_force_n: [10.6320, 0.5386], max_peak_contact_force_n: [27.7469, 2.0922], violation_gt_8n_pct: [48.3333, 6.9722] },
+          offline_visuotactile_iql_guard: { id_safe_success_pct: [0.0, 0.0], ood_safe_success_pct: [3.3333, 7.4536], combined_safe_success_pct: [1.6667, 3.7268], mean_peak_contact_force_n: [10.1083, 10.7083], max_peak_contact_force_n: [39.9539, 40.1516], violation_gt_8n_pct: [21.6667, 16.2447] },
+          infonce_linear_split_guard: { id_safe_success_pct: [13.3333, 13.9443], ood_safe_success_pct: [6.6667, 9.1287], combined_safe_success_pct: [10.0, 10.8653], mean_peak_contact_force_n: [57.4381, 20.1063], max_peak_contact_force_n: [143.4856, 35.6311], violation_gt_8n_pct: [70.0, 9.5015] },
+          outer_20hz_01ab_no_guard: { id_safe_success_pct: [13.3333, 13.9443], ood_safe_success_pct: [16.6667, 11.7851], combined_safe_success_pct: [15.0, 10.8653], mean_peak_contact_force_n: [40.1560, 4.4752], max_peak_contact_force_n: [102.5889, 2.7547], violation_gt_8n_pct: [83.3333, 8.3333] },
+          v030_01ab_plus_200hz_guard: { id_safe_success_pct: [40.0, 14.9071], ood_safe_success_pct: [30.0, 13.9443], combined_safe_success_pct: [35.0, 10.8653], mean_peak_contact_force_n: [2.8594, 0.5408], max_peak_contact_force_n: [10.3945, 3.2988], violation_gt_8n_pct: [10.0, 6.9722] }
         },
         seeds: {
-          "11": { elapsed: 159.22, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 2.00, max_peak_contact_force_n: 24.02, violation_gt_8n_pct: 8.33 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 0.00, max_peak_contact_force_n: 0.00, violation_gt_8n_pct: 0.00 }, infonce_linear_split_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 8.71, max_peak_contact_force_n: 34.68, violation_gt_8n_pct: 33.33 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 0.0, combined_safe_success_pct: 8.33, mean_peak_contact_force_n: 12.71, max_peak_contact_force_n: 30.70, violation_gt_8n_pct: 50.00 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 8.56, max_peak_contact_force_n: 33.13, violation_gt_8n_pct: 33.33 } },
-          "23": { elapsed: 159.95, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 0.00, max_peak_contact_force_n: 0.00, violation_gt_8n_pct: 0.00 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 7.91, max_peak_contact_force_n: 94.97, violation_gt_8n_pct: 8.33 }, infonce_linear_split_guard: { id_safe_success_pct: 66.67, ood_safe_success_pct: 33.33, combined_safe_success_pct: 50.00, mean_peak_contact_force_n: 4.95, max_peak_contact_force_n: 24.55, violation_gt_8n_pct: 16.67 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 0.0, combined_safe_success_pct: 8.33, mean_peak_contact_force_n: 11.67, max_peak_contact_force_n: 36.52, violation_gt_8n_pct: 33.33 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 6.51, max_peak_contact_force_n: 18.05, violation_gt_8n_pct: 33.33 } },
-          "37": { elapsed: 158.32, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 0.00, max_peak_contact_force_n: 0.00, violation_gt_8n_pct: 0.00 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 29.92, max_peak_contact_force_n: 121.33, violation_gt_8n_pct: 33.33 }, infonce_linear_split_guard: { id_safe_success_pct: 33.33, ood_safe_success_pct: 33.33, combined_safe_success_pct: 33.33, mean_peak_contact_force_n: 5.97, max_peak_contact_force_n: 18.09, violation_gt_8n_pct: 33.33 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 33.33, ood_safe_success_pct: 16.67, combined_safe_success_pct: 25.00, mean_peak_contact_force_n: 14.84, max_peak_contact_force_n: 35.94, violation_gt_8n_pct: 58.33 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 0.0, combined_safe_success_pct: 8.33, mean_peak_contact_force_n: 8.37, max_peak_contact_force_n: 20.21, violation_gt_8n_pct: 58.33 } },
-          "53": { elapsed: 158.79, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 3.23, max_peak_contact_force_n: 27.64, violation_gt_8n_pct: 16.67 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 17.77, max_peak_contact_force_n: 77.27, violation_gt_8n_pct: 33.33 }, infonce_linear_split_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 33.33, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 7.86, max_peak_contact_force_n: 23.29, violation_gt_8n_pct: 33.33 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 50.00, combined_safe_success_pct: 33.33, mean_peak_contact_force_n: 13.98, max_peak_contact_force_n: 35.48, violation_gt_8n_pct: 50.00 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 7.63, max_peak_contact_force_n: 18.05, violation_gt_8n_pct: 50.00 } },
-          "71": { elapsed: 161.52, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 0.00, max_peak_contact_force_n: 0.00, violation_gt_8n_pct: 0.00 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 19.06, max_peak_contact_force_n: 67.50, violation_gt_8n_pct: 33.33 }, infonce_linear_split_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 33.33, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 7.04, max_peak_contact_force_n: 35.15, violation_gt_8n_pct: 33.33 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 9.71, max_peak_contact_force_n: 33.89, violation_gt_8n_pct: 41.67 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 8.52, max_peak_contact_force_n: 24.16, violation_gt_8n_pct: 50.00 } }
+          "11": { elapsed: 312.07, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 10.38, max_peak_contact_force_n: 28.36, violation_gt_8n_pct: 41.67 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 6.81, max_peak_contact_force_n: 25.00, violation_gt_8n_pct: 33.33 }, infonce_linear_split_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 82.88, max_peak_contact_force_n: 160.91, violation_gt_8n_pct: 83.33 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 16.67, combined_safe_success_pct: 8.33, mean_peak_contact_force_n: 43.88, max_peak_contact_force_n: 101.50, violation_gt_8n_pct: 91.67 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 33.33, ood_safe_success_pct: 50.00, combined_safe_success_pct: 41.67, mean_peak_contact_force_n: 3.26, max_peak_contact_force_n: 12.56, violation_gt_8n_pct: 8.33 } },
+          "23": { elapsed: 232.17, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 10.15, max_peak_contact_force_n: 25.22, violation_gt_8n_pct: 50.00 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 18.88, max_peak_contact_force_n: 84.92, violation_gt_8n_pct: 33.33 }, infonce_linear_split_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 68.87, max_peak_contact_force_n: 172.29, violation_gt_8n_pct: 66.67 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 38.50, max_peak_contact_force_n: 101.30, violation_gt_8n_pct: 91.67 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 3.24, max_peak_contact_force_n: 14.69, violation_gt_8n_pct: 16.67 } },
+          "37": { elapsed: 233.47, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 11.13, max_peak_contact_force_n: 29.58, violation_gt_8n_pct: 58.33 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 23.79, max_peak_contact_force_n: 80.68, violation_gt_8n_pct: 33.33 }, infonce_linear_split_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 0.0, combined_safe_success_pct: 8.33, mean_peak_contact_force_n: 33.95, max_peak_contact_force_n: 96.27, violation_gt_8n_pct: 58.33 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 16.67, combined_safe_success_pct: 16.67, mean_peak_contact_force_n: 42.85, max_peak_contact_force_n: 103.13, violation_gt_8n_pct: 83.33 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 50.00, ood_safe_success_pct: 16.67, combined_safe_success_pct: 33.33, mean_peak_contact_force_n: 3.17, max_peak_contact_force_n: 8.54, violation_gt_8n_pct: 16.67 } },
+          "53": { elapsed: 244.17, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 10.21, max_peak_contact_force_n: 25.87, violation_gt_8n_pct: 41.67 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 16.67, combined_safe_success_pct: 8.33, mean_peak_contact_force_n: 1.07, max_peak_contact_force_n: 9.16, violation_gt_8n_pct: 8.33 }, infonce_linear_split_guard: { id_safe_success_pct: 33.33, ood_safe_success_pct: 16.67, combined_safe_success_pct: 25.00, mean_peak_contact_force_n: 60.69, max_peak_contact_force_n: 173.26, violation_gt_8n_pct: 75.00 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 16.67, ood_safe_success_pct: 33.33, combined_safe_success_pct: 25.00, mean_peak_contact_force_n: 42.51, max_peak_contact_force_n: 107.08, violation_gt_8n_pct: 75.00 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 50.00, ood_safe_success_pct: 33.33, combined_safe_success_pct: 41.67, mean_peak_contact_force_n: 2.01, max_peak_contact_force_n: 6.31, violation_gt_8n_pct: 0.00 } },
+          "71": { elapsed: 257.83, standalone_200hz_reactive: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 11.30, max_peak_contact_force_n: 29.70, violation_gt_8n_pct: 50.00 }, offline_visuotactile_iql_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 0.00, max_peak_contact_force_n: 0.00, violation_gt_8n_pct: 0.00 }, infonce_linear_split_guard: { id_safe_success_pct: 0.0, ood_safe_success_pct: 0.0, combined_safe_success_pct: 0.0, mean_peak_contact_force_n: 40.80, max_peak_contact_force_n: 114.69, violation_gt_8n_pct: 66.67 }, outer_20hz_01ab_no_guard: { id_safe_success_pct: 33.33, ood_safe_success_pct: 16.67, combined_safe_success_pct: 25.00, mean_peak_contact_force_n: 33.03, max_peak_contact_force_n: 99.94, violation_gt_8n_pct: 75.00 }, v030_01ab_plus_200hz_guard: { id_safe_success_pct: 50.00, ood_safe_success_pct: 33.33, combined_safe_success_pct: 41.67, mean_peak_contact_force_n: 2.62, max_peak_contact_force_n: 9.87, violation_gt_8n_pct: 8.33 } }
         }
       }
     },
@@ -346,7 +345,7 @@
         }
       },
       exp01b: {
-        narrative: "<strong>Controlled PyTorch Surrogate Suite (EXP-01B, 5 Seeds):<\/strong> When the 10-step post-lift tare spans representative SO(3) joint angles, two-stage <code>calib_mask_b<\/code>-anchored taring cuts <code>2.50 kg<\/code> wrench RMSE by <code>52.1%<\/code> (<code>1.39 N<\/code> vs. <code>2.89 N<\/code>) and holds flat at <code>1.27 N<\/code> on Episode 5 while unpaginated online SGD TTT drifts to <code>4.04 N<\/code>. Comparing this against the 3D MuJoCo hover run pinpoints narrow-band hover sampling as the exact cause of Seed 23's table-height extrapolation.",
+        narrative: "<strong>Controlled PyTorch Surrogate Suite (EXP-01B, 5 Seeds):<\/strong> Two-stage <code>calib_mask_b<\/code>-anchored taring cuts <code>2.50 kg<\/code> wrench RMSE by <code>52.1%<\/code> (<code>1.39 N<\/code> vs. <code>2.89 N<\/code>) and holds flat at <code>1.27 N<\/code> on Episode 5 while online SGD TTT drifts to <code>4.04 N<\/code>—matching the 5/5 seed hierarchy now confirmed in <code>v0.3.1<\/code> 3D MuJoCo.",
         leftChart: { title: "2.50 kg Payload Wrench RMSE (N, Lower Is Better)", sub: "5-seed mean across controlled SO(3) gravity manifold.", key: "rmse_2p50kg", max: 4.5, digits: 3, unit: " N", target: 1.5, targetLbl: "1.5 N bar" },
         rightChart: { title: "Episode-5 Persisted Wrench RMSE (N, Lower Is Better)", sub: "Checks representation drift after 5 consecutive contact episodes.", key: "ep5_rmse", max: 4.5, digits: 3, unit: " N", target: 1.5, targetLbl: "1.5 N bar" },
         methods: ["v021_empty_gripper_calib", "online_sgd_ttt", "exp01b_zero_grad_10step_tare"],
@@ -369,7 +368,7 @@
         leftChart: { title: "OOD (2x Mass / 0.5x Friction) Safe Task Success (%)", sub: "Higher is better. Requires goal completion with peak force ≤ 8.0 N.", key: "ood_safe", max: 105.0, digits: 1, unit: "%", target: 85.0, targetLbl: "85% bar" },
         rightChart: { title: "Max Peak 200 Hz Contact Force (N, Lower Is Better)", sub: "Ma 2026 safety cap is 8.0 N.", key: "max_force", max: 15.0, digits: 2, unit: " N", target: 8.0, targetLbl: "8.0 N cap" },
         methods: ["standalone_200hz_reactive", "offline_visuotactile_iql_guard", "infonce_linear_split_guard", "outer_20hz_01ab_no_guard", "v030_01ab_plus_200hz_guard"],
-        labels: { standalone_200hz_reactive: "Standalone 200 Hz Reactive", offline_visuotactile_iql_guard: "Offline Visuotactile IQL + Guard", infonce_linear_split_guard: "InfoNCE + Linear Split + Guard", outer_20hz_01ab_no_guard: "20 Hz (01A+01B) Without Guard", v030_01ab_plus_200hz_guard: "v0.3.0 (01A+01B) + 200 Hz Guard" },
+        labels: { standalone_200hz_reactive: "Standalone 200 Hz Reactive", offline_visuotactile_iql_guard: "Offline Visuotactile IQL + Guard", infonce_linear_split_guard: "InfoNCE + Linear Split + Guard", outer_20hz_01ab_no_guard: "20 Hz (01A+01B) Without Guard", v030_01ab_plus_200hz_guard: "v0.3.1 JEPA + 200 Hz Guard" },
         colors: { standalone_200hz_reactive: "#94a3b8", offline_visuotactile_iql_guard: "#64748b", infonce_linear_split_guard: "#d97706", outer_20hz_01ab_no_guard: "#dc2626", v030_01ab_plus_200hz_guard: "#0f766e" },
         winner: "v030_01ab_plus_200hz_guard",
         cols: [
@@ -465,9 +464,9 @@
       if (state.venue === "surrogate") {
         statusEl.textContent = "Showing Controlled PyTorch Mechanism Surrogate · 5-Seed Mean ± 1 SD";
       } else if (effectiveMode === "mean") {
-        statusEl.textContent = "Showing Live 3D MuJoCo 4.2.0 + DINOv2-S/14 (RTX 3090) · 5-Seed Mean ± 1 SD";
+        statusEl.textContent = "Showing Live 3D MuJoCo 4.2.0 + 3D OpenGL Occlusion + DINOv2-S/14 (RTX 3090) · 5-Seed Mean ± 1 SD";
       } else {
-        statusEl.textContent = "Showing Live 3D MuJoCo 4.2.0 + DINOv2-S/14 · Seed " + effectiveMode + " (checkpoint elapsed " + cfg.seeds[effectiveMode].elapsed.toFixed(1) + "s)";
+        statusEl.textContent = "Showing Live 3D MuJoCo 4.2.0 + 3D OpenGL Occlusion · Seed " + effectiveMode + " (checkpoint elapsed " + cfg.seeds[effectiveMode].elapsed.toFixed(1) + "s)";
       }
     }
 

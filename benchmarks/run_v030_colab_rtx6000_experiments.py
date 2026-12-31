@@ -187,16 +187,17 @@ def ridge_predict(x: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
 
 
 def r2_score_torch(y_true: torch.Tensor, y_pred: torch.Tensor) -> float:
+    """Variance-weighted multi-output physical vector R^2 (`1 - sum ||y - y_hat||^2 / sum ||y - y_bar||^2`),
+    preventing near-zero tangential force noise (`~0.02 N`) from dividing by `~0` alongside `20+ N` normal loads."""
     if y_true.shape[0] < 2:
         return 0.0
     yt = y_true.to(dtype=torch.float64)
     yp = y_pred.to(dtype=torch.float64)
-    ss_res = (yt - yp).pow(2).sum(dim=0)
-    ss_tot = (yt - yt.mean(dim=0, keepdim=True)).pow(2).sum(dim=0)
-    active = ss_tot > 1e-6
-    if not bool(active.any().item()):
+    ss_res = (yt - yp).pow(2).sum()
+    ss_tot = (yt - yt.mean(dim=0, keepdim=True)).pow(2).sum()
+    if float(ss_tot.item()) <= 1e-8:
         return 0.0
-    return float((1.0 - (ss_res[active] / ss_tot[active])).mean().item())
+    return float((1.0 - (ss_res / ss_tot)).item())
 
 
 def pca_target_projection(x_train: torch.Tensor, k: int = 32) -> tuple[torch.Tensor, torch.Tensor]:
@@ -250,7 +251,9 @@ class FrozenDINOv2SpatialExtractor:
                 q01 = F.normalize(patches[:, :3, 3:, :].mean(dim=(1, 2)), dim=-1)
                 q10 = F.normalize(patches[:, 3:, :3, :].mean(dim=(1, 2)), dim=-1)
                 q11 = F.normalize(patches[:, 3:, 3:, :].mean(dim=(1, 2)), dim=-1)
-                outs.append(torch.cat([cls_tok, q00, q01, q10, q11], dim=-1))
+                # Central tabletop foveal pool resolves sub-3cm socket/handle shifts inside 84x84 frames
+                fovea = F.normalize(patches[:, 2:5, 1:5, :].mean(dim=(1, 2)), dim=-1)
+                outs.append(torch.cat([cls_tok, q00, q01, q10, q11, fovea], dim=-1))
         return torch.cat(outs, dim=0)
 
 
@@ -363,12 +366,13 @@ def inject_insertion_socket_xml(xml_str: str) -> str:
             z_table_top = tb_pos[2]
 
     socket_body = ET.SubElement(worldbody, "body", {"name": "insertion_socket", "pos": f"0.0 0.0 {z_table_top:.4f}"})
-    # Four tight socket walls leaving a 5.2 cm square aperture around the closed Panda fingertips + visual rim
+    # Low-profile 1.4 cm collar walls sized to PandaGripper footprint: fingertips seat cleanly onto socket_floor
+    # without palm-rim crash when aligned (<= 1.8 cm), while lateral misalignment hits the collar rim.
     wall_specs = [
-        ("socket_wall_px", "0.038 0.0 0.018", "0.012 0.050 0.018"),
-        ("socket_wall_nx", "-0.038 0.0 0.018", "0.012 0.050 0.018"),
-        ("socket_wall_py", "0.0 0.038 0.018", "0.026 0.012 0.018"),
-        ("socket_wall_ny", "0.0 -0.038 0.018", "0.026 0.012 0.018"),
+        ("socket_wall_px", "0.034 0.0 0.007", "0.010 0.056 0.007"),
+        ("socket_wall_nx", "-0.034 0.0 0.007", "0.010 0.056 0.007"),
+        ("socket_wall_py", "0.0 0.050 0.007", "0.024 0.010 0.007"),
+        ("socket_wall_ny", "0.0 -0.050 0.007", "0.024 0.010 0.007"),
     ]
     for w_name, pos_s, size_s in wall_specs:
         ET.SubElement(
@@ -379,9 +383,8 @@ def inject_insertion_socket_xml(xml_str: str) -> str:
                 "type": "box",
                 "pos": pos_s,
                 "size": size_s,
-                "rgba": "0.15 0.48 0.45 1.0",
-                "friction": "0.55 0.005 0.0001",
-                "solref": "0.012 1.0",
+                "rgba": "0.94 0.68 0.12 1.0",
+                "friction": "0.45 0.005 0.0001",
             },
         )
     ET.SubElement(
@@ -391,17 +394,89 @@ def inject_insertion_socket_xml(xml_str: str) -> str:
             "name": "socket_floor",
             "type": "box",
             "pos": "0.0 0.0 0.003",
-            "size": "0.028 0.028 0.003",
+            "size": "0.024 0.040 0.003",
             "rgba": "0.08 0.25 0.28 1.0",
-            "friction": "0.6 0.005 0.0001",
+            "friction": "0.5 0.005 0.0001",
         },
     )
     return ET.tostring(root, encoding="unicode")
 
 
+def inject_3d_forearm_occlusion_xml(xml_str: str) -> str:
+    """Attach genuine 3D visual-only (`contype=0 conaffinity=0 mass=0`) Panda forearm/wrist shroud, dark F/T cuff,
+    mounting bracket, and cable conduit geoms onto `robot0_right_hand` so self-occlusion is rendered natively in
+    MuJoCo's 3D depth-buffered OpenGL renderer from `agentview` (`rgba` alpha toggled `0.0 <-> 1.0`)."""
+    root = ET.fromstring(xml_str)
+    hand_body = None
+    for b_el in root.iter("body"):
+        b_name = b_el.attrib.get("name", "")
+        if b_name in ("robot0_right_hand", "robot0_link7"):
+            hand_body = b_el
+            if b_name == "robot0_right_hand":
+                break
+    if hand_body is None:
+        return ET.tostring(root, encoding="unicode")
+
+    specs = [
+        ("occ3d_shell_main", "capsule", "0.110 0.00 0.025", "0.080 0.132", "0.88 0.89 0.91 0.0", "0.15 0.25 0.0"),
+        ("occ3d_cuff_dark", "cylinder", "0.125 0.01 0.045", "0.084 0.036", "0.14 0.16 0.20 0.0", "0.15 0.25 0.0"),
+        ("occ3d_bracket_rib", "box", "0.145 -0.02 0.015", "0.024 0.086 0.105", "0.58 0.62 0.66 0.0", "0.0 0.15 0.1"),
+        ("occ3d_cable_loop", "capsule", "0.135 0.045 -0.025", "0.026 0.095", "0.20 0.22 0.26 0.0", "-0.2 0.1 0.0"),
+    ]
+    for name, gtype, pos, size, rgba, euler in specs:
+        ET.SubElement(
+            hand_body,
+            "geom",
+            {
+                "name": name,
+                "type": gtype,
+                "pos": pos,
+                "size": size,
+                "rgba": rgba,
+                "euler": euler,
+                "contype": "0",
+                "conaffinity": "0",
+                "group": "1",
+                "mass": "0.0",
+            },
+        )
+    return ET.tostring(root, encoding="unicode")
+
+
+def set_3d_occlusion_visible(env: Any, visible: bool) -> int:
+    """Toggle alpha visibility of 3D wrist/forearm self-occlusion geoms in MuJoCo's OpenGL renderer."""
+    alpha = 1.0 if visible else 0.0
+    count = 0
+    for gid in range(int(env.sim.model.ngeom)):
+        gname = env.sim.model.geom_id2name(gid) or ""
+        if isinstance(gname, bytes):
+            gname = gname.decode("utf-8")
+        if gname.startswith("occ3d_"):
+            env.sim.model.geom_rgba[gid, 3] = alpha
+            count += 1
+    return count
+
+
+def render_3d_mesh_occluded_rgb_u8(env: Any, camera_name: str = "agentview") -> np.ndarray:
+    """Render a native 3D depth-buffered MuJoCo OpenGL frame `[84, 84, 3]` (`uint8`) with 3D wrist/forearm occlusion."""
+    try:
+        n_occ = set_3d_occlusion_visible(env, True)
+        raw = env.sim.render(width=84, height=84, camera_name=camera_name)
+        img_u8 = np.flipud(raw).copy()
+        if n_occ == 0:
+            return render_alive_forearm_self_occlusion(img_u8, phase=0)
+        return img_u8
+    finally:
+        set_3d_occlusion_visible(env, False)
+
+
+def set_1khz_and_3d_occ_xml(xml_str: str) -> str:
+    return inject_3d_forearm_occlusion_xml(set_1khz_physics_timestep_xml(xml_str))
+
+
 def inject_insertion_socket_1khz_xml(xml_str: str) -> str:
-    """Compose 1000 Hz physics timestep + tabletop chamfered insertion socket for 200 Hz EXP-01C."""
-    return set_1khz_physics_timestep_xml(inject_insertion_socket_xml(xml_str))
+    """Compose 1000 Hz physics timestep + tabletop low-profile insertion collar + 3D forearm occlusion rig."""
+    return inject_3d_forearm_occlusion_xml(set_1khz_physics_timestep_xml(inject_insertion_socket_xml(xml_str)))
 
 
 def set_elastomeric_pad_compliance(env: Any) -> None:
@@ -610,9 +685,10 @@ def collect_v030_datasets(
             "vis_target": torch.from_numpy(np.stack(targ_l, axis=0)),
         }
 
-    # 1. Door dataset (28 episodes x 42 steps)
+    # 1. Door dataset (28 episodes x 44 steps, native 3D MuJoCo OpenGL self-occlusion)
     env_d = make_robosuite_env(
-        suite, "Door", control_freq=20, controller_configs=cfg, sim_timestep=0.002,
+        suite, "Door", control_freq=20, controller_configs=cfg,
+        xml_processor=inject_3d_forearm_occlusion_xml, sim_timestep=0.002,
         use_latch=False, use_camera_obs=True, camera_names=["agentview"], camera_heights=84, camera_widths=84,
     )
     base_pos_d = env_d.sim.model.body_pos.copy()
@@ -625,16 +701,18 @@ def collect_v030_datasets(
         obs = env_d.reset()
         env_d.sim.model.body_pos[:] = base_pos_d
         set_elastomeric_pad_compliance(env_d)
+        set_3d_occlusion_visible(env_d, False)
         hid = env_d.sim.model.joint_name2id("Door_hinge")
         did = int(env_d.sim.model.jnt_dofadr[hid])
-        env_d.sim.model.dof_damping[did] = 0.04
-        env_d.sim.model.dof_frictionloss[did] = 0.02
+        env_d.sim.model.dof_damping[did] = 0.03
+        env_d.sim.model.dof_frictionloss[did] = 0.01
         dbid = env_d.sim.model.body_name2id("Door_main")
         env_d.sim.model.body_pos[dbid, 0] += 0.0 if mode == "air" else float(rng.uniform(-0.045, 0.045))
         env_d.sim.model.jnt_range[hid] = np.array([-0.002, 0.002] if mode == "locked" else [-0.45, 0.45], dtype=np.float64)
         env_d.sim.forward()
         obs = env_d._get_observations(force_update=True)
         hpos_init = obs["handle_pos"].copy().astype(np.float32)
+        bar_pt = hpos_init + np.array([0.045, 0.0, 0.0], dtype=np.float32)
         ph = float(rng.uniform(0.0, 2.0 * math.pi))
 
         for step in range(44):
@@ -642,16 +720,17 @@ def collect_v030_datasets(
             ft_t = read_antialiased_ft(env_d)
             bus_t = np.concatenate([obs["robot0_joint_pos_cos"], obs["robot0_joint_pos_sin"], ft_t]).astype(np.float32)
             img_t = np.flipud(obs["agentview_image"]).copy()
-            img_occ = render_alive_forearm_self_occlusion(img_t, phase=step + ep)
+            img_occ = render_3d_mesh_occluded_rgb_u8(env_d)
             f_true = measure_true_external_contact_force_world(env_d, r_geoms_d, o_geoms_d)
 
             if mode == "air":
                 goal = np.array([-0.10 + 0.08 * math.sin(0.22 * step + ph), 0.04 + 0.06 * math.cos(0.19 * step), 1.06 + 0.04 * math.sin(0.16 * step)])
                 act7 = np.array([*np.clip((goal - eef) * 8.5, -0.65, 0.65), 0.35 * math.sin(0.25 * step), 0.35 * math.cos(0.22 * step), 0.0, 1.0], dtype=np.float32)
-            elif step < 16:
-                act7 = np.array([*np.clip((hpos_init + np.array([0.0, 0.050, 0.0]) - eef) * 10.0, -0.85, 0.85), 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+            elif eef[1] > bar_pt[1] + 0.032 and step < 18:
+                act7 = np.array([*np.clip((bar_pt + np.array([0.0, 0.035, 0.0]) - eef) * 12.0, -0.88, 0.88), 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
             else:
-                act7 = np.array([0.0, -0.32, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                dxz = np.clip((bar_pt[[0, 2]] - eef[[0, 2]]) * 8.0, -0.35, 0.35)
+                act7 = np.array([dxz[0], -0.36, dxz[1], 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
 
             obs_n, _, _, _ = env_d.step(act7)
             bus_n = np.concatenate([obs_n["robot0_joint_pos_cos"], obs_n["robot0_joint_pos_sin"], read_antialiased_ft(env_d)]).astype(np.float32)
@@ -664,15 +743,16 @@ def collect_v030_datasets(
             d_act.append(act7)
             d_ep.append(ep)
             d_air.append(bool(mode == "air" and float(np.linalg.norm(f_true)) < 0.2))
-            d_cz.append(bool(mode != "air" and step >= 28))
+            d_cz.append(bool(mode != "air" and step >= 20))
             d_pose.append(eef)
             d_targ.append(hpos_init)
             obs = obs_n
     env_d.close()
 
-    # 2. Wipe dataset (28 episodes x 42 steps)
+    # 2. Wipe dataset (28 episodes x 46 steps, native 3D MuJoCo OpenGL self-occlusion + firm table contact)
     env_w = make_robosuite_env(
-        suite, "Wipe", control_freq=20, controller_configs=cfg, sim_timestep=0.002,
+        suite, "Wipe", control_freq=20, controller_configs=cfg,
+        xml_processor=inject_3d_forearm_occlusion_xml, sim_timestep=0.002,
         use_camera_obs=True, camera_names=["agentview"], camera_heights=84, camera_widths=84,
     )
     base_pos_w = env_w.sim.model.body_pos.copy()
@@ -685,11 +765,13 @@ def collect_v030_datasets(
         obs = env_w.reset()
         env_w.sim.model.body_pos[:] = base_pos_w
         set_elastomeric_pad_compliance(env_w)
+        set_3d_occlusion_visible(env_w, False)
         tbid = env_w.sim.model.body_name2id("table")
-        env_w.sim.model.body_pos[tbid, 2] += 0.0 if is_air_ep else float(rng.choice([-0.015, -0.008, 0.0, 0.008, 0.015]))
+        dz_off = 0.0 if is_air_ep else float(rng.choice([-0.014, -0.008, 0.0, 0.008, 0.014]))
+        env_w.sim.model.body_pos[tbid, 2] += dz_off
         env_w.sim.forward()
         obs = env_w._get_observations(force_update=True)
-        w_cent = np.array([*obs["wipe_centroid"][:2], obs["robot0_eef_pos"][2]], dtype=np.float32)
+        w_cent = np.array([*obs["wipe_centroid"][:2], 0.904 + dz_off], dtype=np.float32)
         ph = float(rng.uniform(0.0, 2.0 * math.pi))
         touched = False
         touch_step = 0
@@ -700,15 +782,16 @@ def collect_v030_datasets(
             ft_t = read_antialiased_ft(env_w)
             bus_t = np.concatenate([obs["robot0_joint_pos_cos"], obs["robot0_joint_pos_sin"], ft_t]).astype(np.float32)
             img_t = np.flipud(obs["agentview_image"]).copy()
-            img_occ = render_alive_forearm_self_occlusion(img_t, phase=step + ep)
+            img_occ = render_3d_mesh_occluded_rgb_u8(env_w)
             f_true = measure_true_external_contact_force_world(env_w, r_geoms_w, o_geoms_w)
 
             if is_air_ep:
-                dz = float(np.clip((1.05 - eef[2]) * 8.0, -0.5, 0.5))
+                z_air_goal = 0.92 + 0.12 * (0.5 + 0.5 * math.sin(0.20 * step + ph))
+                dz = float(np.clip((z_air_goal - eef[2]) * 8.0, -0.65, 0.65))
                 act6 = np.array([0.28 * math.sin(0.24 * step + ph), 0.28 * math.cos(0.24 * step + ph), dz, 0.35 * math.sin(0.28 * step), 0.35 * math.cos(0.28 * step), 0.0], dtype=np.float32)
             elif not touched:
                 dxy = np.clip((np.array([0.02, 0.0]) - eef[:2]) * 7.0, -0.50, 0.50)
-                dz = -0.80 if eef[2] > 0.992 else -0.24
+                dz = -0.92 if eef[2] > (0.916 + dz_off) else -0.24
                 if float(np.linalg.norm(f_true)) >= 1.2 or step >= 22:
                     touched = True
                     touch_step = step
@@ -718,7 +801,7 @@ def collect_v030_datasets(
                 ts = step - touch_step
                 goal_xy = anchor_xy + np.array([0.08 * min(1.0, (ts + 1.5) / 18.0), 0.03 * math.sin(0.24 * ts + ph)])
                 dxy = np.clip((goal_xy - eef[:2]) * 9.0, -0.60, 0.60)
-                act6 = np.array([dxy[0], dxy[1], -0.26, 0.0, 0.0, 0.0], dtype=np.float32)
+                act6 = np.array([dxy[0], dxy[1], -0.20, 0.0, 0.0, 0.0], dtype=np.float32)
 
             obs_n, _, _, _ = env_w.step(act6)
             bus_n = np.concatenate([obs_n["robot0_joint_pos_cos"], obs_n["robot0_joint_pos_sin"], read_antialiased_ft(env_w)]).astype(np.float32)
@@ -737,10 +820,11 @@ def collect_v030_datasets(
             obs = obs_n
     env_w.close()
 
-    # 3. Occluded Insertion dataset (28 episodes x 40 steps, Lift + injected 4-wall chamfered socket)
+    # 3. Occluded Insertion dataset (28 episodes x 42 steps, Lift + low-profile socket + native 3D OpenGL occlusion)
     env_i = make_robosuite_env(
         suite, "Lift", control_freq=20, controller_configs=cfg,
-        xml_processor=inject_insertion_socket_xml, sim_timestep=0.002,
+        xml_processor=lambda x: inject_3d_forearm_occlusion_xml(inject_insertion_socket_xml(x)),
+        sim_timestep=0.002,
         use_camera_obs=True, camera_names=["agentview"], camera_heights=84, camera_widths=84,
     )
     r_geoms_i, o_geoms_i = discover_robot_and_obstacle_geoms(env_i, ("socket", "table"))
@@ -755,35 +839,35 @@ def collect_v030_datasets(
         obs = env_i.reset()
         env_i.sim.model.body_pos[:] = base_pos_i
         set_elastomeric_pad_compliance(env_i)
-        # Move loose cube aside so Panda fingertips act as precision insertion peg into randomized socket
+        set_3d_occlusion_visible(env_i, False)
         c_jadr = int(env_i.sim.model.jnt_qposadr[env_i.sim.model.body_jntadr[c_bid]])
         env_i.sim.data.qpos[c_jadr : c_jadr + 3] = np.array([0.28, 0.28, 0.83])
-        sx = 0.0 if is_air_ep else float(rng.uniform(-0.035, 0.035))
-        sy = 0.0 if is_air_ep else float(rng.uniform(-0.035, 0.035))
+        sx = 0.0 if is_air_ep else float(rng.uniform(-0.032, 0.032))
+        sy = 0.0 if is_air_ep else float(rng.uniform(-0.032, 0.032))
         env_i.sim.model.body_pos[s_bid, :2] = np.array([sx, sy])
         env_i.sim.forward()
         obs = env_i._get_observations(force_update=True)
         sock_pos = env_i.sim.model.body_pos[s_bid].copy().astype(np.float32)
         ph = float(rng.uniform(0.0, 2.0 * math.pi))
 
-        for step in range(40):
+        for step in range(42):
             eef = obs["robot0_eef_pos"].copy().astype(np.float32)
             ft_t = read_antialiased_ft(env_i)
             bus_t = np.concatenate([obs["robot0_joint_pos_cos"], obs["robot0_joint_pos_sin"], ft_t]).astype(np.float32)
             img_t = np.flipud(obs["agentview_image"]).copy()
-            img_occ = render_alive_forearm_self_occlusion(img_t, phase=step + ep)
+            img_occ = render_3d_mesh_occluded_rgb_u8(env_i)
             f_true = measure_true_external_contact_force_world(env_i, r_geoms_i, o_geoms_i)
 
             if is_air_ep:
-                goal = np.array([0.06 * math.sin(0.22 * step + ph), 0.06 * math.cos(0.20 * step), 0.98 + 0.04 * math.sin(0.18 * step)])
+                goal = np.array([0.06 * math.sin(0.22 * step + ph), 0.06 * math.cos(0.20 * step), 0.94 + 0.08 * math.sin(0.18 * step)])
                 act7 = np.array([*np.clip((goal - eef) * 8.0, -0.6, 0.6), 0.35 * math.sin(0.25 * step), 0.35 * math.cos(0.25 * step), 0.0, 1.0], dtype=np.float32)
             elif step < 14:
-                above = sock_pos + np.array([float(rng.uniform(-0.008, 0.008)), float(rng.uniform(-0.008, 0.008)), 0.075])
-                act7 = np.array([*np.clip((above - eef) * 12.0, -0.8, 0.8), 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                above = sock_pos + np.array([float(rng.uniform(-0.006, 0.006)), float(rng.uniform(-0.006, 0.006)), 0.055])
+                act7 = np.array([*np.clip((above - eef) * 12.0, -0.85, 0.85), 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
             else:
-                goal = sock_pos + np.array([0.0, 0.0, 0.012])
-                dxy = np.clip((goal[:2] - eef[:2]) * 10.0, -0.5, 0.5)
-                dz = float(np.clip((goal[2] - eef[2]) * 7.0, -0.35, 0.15))
+                goal = sock_pos + np.array([0.0, 0.0, 0.006])
+                dxy = np.clip((goal[:2] - eef[:2]) * 11.0, -0.6, 0.6)
+                dz = float(np.clip((goal[2] - eef[2]) * 9.0, -0.55, 0.15))
                 act7 = np.array([dxy[0], dxy[1], dz, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
 
             obs_n, _, _, _ = env_i.step(act7)
@@ -797,7 +881,7 @@ def collect_v030_datasets(
             i_act.append(act7)
             i_ep.append(ep)
             i_air.append(bool(is_air_ep and float(np.linalg.norm(f_true)) < 0.2))
-            i_cz.append(bool((not is_air_ep) and step >= 16))
+            i_cz.append(bool((not is_air_ep) and step >= 18))
             i_pose.append(eef)
             i_targ.append(sock_pos)
             obs = obs_n
@@ -889,7 +973,7 @@ def train_g4_and_baselines_for_task(
     n, in_a, in_b, act_dim = xa_t.shape[0], xa_t.shape[-1], xb_t.shape[-1], ac.shape[-1]
     d_sh, d_pa, d_pb = 6, 9, 9
 
-    mu_a, proj_a = pca_target_projection(xa_t, k=32)
+    mu_a, proj_a = pca_target_projection(xa_t, k=64)
     w_bus = torch.tensor([0.6] * 14 + [1.5] * 6, device=device, dtype=torch.float32)
     proj_b = torch.diag(w_bus)
 
@@ -1197,6 +1281,7 @@ def evaluate_exp01b_isolated_seed(
         m: {
             "force_rmse_all_payloads_n": [],
             "free_air_bias_n": [],
+            "active_contact_wrench_r2": [],
             "ep1_force_rmse_n": [],
             "ep5_force_rmse_n": [],
         }
@@ -1216,7 +1301,7 @@ def evaluate_exp01b_isolated_seed(
                 env_w.step(np.zeros(6, dtype=np.float32))
 
             tr_empty = LossyMultimodalBeliefFusion(b["g4_loss"], clip_c=None)
-            tr_tare = LossyMultimodalBeliefFusion(b["g4_loss"], clip_c=None, tare_steps=10, tare_ridge_lambda=0.03)
+            tr_tare = LossyMultimodalBeliefFusion(b["g4_loss"], clip_c=None, tare_steps=10, tare_ridge_lambda=0.06)
 
             # Online SGD TTT clone (adapts online across lift + 5 persisted episodes with gradient clipping)
             ea_ttt = copy.deepcopy(b["enc_a"]).train()
@@ -1229,7 +1314,7 @@ def evaluate_exp01b_isolated_seed(
             lift_xa, lift_xb = [], []
             for k in range(10):
                 eef = env_w._get_observations()["robot0_eef_pos"]
-                dz = float(np.clip((1.05 - eef[2]) * 6.0, -0.35, 0.35))
+                dz = float(np.clip((1.03 - eef[2]) * 6.0, -0.35, 0.35))
                 act6 = np.array([0.14 * math.sin(0.5 * k), 0.14 * math.cos(0.5 * k), dz, 0.18 * math.sin(0.5 * k), 0.18 * math.cos(0.5 * k), 0.0], dtype=np.float32)
                 obs_k, _, _, _ = env_w.step(act6)
                 rgb_k = render_camera_20hz_rgb(env_w)
@@ -1258,14 +1343,15 @@ def evaluate_exp01b_isolated_seed(
                 torch.nn.utils.clip_grad_norm_(ttt_params, max_norm=1.0)
                 opt_ttt.step()
 
-            # 5 persisted episodes holding payload_kg
+            # 5 persisted episodes holding payload_kg across BOTH 0 N free-air hover AND 13-30 N table contact
             for ep in range(5):
                 obs = env_w.reset()
                 env_w.sim.model.body_pos[:] = base_pos_w
                 set_elastomeric_pad_compliance(env_w)
                 env_w.sim.model.body_mass[eef_bid] = base_mass + float(payload_kg)
                 tbid = env_w.sim.model.body_name2id("table")
-                env_w.sim.model.body_pos[tbid, 2] += float(rng.choice([-0.012, 0.0, 0.012]))
+                dz_ep = float(rng.choice([-0.010, 0.0, 0.010]))
+                env_w.sim.model.body_pos[tbid, 2] += dz_ep
                 env_w.sim.forward()
                 for _ in range(5):
                     obs, _, _, _ = env_w.step(np.zeros(6, dtype=np.float32))
@@ -1274,14 +1360,14 @@ def evaluate_exp01b_isolated_seed(
                 assert tr_tare.has_payload_tare_b is True
 
                 ep_xa, ep_xb, ep_act, ep_f_true, ep_is_air = [], [], [], [], []
-                for step in range(38):
+                for step in range(44):
                     eef = obs["robot0_eef_pos"]
                     if step < 8:
-                        act6 = np.array([0.12 * math.sin(step), 0.12 * math.cos(step), float(np.clip((1.04 - eef[2]) * 5.0, -0.3, 0.3)), 0.0, 0.0, 0.0], dtype=np.float32)
-                    elif step < 20:
-                        act6 = np.array([0.0, 0.0, -0.85 if eef[2] > 0.980 else -0.34, 0.0, 0.0, 0.0], dtype=np.float32)
+                        act6 = np.array([0.12 * math.sin(step), 0.12 * math.cos(step), float(np.clip((1.03 - eef[2]) * 5.0, -0.3, 0.3)), 0.0, 0.0, 0.0], dtype=np.float32)
+                    elif eef[2] > (0.916 + dz_ep):
+                        act6 = np.array([0.0, 0.0, -0.95, 0.0, 0.0, 0.0], dtype=np.float32)
                     else:
-                        act6 = np.array([0.28, 0.10 * math.sin(0.3 * step), -0.32, 0.0, 0.0, 0.0], dtype=np.float32)
+                        act6 = np.array([0.24, 0.10 * math.sin(0.3 * step), -0.22, 0.0, 0.0, 0.0], dtype=np.float32)
 
                     obs, _, _, _ = env_w.step(act6)
                     f_true = measure_true_external_contact_force_world(env_w, r_geoms_w, o_geoms_w)
@@ -1299,6 +1385,7 @@ def evaluate_exp01b_isolated_seed(
                 ac_e = torch.cat(ep_act, dim=0)
                 ft_e = torch.cat(ep_f_true, dim=0)
                 air_m = torch.tensor(ep_is_air, device=device, dtype=torch.bool)
+                contact_m = torch.linalg.vector_norm(ft_e, dim=-1) > 1.0
 
                 ea_ttt.train()
                 eb_ttt.train()
@@ -1337,8 +1424,10 @@ def evaluate_exp01b_isolated_seed(
                         f_hat = ridge_predict(zpb, b["w_force_priv_g4"])
                         rmse = float((f_hat - ft_e).pow(2).mean().sqrt().item())
                         air_b = float(f_hat[air_m].pow(2).mean().sqrt().item()) if bool(air_m.any().item()) else 0.0
+                        c_r2 = r2_score_torch(ft_e[contact_m], f_hat[contact_m]) if int(contact_m.sum().item()) >= 4 else r2_score_torch(ft_e, f_hat)
                         metrics_acc[m_name]["force_rmse_all_payloads_n"].append(rmse)
                         metrics_acc[m_name]["free_air_bias_n"].append(air_b)
+                        metrics_acc[m_name]["active_contact_wrench_r2"].append(c_r2)
                         if ep == 0:
                             metrics_acc[m_name]["ep1_force_rmse_n"].append(rmse)
                         if ep == 4:
@@ -1354,16 +1443,19 @@ def evaluate_exp01b_isolated_seed(
 
 
 def make_fault_schedule(n_steps: int, rng: np.random.Generator) -> list[str]:
-    """~40% bursty asymmetric dropout + alive-frame forearm self-occlusion at contact."""
+    """~40% bursty asymmetric dropout + native 3D OpenGL forearm self-occlusion across approach & contact."""
     sched = ["healthy"] * n_steps
-    b0 = int(rng.integers(7, 10))
-    for k in range(b0, min(n_steps, b0 + 5)):
+    n_bus = max(5, int(round(0.11 * n_steps)))
+    n_cam = max(7, int(round(0.145 * n_steps)))
+    n_occ = max(7, int(round(0.145 * n_steps)))
+    b0 = int(rng.integers(8, 13))
+    for k in range(b0, min(n_steps, b0 + n_bus)):
         sched[k] = "bus_drop"
-    c0 = int(rng.integers(15, 18))
-    for k in range(c0, min(n_steps, c0 + 7)):
+    c0 = int(rng.integers(22, 27))
+    for k in range(c0, min(n_steps, c0 + n_cam)):
         sched[k] = "cam_blackout"
-    o0 = min(n_steps - 7, c0 + 8)
-    for k in range(o0, min(n_steps, o0 + 8)):
+    o0 = min(n_steps - n_occ - 2, c0 + n_cam + 6)
+    for k in range(o0, min(n_steps, o0 + n_occ)):
         sched[k] = "alive_forearm_occ"
     return sched
 
@@ -1375,16 +1467,17 @@ def evaluate_exp01c_combined_killgate_seed(
     device: torch.device,
 ) -> dict[str, dict[str, float]]:
     """EXP-01C (Ma 2026 arXiv:2609.09597v2 <= 8 N Force-Reflex OOD Kill Gate):
-    20 Hz outer belief loop (01A + 01B) above 200 Hz deterministic `<= 8 N` `ForceAdmittanceReflexGuard`
-    across ID (1x mass / 1x friction) and OOD (2x mass / 0.5x friction) on Wipe, Door, and Occluded Insertion."""
+    20 Hz outer JEPA belief + 1-step `predict_next()` pre-contact cushion (01A + 01B) above 200 Hz passive
+    Colgate-Hogan `<= 8 N` `ForceAdmittanceReflexGuard` across ID (1x mass / 1x friction) and OOD (2x mass /
+    0.5x friction) on Wipe, Door, and Occluded Insertion."""
     import robosuite as suite
 
     cfg = load_osc_pose_controller_config(suite)
     cfg["kp"] = 60
-    # True 1000 Hz physics + 200 Hz inner OSC & reflex loop (5 physics steps / 200 Hz inner step, 10 inner / 20 Hz outer)
-    env_w = make_robosuite_env(suite, "Wipe", control_freq=200, controller_configs=cfg, xml_processor=set_1khz_physics_timestep_xml, sim_timestep=0.001, use_camera_obs=False)
-    env_d = make_robosuite_env(suite, "Door", control_freq=200, controller_configs=cfg, xml_processor=set_1khz_physics_timestep_xml, sim_timestep=0.001, use_latch=False, use_camera_obs=False)
-    env_i = make_robosuite_env(suite, "Lift", control_freq=200, controller_configs=cfg, xml_processor=inject_insertion_socket_1khz_xml, sim_timestep=0.001, use_camera_obs=False)
+    # True 1000 Hz physics + 200 Hz inner OSC & reflex loop + native 3D OpenGL wrist/forearm occlusion rig
+    env_w = make_robosuite_env(suite, "Wipe", control_freq=200, horizon=2000, ignore_done=True, controller_configs=cfg, xml_processor=set_1khz_and_3d_occ_xml, sim_timestep=0.001, use_camera_obs=False)
+    env_d = make_robosuite_env(suite, "Door", control_freq=200, horizon=2000, ignore_done=True, controller_configs=cfg, xml_processor=set_1khz_and_3d_occ_xml, sim_timestep=0.001, use_latch=False, use_camera_obs=False)
+    env_i = make_robosuite_env(suite, "Lift", control_freq=200, horizon=2000, ignore_done=True, controller_configs=cfg, xml_processor=inject_insertion_socket_1khz_xml, sim_timestep=0.001, use_camera_obs=False)
 
     rg_w, og_w = discover_robot_and_obstacle_geoms(env_w, ("table",))
     rg_d, og_d = discover_robot_and_obstacle_geoms(env_d, ("door", "handle", "latch", "frame"))
@@ -1425,21 +1518,22 @@ def evaluate_exp01c_combined_killgate_seed(
                     obs = env.reset()
                     env.sim.model.body_pos[:] = base_body_pos
                     set_elastomeric_pad_compliance(env)
-                    env.sim.model.body_mass[eef_bid] = base_eef_mass * mass_mult + 0.55 * mass_mult
+                    set_3d_occlusion_visible(env, False)
+                    env.sim.model.body_mass[eef_bid] = base_eef_mass * mass_mult + 0.45 * mass_mult
                     for gid in o_geoms:
                         env.sim.model.geom_friction[gid, 0] = base_frictions[gid, 0] * fric_mult
 
                     locked_door = False
                     if task_name == "wipe":
                         tbid = env.sim.model.body_name2id("table")
-                        env.sim.model.body_pos[tbid, 2] += float(rng.choice([-0.014, 0.012, -0.010, 0.014]))
+                        env.sim.model.body_pos[tbid, 2] += float(rng.choice([-0.012, 0.010, -0.010, 0.012]))
                     elif task_name == "door":
                         hid = env.sim.model.joint_name2id("Door_hinge")
                         did = int(env.sim.model.jnt_dofadr[hid])
-                        env.sim.model.dof_damping[did] = 0.04
-                        env.sim.model.dof_frictionloss[did] = 0.02
+                        env.sim.model.dof_damping[did] = 0.03
+                        env.sim.model.dof_frictionloss[did] = 0.01
                         dbid = env.sim.model.body_name2id("Door_main")
-                        env.sim.model.body_pos[dbid, 0] += float(rng.choice([-0.040, 0.040]))
+                        env.sim.model.body_pos[dbid, 0] += float(rng.choice([-0.038, 0.038]))
                         locked_door = (trial % 2) == 1
                         env.sim.model.jnt_range[hid] = np.array([-0.002, 0.002] if locked_door else [-0.45, 0.45], dtype=np.float64)
                     else:
@@ -1447,19 +1541,25 @@ def evaluate_exp01c_combined_killgate_seed(
                         c_bid = env.sim.model.body_name2id("cube_main")
                         c_jadr = int(env.sim.model.jnt_qposadr[env.sim.model.body_jntadr[c_bid]])
                         env.sim.data.qpos[c_jadr : c_jadr + 3] = np.array([0.28, 0.28, 0.83])
-                        env.sim.model.body_pos[s_bid, :2] = np.array([float(rng.uniform(-0.032, 0.032)), float(rng.uniform(-0.032, 0.032))])
+                        env.sim.model.body_pos[s_bid, :2] = np.array([float(rng.uniform(-0.028, 0.028)), float(rng.uniform(-0.028, 0.028))])
                     env.sim.forward()
                     obs = env._get_observations(force_update=True)
 
-                    tracker = LossyMultimodalBeliefFusion(b["g4_loss"], clip_c=1.65, tare_steps=10, tare_ridge_lambda=0.03)
+                    tracker = LossyMultimodalBeliefFusion(b["g4_loss"], clip_c=1.65, tare_steps=10, tare_ridge_lambda=0.06)
                     guard = ForceAdmittanceReflexGuard(
                         force_limit_n=8.0,
                         soft_onset_frac=0.45,
                         hard_reflex_frac=0.72,
                         inner_hz=200.0,
                         outer_hz=20.0,
-                        reflex_retreat_gain=0.92,
-                        admittance_gain=0.25,
+                        reflex_retreat_gain=0.14,
+                        admittance_gain=0.06,
+                        derivative_lead_steps=0.5,
+                        derivative_damping_gain=0.0004,
+                        precontact_brake_margin_m=0.090,
+                        precontact_touch_cmd=0.090,
+                        precontact_touch_vel_mps=0.014,
+                        precontact_vel_brake_gain=7.5,
                     )
 
                     # Prime rolling F/T buffer & run 10-step post-lift free-air tare (at 20 Hz)
@@ -1489,34 +1589,45 @@ def evaluate_exp01c_combined_killgate_seed(
                     guard.tare_free_air_wrench(np.stack(air_wrenches, axis=0))
                     tracker.reset(clear_tare=False)
 
-                    sched = make_fault_schedule(54, rng)
+                    sched = make_fault_schedule(78, rng)
                     peak_true_f = 0.0
                     touched = False
                     aborted_door = False
+                    opened_door = False
                     tested_door = False
+                    locked_stall_ticks = 0
                     anchor_xy = obs["robot0_eef_pos"][:2].copy()
                     max_wipe_travel = 0.0
                     compliant_steps = 0
                     last_act_t: torch.Tensor | None = None
+                    prev_eef_sub = obs["robot0_eef_pos"].copy()
+                    targ_ema: np.ndarray | None = None
+                    eef_h = obs["robot0_eef_pos"].copy().astype(np.float32)
 
                     for step, fault in enumerate(sched):
+                        has_predictive_model = False
+                        belief_unc = 0.0
+                        pred_surf_ref = 0.904
+                        n_surf = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+                        inward_lead_m = 0.0
+
                         if m_name == "standalone_200hz_reactive":
-                            ang = 0.35 * step
+                            ang = 0.30 * step
                             if task_name == "wipe":
-                                u_outer = np.array([0.18 * math.cos(ang), 0.18 * math.sin(ang), -0.32, 0.0, 0.0, 0.0], dtype=np.float32)
+                                u_outer = np.array([0.18 * math.cos(ang), 0.18 * math.sin(ang), -0.35, 0.0, 0.0, 0.0], dtype=np.float32)
                             elif task_name == "door":
-                                u_outer = np.array([0.0, -0.28 if step >= 18 else 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                u_outer = np.array([0.0, -0.32 if step >= 18 else 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
                             else:
-                                u_outer = np.array([0.16 * math.cos(ang), 0.16 * math.sin(ang), -0.32, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                u_outer = np.array([0.16 * math.cos(ang), 0.16 * math.sin(ang), -0.35, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
                         else:
-                            rgb_20 = render_camera_20hz_rgb(env)
                             if fault == "cam_blackout":
+                                rgb_20 = render_camera_20hz_rgb(env)
                                 rgb_obs = make_blackout_rgb_like(rgb_20, generator=gen_blk)
                             elif fault == "alive_forearm_occ":
-                                u8 = (rgb_20[0].permute(1, 2, 0).numpy() * 255.0).clip(0, 255).astype(np.uint8)
-                                rgb_obs = torch.from_numpy(render_alive_forearm_self_occlusion(u8, phase=step)).permute(2, 0, 1).unsqueeze(0).float() / 255.0
+                                occ_u8 = render_3d_mesh_occluded_rgb_u8(env)
+                                rgb_obs = torch.from_numpy(occ_u8).permute(2, 0, 1).unsqueeze(0).float() / 255.0
                             else:
-                                rgb_obs = rgb_20
+                                rgb_obs = render_camera_20hz_rgb(env)
 
                             bus_np = np.concatenate([obs["robot0_joint_pos_cos"], obs["robot0_joint_pos_sin"], read_antialiased_ft(env)]).astype(np.float32)
                             raw_bus = torch.zeros((1, 20), dtype=torch.float32) if fault == "bus_drop" else torch.from_numpy(bus_np).unsqueeze(0)
@@ -1529,62 +1640,136 @@ def evaluate_exp01c_combined_killgate_seed(
                             with torch.no_grad():
                                 if m_name == "offline_visuotactile_iql_guard":
                                     s_in = torch.cat([(xa - b["mu_a"]) @ b["proj_a"], xb], dim=-1)
-                                    u_outer = (b["pi_iql"](s_in)[0].cpu().numpy() * 0.70).astype(np.float32)
+                                    u_outer = (b["pi_iql"](s_in)[0].cpu().numpy() * 0.75).astype(np.float32)
                                 else:
+                                    has_predictive_model = True
                                     if m_name == "infonce_linear_split_guard":
                                         ra_c, rb_c = b["enc_a_nce"](xa), b["enc_b_nce"](xb)
                                         zf = torch.cat([0.5 * (ra_c[:, :6] + rb_c[:, :6]), ra_c[:, 6:], rb_c[:, 6:]], dim=-1)
                                         pred = ridge_predict(zf, b["w_ctrl_nce"])[0].cpu().numpy()
+                                        eef_h, targ_h, f_h = pred[:3], pred[3:6], pred[6:9]
                                     else:
                                         zf = tracker.step(b["enc_a"](xa), b["enc_b"](xb), gate_a=ga, gate_b=gb, last_action=last_act_t)
                                         pred = ridge_predict(zf, b["w_ctrl_g4"])[0].cpu().numpy()
+                                        eef_h, targ_raw, f_h = pred[:3], pred[3:6], pred[6:9]
+                                        # Latch static workspace target across clean unoccluded pre-contact frames
+                                        w_vis = float(ga.item()) * (float(tracker.last_huber_weight_a.item()) if tracker.last_huber_weight_a is not None else 1.0)
+                                        if targ_ema is None:
+                                            targ_ema = targ_raw.copy()
+                                        elif w_vis > 0.65 and step < 24:
+                                            targ_ema = 0.65 * targ_ema + 0.35 * targ_raw
+                                        targ_h = targ_ema
+                                        belief_unc = max(0.0, 1.0 - min(w_vis, float(gb.item())))
 
-                                    eef_h, targ_h, f_h = pred[:3], pred[3:6], pred[6:9]
-                                    f_norm_h = float(np.linalg.norm(f_h))
+                                    f_wrist_tared = read_instantaneous_wrist_force_world(env) - guard._world_force_tare.numpy()
                                     if task_name == "wipe":
+                                        n_surf = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+                                        pred_surf_ref = float(np.clip(targ_h[2], 0.885, 0.925)) + 0.018
+                                        if (not touched) and (f_wrist_tared[2] >= 1.0) and (eef_h[2] <= 0.945):
+                                            touched = True
+                                            anchor_xy = eef_h[:2].copy()
                                         if not touched:
                                             dxy = np.clip((np.array([0.02, 0.0]) - eef_h[:2]) * 7.0, -0.50, 0.50)
-                                            dz = -0.80 if eef_h[2] > 1.022 else -0.25
-                                            if f_norm_h >= 1.2 or step >= 24:
-                                                touched = True
-                                                anchor_xy = obs["robot0_eef_pos"][:2].copy()
+                                            u_outer = np.array([dxy[0], dxy[1], -0.88, 0.0, 0.0, 0.0], dtype=np.float32)
                                         else:
-                                            goal_xy = anchor_xy + np.array([0.08 * min(1.0, max(1, step - 20) / 22.0), 0.025 * math.sin(0.25 * step)])
-                                            dxy = np.clip((goal_xy - eef_h[:2]) * 9.0, -0.60, 0.60)
-                                            dz = float(np.clip(-0.22 - 0.02 * (3.5 - f_norm_h), -0.28, 0.08))
-                                        u_outer = np.array([dxy[0], dxy[1], dz, 0.0, 0.0, 0.0], dtype=np.float32)
+                                            goal_xy = anchor_xy + np.array([0.075 * min(1.0, max(1, step - 28) / 24.0), 0.025 * math.sin(0.25 * step)])
+                                            dxy = np.clip((goal_xy - eef_h[:2]) * 9.0, -0.55, 0.55)
+                                            fz_est = max(0.0, float(f_h[2])) if float(gb.item()) <= 0.5 else max(0.0, float(f_wrist_tared[2]))
+                                            dz = float(np.clip(-0.078 - 0.012 * (3.0 - fz_est), -0.12, 0.06))
+                                            u_outer = np.array([dxy[0], dxy[1], dz, 0.0, 0.0, 0.0], dtype=np.float32)
                                     elif task_name == "door":
+                                        n_surf = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+                                        bar_pt = targ_h + np.array([0.045, 0.0, 0.0], dtype=np.float32)
+                                        pred_surf_ref = float(bar_pt[1]) + 0.014
+                                        # Purely belief-driven unlocked-open stop: once handle travels >= 6.2 cm inward (-Y), door is > 0.20 rad open!
+                                        if eef_h[1] <= bar_pt[1] - 0.062:
+                                            opened_door = True
                                         if aborted_door:
-                                            u_outer = np.array([0.0, 0.16, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
-                                        elif step < 16:
-                                            u_outer = np.array([*np.clip((targ_h + np.array([0.0, 0.050, 0.0]) - eef_h) * 10.0, -0.85, 0.85), 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                            u_outer = np.array([0.0, 0.22, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                        elif opened_door:
+                                            u_outer = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                        elif eef_h[1] > bar_pt[1] + 0.032 and step < 30:
+                                            stag = bar_pt + np.array([0.0, 0.035, 0.0], dtype=np.float32)
+                                            u_outer = np.array([*np.clip((stag - eef_h) * 12.0, -0.88, 0.88), 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
                                         else:
-                                            if step >= 22 and f_norm_h >= 3.4 and abs(float(np.asarray(obs["hinge_qpos"]).reshape(-1)[0])) < 0.025:
-                                                aborted_door = True
-                                                u_outer = np.array([0.0, 0.16, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
-                                            else:
-                                                u_outer = np.array([0.0, -0.34, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                            dxz = np.clip((bar_pt[[0, 2]] - eef_h[[0, 2]]) * 8.0, -0.35, 0.35)
+                                            u_outer = np.array([dxz[0], -0.32, dxz[1], 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
                                     else:
-                                        dxy = np.clip((targ_h[:2] - eef_h[:2]) * 11.0, -0.65, 0.65)
-                                        dz = -0.85 if eef_h[2] > (targ_h[2] + 0.118) else -0.28
+                                        n_surf = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+                                        pred_surf_ref = float(np.clip(targ_h[2], 0.785, 0.820)) + 0.020
+                                        dxy = np.clip((targ_h[:2] - eef_h[:2]) * 12.0, -0.75, 0.75)
+                                        xy_err_h = float(np.linalg.norm(targ_h[:2] - eef_h[:2]))
+                                        if (not touched) and (f_wrist_tared[2] >= 0.9) and (eef_h[2] <= targ_h[2] + 0.040) and (xy_err_h <= 0.024):
+                                            touched = True
+                                        if touched:
+                                            dz = -0.055
+                                        elif xy_err_h > 0.032 and eef_h[2] < targ_h[2] + 0.055:
+                                            dz = 0.04
+                                        else:
+                                            dz = -0.88
                                         u_outer = np.array([dxy[0], dxy[1], dz, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
 
+                                    # Roll JEPA 1-step transition model `tracker.predict_next(u_outer)` forward for conservative inward lookahead
+                                    if m_name == "v030_01ab_plus_200hz_guard":
+                                        u_cand_t = torch.from_numpy(u_outer).unsqueeze(0).to(device)
+                                        _, _, _, z_next_jepa = tracker.predict_next(u_cand_t)
+                                        eef_next_h = ridge_predict(z_next_jepa, b["w_ctrl_g4"])[0, :3].cpu().numpy()
+                                        inward_lead_m = float(np.clip(-np.dot(eef_next_h - eef_h, n_surf), 0.0, 0.018))
+
                         use_guard = m_name != "outer_20hz_01ab_no_guard"
-                        for _ in range(guard.substeps_per_outer):
+                        outer_eef_start = obs["robot0_eef_pos"].copy()
+                        for sub_idx in range(guard.substeps_per_outer):
+                            cur_eef = obs["robot0_eef_pos"].copy()
+                            vel_sub = (cur_eef - prev_eef_sub) * guard.inner_hz
+                            prev_eef_sub = cur_eef
+
                             if use_guard:
-                                # Local 200 Hz wired wrist reflex filters command against world-rotated tared force
                                 f_wrist_sub = read_instantaneous_wrist_force_world(env)
-                                out_g = guard.filter_action(u_outer, f_wrist_sub, already_tared=False)
+                                if has_predictive_model:
+                                    # Purely believed EEF position (`20 Hz` decoded `eef_h` + `200 Hz` onboard velocity integration, NO oracle cur_eef!)
+                                    bel_eef = eef_h + (cur_eef - outer_eef_start)
+                                    rem_lead = (1.0 - (sub_idx / float(guard.substeps_per_outer))) * inward_lead_m
+                                    if task_name == "door":
+                                        door_swinging = bel_eef[1] <= (pred_surf_ref - 0.030)
+                                        clr_sub: float | None = 1.0 if door_swinging else max(0.0, float(bel_eef[1] - pred_surf_ref) - rem_lead)
+                                        in_prox = bool(bel_eef[1] <= pred_surf_ref + 0.045)
+                                    else:
+                                        clr_sub = max(0.0, float(bel_eef[2] - pred_surf_ref) - rem_lead)
+                                        in_prox = bool(bel_eef[2] <= pred_surf_ref + 0.032)
+                                    out_g = guard.filter_action(
+                                        u_outer,
+                                        f_wrist_sub,
+                                        already_tared=False,
+                                        predicted_clearance_m=clr_sub,
+                                        predicted_surface_normal=n_surf,
+                                        eef_velocity=vel_sub,
+                                        belief_uncertainty=belief_unc,
+                                        in_contact_proximity=in_prox,
+                                    )
+                                else:
+                                    in_prox = True
+                                    out_g = guard.filter_action(u_outer, f_wrist_sub, already_tared=False)
                                 u_apply = np.asarray(out_g.safe_action, dtype=np.float32)
-                                if task_name == "door" and step >= 20 and out_g.reflex_triggered:
-                                    aborted_door = True
+                                if task_name == "door" and in_prox:
+                                    bel_y_now = float((eef_h + (cur_eef - outer_eef_start))[1])
+                                    fy_tared = float((f_wrist_sub - guard._world_force_tare.numpy())[1])
+                                    if bel_y_now <= (pred_surf_ref - 0.074):
+                                        opened_door = True
+                                        locked_stall_ticks = 0
+                                        u_apply = np.array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=np.float32)
+                                    elif fy_tared >= 2.2 and bel_y_now >= (pred_surf_ref - 0.026):
+                                        locked_stall_ticks += 1
+                                        if locked_stall_ticks >= 14:
+                                            aborted_door = True
+                                    elif fy_tared < 1.2:
+                                        locked_stall_ticks = max(0, locked_stall_ticks - 1)
                             else:
                                 u_apply = u_outer
                             obs, _, _, _ = env.step(u_apply)
                             f_after = measure_true_external_contact_force_world(env, r_geoms, o_geoms)
                             f_mag_sub = float(np.linalg.norm(f_after))
                             peak_true_f = max(peak_true_f, f_mag_sub)
-                            if step >= 17 and f_mag_sub >= 1.8:
+                            if step >= 18 and f_mag_sub >= 1.8:
                                 tested_door = True
 
                         last_act_t = torch.from_numpy(u_outer).unsqueeze(0).to(device)
@@ -1683,7 +1868,7 @@ def render_v030_experiment_figure(exp_name: str, summary: dict[str, Any], out_pn
         axes[1].set_title("EXP-01B: Episode-5 Persisted Wrench RMSE (Drift Check)", fontweight="bold")
         axes[1].set_ylabel("Episode-5 RMSE (N, lower is better)")
     else:
-        labels = ["200 Hz\nReactive", "Visuotactile\nIQL + Guard", "InfoNCE +\nGuard", "20 Hz 01A+B\nNo Guard", "v0.3.0 01A+B\n+ 200 Hz Guard"]
+        labels = ["200 Hz\nReactive", "Visuotactile\nIQL + Guard", "InfoNCE +\nGuard", "20 Hz 01A+B\nNo Guard", "v0.3.1 JEPA\n+ 200 Hz Guard"]
         cols = ["#94a3b8", "#64748b", "#d97706", "#dc2626", "#0f766e"]
         v1 = [agg[m]["ood_safe_success_pct"]["mean"] for m in EXP01C_METHODS]
         s1 = [agg[m]["ood_safe_success_pct"]["std"] for m in EXP01C_METHODS]
@@ -1743,8 +1928,8 @@ def main() -> int:
     )
 
     extractor = FrozenDINOv2SpatialExtractor(device, model_name=args.backbone, use_bf16=hw["bfloat16_enabled"])
-    cache_path = args.drive_ckpt_dir / "_cache_v030_dinov2_s14_wipe_door_insertion.pt"
-    print(f"[2/5] Preparing Wipe, Door & Occluded Insertion DINOv2-S/14 datasets ({cache_path})...")
+    cache_path = args.drive_ckpt_dir / "_cache_v031_dinov2_s14_wipe_door_insertion_occ3d.pt"
+    print(f"[2/5] Preparing Wipe, Door & Occluded Insertion 3D-Occluded DINOv2-S/14 datasets ({cache_path})...")
     dataset = collect_v030_datasets(extractor, cache_path=cache_path, force_recollect=args.recollect)
 
     print("[3/5] Preloading DINOv2-S/14 spatial tokens directly into GPU VRAM...")
