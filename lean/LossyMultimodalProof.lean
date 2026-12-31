@@ -248,10 +248,42 @@ theorem part7_force_admittance_inner_guard
     exact hgt
   exact ⟨hdelta, hcap1, hcap2, hpass, hviol⟩
 
-/-- Master kernel-verified theorem for `jepa-lossy-multimodal` v0.3.0 (EXP-01A, EXP-01B, EXP-01C). -/
+theorem part8_jepa_predictive_precontact_and_admittance_guard
+    (dPred dBrake kappa uFree uTouch fMax : Int)
+    (_hk : 0 < kappa)
+    (_hut : 0 < uTouch)
+    (hsafe : (2 * kappa) * uTouch ≤ fMax)
+    (hviol : fMax < (2 * kappa) * uFree) :
+    (dBrake ≤ dPred → PrecontactVelocityCap dPred dBrake uFree uTouch = uFree) ∧
+    (dPred < dBrake →
+      FirstTouchImpactForce (2 * kappa) (PrecontactVelocityCap dPred dBrake uFree uTouch) ≤ fMax ∧
+      fMax < FirstTouchImpactForce (2 * kappa) uFree ∧
+      AdmittanceGuardedNextForce
+        (FirstTouchImpactForce (2 * kappa) (PrecontactVelocityCap dPred dBrake uFree uTouch))
+        fMax (2 * kappa) uFree ≤ fMax) := by
+  constructor
+  · intro hfar
+    unfold PrecontactVelocityCap
+    split
+    · rfl
+    · omega
+  · intro hnear
+    have hcap : PrecontactVelocityCap dPred dBrake uFree uTouch = uTouch := by
+      unfold PrecontactVelocityCap
+      split
+      · omega
+      · rfl
+    rw [hcap]
+    unfold FirstTouchImpactForce
+    refine ⟨hsafe, hviol, ?_⟩
+    unfold AdmittanceGuardedNextForce AdmittanceGuardedStepDelta
+    split <;> omega
+
+/-- Master kernel-verified theorem for `jepa-lossy-multimodal` v0.3.0/v0.3.1 (EXP-01A, EXP-01B, EXP-01C). -/
 theorem theorem2_v030_huber_tare_and_force_reflex_verified : LossyMultimodalV030MasterSpec := by
   unfold LossyMultimodalV030MasterSpec
   exact ⟨part5a_huber_inlier_identity, part5b_huber_bounded_alive_occlusion,
-         part6_post_lift_payload_tare, part7_force_admittance_inner_guard⟩
+         part6_post_lift_payload_tare, part7_force_admittance_inner_guard,
+         part8_jepa_predictive_precontact_and_admittance_guard⟩
 
 end LossyMultimodalJEPA

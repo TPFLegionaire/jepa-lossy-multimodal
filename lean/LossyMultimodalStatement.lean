@@ -143,7 +143,17 @@ def AdmittanceGuardedStepDelta (fNow fMax kappa uOuter : Int) : Int :=
 def AdmittanceGuardedNextForce (fNow fMax kappa uOuter : Int) : Int :=
   fNow + AdmittanceGuardedStepDelta fNow fMax kappa uOuter
 
-/-- Master formal verification predicate for `jepa-lossy-multimodal` v0.3.0 upgrades (EXP-01A, EXP-01B, EXP-01C). -/
+/-- JEPA-predictive pre-contact velocity cap: preserves full free-space transit speed `uFree` outside
+    predicted contact envelope `dBrake`, and decelerates to safe touchdown command `uTouch` inside
+    `dPred < dBrake` so `1 ms` OOD initial collision impact cannot breach `fMax` while `F_0 = 0` (`v0.3.1`). -/
+def PrecontactVelocityCap (dPred dBrake uFree uTouch : Int) : Int :=
+  if dBrake ≤ dPred then uFree else uTouch
+
+/-- First-millisecond collision force on initial touch from free air (`F_0 = 0`, prior to reactive feedback). -/
+def FirstTouchImpactForce (kappaImpact uCmd : Int) : Int :=
+  kappaImpact * uCmd
+
+/-- Master formal verification predicate for `jepa-lossy-multimodal` v0.3.0/v0.3.1 upgrades (EXP-01A, EXP-01B, EXP-01C). -/
 def LossyMultimodalV030MasterSpec : Prop :=
   -- (5a) EXP-01A: Exact zero clean-frame bias when cross-modal innovation lies inside `[-c, +c]`
   (∀ s delta c : Int,
@@ -178,6 +188,18 @@ def LossyMultimodalV030MasterSpec : Prop :=
     (f0 + kappa * uOuter ≤ fMax →
       AdmittanceGuardedNextForce f0 fMax kappa uOuter = f0 + kappa * uOuter ∧
       f0 < AdmittanceGuardedNextForce f0 fMax kappa uOuter) ∧
-    (fMax < f0 + (2 * kappa) * 10 * uOuter → fMax < UnprotectedOuterPeakForce f0 (2 * kappa) 10 uOuter))
+    (fMax < f0 + (2 * kappa) * 10 * uOuter → fMax < UnprotectedOuterPeakForce f0 (2 * kappa) 10 uOuter)) ∧
+  -- (8) v0.3.1 JEPA-Predictive Pre-Contact Velocity Cap: preserves full free-space speed `uFree` outside `dBrake`,
+  --     eliminates `1 ms` `2x` OOD first-touch impact violations where reactive-only control (`F_0 = 0`) breaches `fMax`,
+  --     and keeps subsequent `200 Hz` admittance-guarded contact steps strictly `≤ fMax`
+  (∀ dPred dBrake kappa uFree uTouch fMax : Int,
+    0 < kappa → 0 < uTouch → (2 * kappa) * uTouch ≤ fMax → fMax < (2 * kappa) * uFree →
+    (dBrake ≤ dPred → PrecontactVelocityCap dPred dBrake uFree uTouch = uFree) ∧
+    (dPred < dBrake →
+      FirstTouchImpactForce (2 * kappa) (PrecontactVelocityCap dPred dBrake uFree uTouch) ≤ fMax ∧
+      fMax < FirstTouchImpactForce (2 * kappa) uFree ∧
+      AdmittanceGuardedNextForce
+        (FirstTouchImpactForce (2 * kappa) (PrecontactVelocityCap dPred dBrake uFree uTouch))
+        fMax (2 * kappa) uFree ≤ fMax))
 
 end LossyMultimodalJEPA

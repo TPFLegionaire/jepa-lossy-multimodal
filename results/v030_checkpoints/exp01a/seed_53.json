@@ -1,26 +1,26 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "experiment": "exp01a",
   "seed": 53,
-  "saved_at_unix": 1798724660.096,
-  "elapsed_sec": 98.77,
+  "saved_at_unix": 1798736136.458,
+  "elapsed_sec": 96.19,
   "methods": {
     "v021_dead_frame_only": {
-      "occluded_contact_pose_r2": 0.5665261349279133,
-      "occluded_contact_wrench_r2": 0.04912681022347001,
-      "clean_unoccluded_pose_r2": 0.5417637063921509,
+      "occluded_contact_pose_r2": 0.891254367687491,
+      "occluded_contact_wrench_r2": 0.24850901154958327,
+      "clean_unoccluded_pose_r2": 0.8517118047405453,
       "alive_gate_a_rate_pct": 100.0
     },
     "soft_variance_weighting": {
-      "occluded_contact_pose_r2": 0.5650058825014804,
-      "occluded_contact_wrench_r2": 0.05007816449238545,
-      "clean_unoccluded_pose_r2": 0.5411335073946594,
+      "occluded_contact_pose_r2": 0.8908252754006786,
+      "occluded_contact_wrench_r2": 0.2484112064641795,
+      "clean_unoccluded_pose_r2": 0.8512331917990386,
       "alive_gate_a_rate_pct": 100.0
     },
     "exp01a_huber_clip": {
-      "occluded_contact_pose_r2": 0.6679530917787483,
-      "occluded_contact_wrench_r2": 0.04451981008236694,
-      "clean_unoccluded_pose_r2": 0.5465905125178833,
+      "occluded_contact_pose_r2": 0.9256869396085955,
+      "occluded_contact_wrench_r2": 0.25145908239567155,
+      "clean_unoccluded_pose_r2": 0.8537535851863387,
       "alive_gate_a_rate_pct": 100.0
     }
   }

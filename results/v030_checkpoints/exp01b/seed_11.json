@@ -1,27 +1,30 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "experiment": "exp01b",
   "seed": 11,
-  "saved_at_unix": 1798724888.938,
-  "elapsed_sec": 118.99,
+  "saved_at_unix": 1798734725.492,
+  "elapsed_sec": 64.89,
   "methods": {
     "v021_empty_gripper_calib": {
-      "force_rmse_all_payloads_n": 3.442929730415344,
-      "free_air_bias_n": 3.5463676476478576,
-      "ep1_force_rmse_n": 3.473774218559265,
-      "ep5_force_rmse_n": 3.4318845152854918
+      "force_rmse_all_payloads_n": 4.565875024795532,
+      "free_air_bias_n": 2.0755726757645605,
+      "active_contact_wrench_r2": -2.24111100022879,
+      "ep1_force_rmse_n": 4.510571813583374,
+      "ep5_force_rmse_n": 4.787543916702271
     },
     "online_sgd_ttt": {
-      "force_rmse_all_payloads_n": 0.915972135066986,
-      "free_air_bias_n": 1.0313709847629071,
-      "ep1_force_rmse_n": 1.9612147510051727,
-      "ep5_force_rmse_n": 0.43758312463760374
+      "force_rmse_all_payloads_n": 4.4753044319152835,
+      "free_air_bias_n": 1.3329773318767548,
+      "active_contact_wrench_r2": -1.9696460673517935,
+      "ep1_force_rmse_n": 4.359255266189575,
+      "ep5_force_rmse_n": 4.511030197143555
     },
     "exp01b_zero_grad_10step_tare": {
-      "force_rmse_all_payloads_n": 2.65551540017128,
-      "free_air_bias_n": 0.46057822853326796,
-      "ep1_force_rmse_n": 2.6926799356937408,
-      "ep5_force_rmse_n": 2.690937340259552
+      "force_rmse_all_payloads_n": 3.8728310680389404,
+      "free_air_bias_n": 0.44331369042396546,
+      "active_contact_wrench_r2": -1.6709890574886097,
+      "ep1_force_rmse_n": 3.8349507331848143,
+      "ep5_force_rmse_n": 4.111264896392822
     }
   }
 }

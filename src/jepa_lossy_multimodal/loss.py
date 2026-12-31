@@ -228,6 +228,30 @@ def _weighted_ridge_solve(
     return torch.linalg.solve(sys_mat, rhs)
 
 
+def _bounded_trig_basis_mask(shared_dim: int, basis_dim: int, device: torch.device) -> torch.Tensor:
+    """Boolean mask selecting strictly bounded `[1, cos(...), sin(...)]` SO(3) columns of `_nonlinear_shared_basis`
+    while excluding unbounded polynomial columns (`zn^2, zn^3, zn^4, zi*zj`) that extrapolate out-of-band."""
+    d = int(shared_dim)
+    mask = torch.zeros((basis_dim,), device=device, dtype=torch.bool)
+    mask[0] = True
+    if d <= 3:
+        # Columns: [1 (1), zn (d), zn^2 (d), zn^3 (d), zn^4 (d), cos/sin 1.1..3.3 (6d), pairs (8 * pairs)]
+        trig_start = 1 + 4 * d
+        trig_end = min(basis_dim, 1 + 10 * d)
+        mask[trig_start:trig_end] = True
+        idx = 1 + 10 * d
+        while idx + 8 <= basis_dim:
+            # Last 4 entries of each 8-tuple are bounded trig products (cos*cos, sin*sin, cos*sin, sin*cos)
+            mask[idx + 4 : idx + 8] = True
+            idx += 8
+    else:
+        # Columns: [1 (1), zn (d), zn^2 (d), cos(1.1*zn) (d), sin(1.1*zn) (d), zi*zj (pairs)]
+        trig_start = 1 + 2 * d
+        trig_end = min(basis_dim, 1 + 4 * d)
+        mask[trig_start:trig_end] = True
+    return mask
+
+
 def _degree_weighted_tare_ridge_solve(
     phi: torch.Tensor,
     target: torch.Tensor,
@@ -236,11 +260,13 @@ def _degree_weighted_tare_ridge_solve(
     lam: float = 0.08,
     base_w: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Zero-gradient two-stage SO(3) ridge solver for short (`K = 10`) post-lift free-air payload tares.
+    """Elevation-safe zero-gradient two-stage SO(3) solver for short (`K = 10`) post-lift free-air payload tares.
 
-    Stage 1 scales and shifts the offline `calib_mask_b` gravity manifold `Phi(z_sh) @ W_0` (`1 + priv_dim`
-    parameters, overdetermined even on a 10-step 1D lift arc) to capture arbitrary unknown payload mass
-    multipliers `dm / m_0`. Stage 2 fits a strongly shrunk smooth SO(3) residual for center-of-mass shifts.
+    Stage 1 estimates an overdetermined isotropic + shrunk-diagonal mass-ratio multiplier `gamma` (`~2` effective
+    DOF per channel, never a dense `priv_dim x priv_dim` matrix) on the full-workspace offline `calib_mask_b`
+    gravity manifold `Phi(z_sh) @ W_0`, preventing hover-to-table elevation extrapolation.
+    Stage 2 fits a strongly shrunk residual strictly on bounded trigonometric `SO(3)` columns (`|cos|, |sin| <= 1`,
+    zeroing unbounded `zn^2, zn^3, zn^4, zi*zj` columns when `W_0` is active) to absorb off-center CoM shifts.
     """
     m = phi.shape[-1]
     out_dim = target.shape[-1]
@@ -256,47 +282,70 @@ def _degree_weighted_tare_ridge_solve(
     g_sum = gf.sum().clamp(min=1.0)
     sqrt_g = torch.sqrt(gf)
 
+    has_base_w = base_w is not None and float(base_w.abs().sum().item()) > 1e-8
     dw_stage1 = torch.zeros((m, out_dim), device=phi.device, dtype=torch.float32)
-    if base_w is not None and float(base_w.abs().sum().item()) > 1e-8:
+    if has_base_w:
+        assert base_w is not None
         w0 = base_w.to(device=phi.device, dtype=torch.float32)
         g0_hat = phi_f @ w0  # [K, out_dim]
-        ones = torch.ones((phi_f.shape[0], 1), device=phi.device, dtype=torch.float32)
-        des1 = torch.cat([ones, g0_hat], dim=-1)  # [K, 1 + out_dim]
-        des1_w = des1 * sqrt_g
-        y1_w = target_safe * sqrt_g
-        gram1 = (des1_w.T @ des1_w) / g_sum
-        rhs1 = (des1_w.T @ y1_w) / g_sum
-        k1 = gram1.shape[0]
-        reg1 = torch.eye(k1, device=phi.device, dtype=torch.float32) * 1e-2
-        reg1[0, 0] = 1e-5
-        sys1 = gram1 + reg1
-        theta1 = (
-            torch.linalg.solve(sys1.cpu(), rhs1.cpu()).to(phi.device)
-            if (sys1.is_cuda and k1 <= 64)
-            else torch.linalg.solve(sys1, rhs1)
-        )
-        dw_stage1[0, :] = theta1[0, :]
-        dw_stage1 = dw_stage1 + (w0 @ theta1[1:, :])
+        g0_mean = (g0_hat * gf).sum(dim=0, keepdim=True) / g_sum
+        y_mean = (target_safe * gf).sum(dim=0, keepdim=True) / g_sum
+        g0_c = torch.where(gf > 0.0, g0_hat - g0_mean, torch.zeros_like(g0_hat))
+        y_c = torch.where(gf > 0.0, target_safe - y_mean, torch.zeros_like(target_safe))
+
+        # Global scalar mass ratio across all K * out_dim observations (1 parameter for 20-90+ scalars -> zero overfitting)
+        num_iso = (gf * g0_c * y_c).sum()
+        den_iso = (gf * g0_c.pow(2)).sum() + 1e-3 * g_sum
+        gamma_iso = (num_iso / den_iso).clamp(-0.95, 8.0)
+
+        # Shrunk per-channel diagonal gain refinement (zero cross-channel overfitting)
+        res_iso = y_c - gamma_iso * g0_c
+        num_diag = (gf * g0_c * res_iso).sum(dim=0)
+        den_diag = (gf * g0_c.pow(2)).sum(dim=0) + max(0.05, 2.0 * float(lam)) * g_sum
+        gamma_vec = (gamma_iso + num_diag / den_diag).clamp(-0.95, 8.0)  # [out_dim]
+
+        b0_vec = y_mean.squeeze(0) - gamma_vec * g0_mean.squeeze(0)
+        dw_stage1 = w0 * gamma_vec.unsqueeze(0)
+        dw_stage1[0, :] = dw_stage1[0, :] + b0_vec
 
     residual = torch.where(gf > 0.0, target_safe - (phi_f @ dw_stage1), torch.zeros_like(target_safe))
-    phi_w = phi_f * sqrt_g
-    y_w = residual * sqrt_g
-
-    gram = (phi_w.T @ phi_w) / g_sum
-    rhs = (phi_w.T @ y_w) / g_sum
-
     d = int(shared_dim)
     base_lam = max(1e-4, float(lam))
-    pen = torch.full((m,), 12.0 * base_lam, device=phi.device, dtype=torch.float32)
+
+    if has_base_w:
+        # Restrict Stage-2 CoM residual strictly to bounded SO(3) [1, cos, sin] columns (zero unbounded polynomial drift!)
+        b_mask = _bounded_trig_basis_mask(d, m, phi.device)
+        phi_sub = phi_f[:, b_mask]
+        phi_w = phi_sub * sqrt_g
+        y_w = residual * sqrt_g
+        gram_sub = (phi_w.T @ phi_w) / g_sum
+        rhs_sub = (phi_w.T @ y_w) / g_sum
+        m_sub = gram_sub.shape[0]
+        pen_sub = torch.full((m_sub,), max(0.06, 3.5 * base_lam), device=phi.device, dtype=torch.float32)
+        pen_sub[0] = 1e-4
+        sys_sub = gram_sub + torch.diag(pen_sub)
+        w_sub = (
+            torch.linalg.solve(sys_sub.cpu(), rhs_sub.cpu()).to(phi.device)
+            if (sys_sub.is_cuda and m_sub <= 160)
+            else torch.linalg.solve(sys_sub, rhs_sub)
+        )
+        dw_stage2 = torch.zeros((m, out_dim), device=phi.device, dtype=torch.float32)
+        dw_stage2[b_mask, :] = w_sub
+        return dw_stage1 + dw_stage2
+
+    phi_w = phi_f * sqrt_g
+    y_w = residual * sqrt_g
+    gram = (phi_w.T @ phi_w) / g_sum
+    rhs = (phi_w.T @ y_w) / g_sum
+    pen = torch.full((m,), 25.0 * base_lam, device=phi.device, dtype=torch.float32)
     pen[0] = 1e-5
     if d <= 3:
-        pen[1 : 1 + 2 * d] = base_lam
-        pen[1 + 2 * d : 1 + 4 * d] = 15.0 * base_lam
-        pen[1 + 4 * d : 1 + 6 * d] = base_lam
+        pen[1 : 1 + d] = 2.0 * base_lam
+        pen[1 + d : 1 + 4 * d] = 40.0 * base_lam
+        pen[1 + 4 * d : 1 + 10 * d] = base_lam
     else:
-        pen[1 : 1 + 4 * d] = base_lam
-        pen[1 + 4 * d :] = 8.0 * base_lam
-
+        pen[1 : 1 + d] = 2.0 * base_lam
+        pen[1 + 2 * d : 1 + 4 * d] = base_lam
     sys_mat = gram + torch.diag(pen)
     dw_stage2 = (
         torch.linalg.solve(sys_mat.cpu(), rhs.cpu()).to(phi.device)
@@ -1384,3 +1433,23 @@ class LossyMultimodalBeliefFusion:
         self._prior_pa = z_pa
         self._prior_pb = z_pb
         return z_full
+
+    @torch.no_grad()
+    def predict_next(
+        self,
+        action: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Roll the current fused multimodal belief 1 step forward under candidate `action` (`20 Hz` JEPA world model)
+        to drive predictive pre-contact velocity cushioning in `ForceAdmittanceReflexGuard`."""
+        if self._prior_sh is None or self._prior_pa is None or self._prior_pb is None:
+            raise RuntimeError("Call step() at least once before predict_next() so belief state is initialized.")
+        if action.shape[0] != self._prior_sh.shape[0]:
+            raise ValueError(f"action batch {action.shape[0]} must match belief batch {self._prior_sh.shape[0]}.")
+        raw_p_sh, raw_p_pa, raw_p_pb, _ = self.module.predict_next(
+            self._prior_sh, self._prior_pa, self._prior_pb, action
+        )
+        alpha = self.private_coast_blend
+        p_sh = (0.25 * self._prior_sh + 0.75 * raw_p_sh).clamp(-4.5, 4.5)
+        p_pa = ((1.0 - alpha) * self._prior_pa + alpha * raw_p_pa).clamp(-4.5, 4.5)
+        p_pb = ((1.0 - alpha) * self._prior_pb + alpha * raw_p_pb).clamp(-4.5, 4.5)
+        return p_sh, p_pa, p_pb, torch.cat([p_sh, p_pa, p_pb], dim=-1)
