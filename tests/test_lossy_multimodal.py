@@ -1571,4 +1571,293 @@ def test_v031_jepa_predict_next_precontact_cushion_and_3d_occlusion_xml() -> Non
     assert all(g.attrib.get("contype") == "0" and g.attrib.get("mass") == "0.0" for g in occ_geoms)
 
 
+def test_v040_oxe_tfrecord_crc32c_protobuf_roundtrip_and_corruption_rejection() -> None:
+    """Verifies `oxe_stream`: RFC 3720 CRC-32C vector, `Open_X_Embodiment_Datasets.ipynb` `dataset2path`,
+    TFRecord CRC32C + `tf.train.Example` round-trip decoding for `StanfordKukaMultimodalEpisode` (`(50, 6)`)
+    and `IamlabFrankaPickupInsertEpisode` (`wrist_image` + `20D` state), and loud single-bit corruption rejection."""
+    import io
+    from PIL import Image
+    import pytest
+    from jepa_lossy_multimodal import (
+        IAMLAB_CMU_PICKUP_INSERT_DATASET,
+        STANFORD_KUKA_MULTIMODAL_DATASET,
+        build_kuka_real_depth_foreground_occlusion,
+        crc32c_bytes,
+        dataset2https_url,
+        dataset2path,
+        iter_tfrecord_buffer,
+        pack_tfrecord_example,
+    )
+    from jepa_lossy_multimodal.oxe_stream import (
+        decode_iamlab_pickup_insert_example,
+        decode_stanford_kuka_example,
+    )
+
+    # 1. RFC 3720 / Castagnoli CRC-32C golden check + Open_X_Embodiment_Datasets.ipynb URI check
+    assert crc32c_bytes(b"123456789") == 0xE3069283
+    assert dataset2path("robo_net") == "gs://gresearch/robotics/robo_net/1.0.0"
+    assert dataset2path("language_table") == "gs://gresearch/robotics/language_table/0.0.1"
+    assert (
+        dataset2path(STANFORD_KUKA_MULTIMODAL_DATASET)
+        == f"gs://gresearch/robotics/{STANFORD_KUKA_MULTIMODAL_DATASET}/0.1.0"
+    )
+    assert dataset2https_url(IAMLAB_CMU_PICKUP_INSERT_DATASET, "dataset_info.json").endswith(
+        f"/{IAMLAB_CMU_PICKUP_INSERT_DATASET}/0.1.0/dataset_info.json"
+    )
+
+    def _png_bytes(h: int, w: int, seed_val: int) -> bytes:
+        rng = np.random.default_rng(seed_val)
+        arr = rng.integers(20, 235, size=(h, w, 3), dtype=np.uint8)
+        buf = io.BytesIO()
+        Image.fromarray(arr, mode="RGB").save(buf, format="PNG")
+        return buf.getvalue()
+
+    # 2. Full TFRecord round-trip for Stanford Kuka ((50, 6) ee_forces_continuous) + IAMLab Franka (dual RGB + 20D state)
+    t_k = 4
+    kuka_feats: dict[str, list[bytes] | np.ndarray | list[int]] = {
+        "steps/observation/image": [_png_bytes(128, 128, 10 + i) for i in range(t_k)],
+        "steps/observation/depth_image": np.linspace(0.25, 1.40, t_k * 128 * 128, dtype=np.float32),
+        "steps/observation/ee_forces_continuous": np.linspace(-3.0, 9.5, t_k * 50 * 6, dtype=np.float32),
+        "steps/observation/contact": np.ones((t_k * 50,), dtype=np.float32),
+        "steps/observation/joint_pos": np.linspace(-1.0, 1.0, t_k * 7, dtype=np.float32),
+        "steps/observation/joint_vel": np.zeros((t_k * 7,), dtype=np.float32),
+        "steps/observation/ee_position": np.linspace(0.1, 0.4, t_k * 3, dtype=np.float32),
+        "steps/observation/ee_orientation": np.tile(np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32), t_k),
+        "steps/observation/ee_vel": np.zeros((t_k * 3,), dtype=np.float32),
+        "steps/action": np.linspace(-0.1, 0.1, t_k * 4, dtype=np.float32),
+        "steps/language_instruction": [b"insert the peg into the hole"] * t_k,
+        "steps/is_first": [1, 0, 0, 0],
+    }
+    t_i = 5
+    iam_feats: dict[str, list[bytes] | np.ndarray | list[int]] = {
+        "steps/observation/image": [_png_bytes(120, 160, 50 + i) for i in range(t_i)],
+        "steps/observation/wrist_image": [_png_bytes(96, 128, 80 + i) for i in range(t_i)],
+        "steps/observation/state": np.linspace(-2.0, 6.0, t_i * 20, dtype=np.float32),
+        "steps/action": np.linspace(0.05, 0.25, t_i * 8, dtype=np.float32),
+        "steps/language_instruction": [b"Pick up pink flower."] * t_i,
+        "episode_metadata/file_path": [b"real_world/pickup_blocks/pink_holes_01/demo_0005"],
+    }
+
+    tfrec_blob = pack_tfrecord_example(kuka_feats) + pack_tfrecord_example(iam_feats)
+    decoded = iter_tfrecord_buffer(tfrec_blob)
+    assert len(decoded) == 2
+
+    k_ep = decode_stanford_kuka_example(decoded[0], "kuka_test_00", image_size=(84, 84))
+    assert k_ep.num_steps == t_k and k_ep.rgb_u8.shape == (t_k, 84, 84, 3)
+    assert k_ep.ee_forces_continuous.shape == (t_k, 50, 6)
+    assert k_ep.proprio_wrench_bus_20d.shape == (t_k, 20)
+    assert float(k_ep.substep_peak_force_n.max()) > float(k_ep.substep_mean_force_n.max())
+
+    occ_k = build_kuka_real_depth_foreground_occlusion(k_ep.rgb_u8, k_ep.depth_m)
+    occ_chw = torch.from_numpy(occ_k).permute(0, 3, 1, 2).float() / 255.0
+    assert float(compute_sensor_health_gate(occ_chw, is_image=True).min().item()) == 1.0
+
+    i_ep = decode_iamlab_pickup_insert_example(decoded[1], "iam_test_00", image_size=(84, 84))
+    assert i_ep.num_steps == t_i and i_ep.wrist_rgb_u8.shape == (t_i, 84, 84, 3)
+    assert i_ep.proprio_wrench_bus_20d.shape == (t_i, 20)
+    assert i_ep.language_instruction == "Pick up pink flower."
+
+    # 3. Single-bit flip in TFRecord payload or header MUST fail loudly via CRC32C check
+    corrupted = bytearray(tfrec_blob)
+    corrupted[24] ^= 0x01
+    with pytest.raises(ValueError, match="CRC32C"):
+        iter_tfrecord_buffer(bytes(corrupted))
+
+
+def test_v040_sim2real_substep_averaging_blindness_and_predict_next_spike_anticipation() -> None:
+    """Verifies WHY `predict_next(action_t, coast_blend=False)` is required for `(50, 6)` sub-step contact-spike
+    anticipation: when outer-averaged force is calm before an action `u_cmd` drives a high-rate next-step sub-step
+    rim/jamming force spike (depending on both shared approach pose `q_pose` and private contact preload `f_curr`),
+    action-conditioned `LossyMultimodalBeliefFusion.predict_next()` beats both reactive step-`t` force hold and
+    Symmetric Cross-Modal JEPA (which erases private preload `f_curr`)."""
+    torch.manual_seed(401)
+    n = 720
+    q_pose = torch.empty((n, 2)).uniform_(-1.0, 1.0)
+    vis_priv = torch.randn((n, 2)) * 0.4
+    # Private pre-existing peg side-wall preload (invisible to camera, erased by Symmetric Cross-Modal JEPA!)
+    f_preload = torch.empty((n, 2)).uniform_(-1.2, 1.2)
+    u_cmd = torch.empty((n, 2)).uniform_(-1.1, 1.1)
+
+    q_next = 0.90 * q_pose + u_cmd + 0.02 * torch.randn((n, 2))
+    # Sub-step peak force at t+1 combines action-driven shared rim entry (-q_next[:,1]) AND private jamming preload!
+    f_priv_next = 0.85 * f_preload + 0.95 * u_cmd + 0.03 * torch.randn((n, 2))
+    substep_peak_next = (
+        1.6 * f_priv_next[:, 0:1] - 1.4 * q_next[:, 1:2] + 0.8 * f_priv_next[:, 1:2]
+    )
+    f_curr_obs = 1.6 * f_preload[:, 0:1] - 1.4 * q_pose[:, 1:2] + 0.8 * f_preload[:, 1:2]
+
+    wa = torch.randn((4, 8)) * 0.45
+    wb = torch.randn((4, 8)) * 0.45
+    xa_t = torch.tanh(torch.cat([q_pose, vis_priv], dim=-1) @ wa)
+    xa_n = torch.tanh(torch.cat([q_next, 0.85 * vis_priv], dim=-1) @ wa)
+    xb_t = torch.tanh(torch.cat([q_pose, f_preload], dim=-1) @ wb)
+    xb_n = torch.tanh(torch.cat([q_next, f_priv_next], dim=-1) @ wb)
+
+    tr = slice(0, 480)
+    te = slice(480, n)
+
+    # 1. Symmetric Cross-Modal JEPA (collapses private f_preload!)
+    torch.manual_seed(402)
+    sea = nn.Sequential(nn.Linear(8, 32), nn.SiLU(), nn.Linear(32, 6))
+    seb = nn.Sequential(nn.Linear(8, 32), nn.SiLU(), nn.Linear(32, 6))
+    spred = nn.Sequential(nn.Linear(8, 32), nn.SiLU(), nn.Linear(32, 6))
+    opt_s = torch.optim.AdamW([*sea.parameters(), *seb.parameters(), *spred.parameters()], lr=4e-3)
+    for _ in range(260):
+        za, zb = sea(xa_t[tr]), seb(xb_t[tr])
+        zan, zbn = sea(xa_n[tr]).detach(), seb(xb_n[tr]).detach()
+        ls = (
+            F.mse_loss(za, zb)
+            + F.mse_loss(spred(torch.cat([za, u_cmd[tr]], dim=-1)), zbn)
+            + F.mse_loss(spred(torch.cat([zb, u_cmd[tr]], dim=-1)), zan)
+            + 0.4 * F.relu(1.0 - za.std(0)).mean()
+            + 0.4 * F.relu(1.0 - zb.std(0)).mean()
+        )
+        opt_s.zero_grad(); ls.backward(); opt_s.step()
+
+    # 2. Ours: LossyMultimodalGramLoss + BeliefFusion.predict_next(coast_blend=False)
+    torch.manual_seed(403)
+    ea = nn.Sequential(nn.Linear(8, 48), nn.SiLU(), nn.Linear(48, 4))
+    eb = nn.Sequential(nn.Linear(8, 48), nn.SiLU(), nn.Linear(48, 4))
+    g4 = LossyMultimodalGramLoss(
+        shared_dim=2, priv_dim_a=2, priv_dim_b=2, action_dim=2, hidden_dim=48, obs_dim_a=8, obs_dim_b=8
+    )
+    opt_g = torch.optim.AdamW([*ea.parameters(), *eb.parameters(), *g4.parameters()], lr=4e-3)
+    for _ in range(340):
+        out = g4(
+            ea(xa_t[tr]), eb(xb_t[tr]), ea(xa_n[tr]), eb(xb_n[tr]), u_cmd[tr],
+            obs_a_t=xa_t[tr], obs_b_t=xb_t[tr], obs_a_next=xa_n[tr], obs_b_next=xb_n[tr],
+        )
+        opt_g.zero_grad(); out.loss.backward(); opt_g.step()
+    ea.eval(); eb.eval(); g4.eval()
+
+    with torch.no_grad():
+        zsh_tr, zpa_tr, zpb_tr, _ = g4.fuse_single_step(ea(xa_t[tr]), eb(xb_t[tr]))
+        _, _, _, zn_g4_tr = g4.predict_next(zsh_tr, zpa_tr, zpb_tr, u_cmd[tr])
+        w_g4 = torch.linalg.lstsq(
+            torch.cat([zn_g4_tr, u_cmd[tr], torch.ones((480, 1))], dim=-1), substep_peak_next[tr]
+        ).solution
+
+        tracker = LossyMultimodalBeliefFusion(g4, clip_c=None)
+        _ = tracker.step(ea(xa_t[te]), eb(xb_t[te]))
+        _, _, _, zn_g4_te = tracker.predict_next(u_cmd[te], coast_blend=False)
+        pred_g4 = torch.cat([zn_g4_te, u_cmd[te], torch.ones((240, 1))], dim=-1) @ w_g4
+
+        zn_sym_tr = spred(torch.cat([0.5 * (sea(xa_t[tr]) + seb(xb_t[tr])), u_cmd[tr]], dim=-1))
+        w_sym = torch.linalg.lstsq(
+            torch.cat([zn_sym_tr, u_cmd[tr], torch.ones((480, 1))], dim=-1), substep_peak_next[tr]
+        ).solution
+        zn_sym_te = spred(torch.cat([0.5 * (sea(xa_t[te]) + seb(xb_t[te])), u_cmd[te]], dim=-1))
+        pred_sym = torch.cat([zn_sym_te, u_cmd[te], torch.ones((240, 1))], dim=-1) @ w_sym
+
+        rmse_react = float((f_curr_obs[te] - substep_peak_next[te]).pow(2).mean().sqrt().item())
+        rmse_sym = float((pred_sym - substep_peak_next[te]).pow(2).mean().sqrt().item())
+        rmse_g4 = float((pred_g4 - substep_peak_next[te]).pow(2).mean().sqrt().item())
+
+    assert rmse_g4 < 0.55 * rmse_react, f"Expected JEPA predict_next ({rmse_g4:.3f}) < 0.55 * reactive hold ({rmse_react:.3f})"
+    assert rmse_g4 < 0.65 * rmse_sym, f"Expected JEPA predict_next ({rmse_g4:.3f}) < 0.65 * symmetric JEPA ({rmse_sym:.3f})"
+
+
+def test_v040_colab_oxe_runner_atomic_resume_and_dual_backend_tfds_gpu_guard() -> None:
+    """Verifies `tfds` backend calls `tf.config.set_visible_devices([], 'GPU')` before `builder_from_directory`
+    (so TensorFlow cannot starve PyTorch DINOv2 VRAM on Colab) and verifies `v0.4.0` runner AUROC & resume."""
+    import pathlib
+    import sys
+    import tempfile
+    from jepa_lossy_multimodal import (
+        IAMLAB_CMU_PICKUP_INSERT_DATASET,
+        STANFORD_KUKA_MULTIMODAL_DATASET,
+        stream_iamlab_pickup_insert_episodes,
+        stream_stanford_kuka_multimodal_episodes,
+    )
+
+    bench_dir = str(pathlib.Path(__file__).resolve().parents[1] / "benchmarks")
+    if bench_dir not in sys.path:
+        sys.path.insert(0, bench_dir)
+    import run_v040_colab_oxe_sim2real_experiments as runner_v040
+
+    # Verify tie-aware AUROC properties
+    assert abs(runner_v040.binary_auroc(np.array([0, 0, 1, 1]), np.array([0.1, 0.2, 0.8, 0.9])) - 1.0) < 1e-8
+    assert abs(runner_v040.binary_auroc(np.array([0, 1, 0, 1]), np.array([0.5, 0.5, 0.5, 0.5])) - 0.5) < 1e-8
+
+    # Mock TF + TFDS modules to verify GPU visibility disabling and exact Open_X_Embodiment_Datasets.ipynb URI call
+    calls: list[tuple[str, object]] = []
+
+    class _MockTFConfig:
+        @staticmethod
+        def set_visible_devices(devs: list[object], dev_type: str) -> None:
+            calls.append(("set_visible_devices", (devs, dev_type)))
+
+    class _MockTF:
+        config = _MockTFConfig()
+
+    class _MockDataset:
+        def __init__(self, ep_dict: dict[str, object]) -> None:
+            self._ep = ep_dict
+
+        def take(self, n: int) -> list[dict[str, object]]:
+            return [self._ep][:n]
+
+    class _MockBuilder:
+        def __init__(self, uri: str, ep_dict: dict[str, object]) -> None:
+            self.uri = uri
+            self._ep = ep_dict
+            self.info = type("Info", (), {"splits": {"train": object()}})()
+
+        def as_dataset(self, split: str) -> _MockDataset:
+            calls.append(("as_dataset", (self.uri, split)))
+            return _MockDataset(self._ep)
+
+    kuka_step = {
+        "observation": {
+            "image": np.full((128, 128, 3), 120, dtype=np.uint8),
+            "depth_image": np.full((128, 128, 1), 0.5, dtype=np.float32),
+            "ee_forces_continuous": np.ones((50, 6), dtype=np.float32),
+            "contact": np.zeros((50,), dtype=np.float32),
+            "joint_pos": np.zeros((7,), dtype=np.float32),
+            "joint_vel": np.zeros((7,), dtype=np.float32),
+            "ee_position": np.zeros((3,), dtype=np.float32),
+            "ee_orientation": np.array([0.0, 0.0, 0.0, 1.0], dtype=np.float32),
+            "ee_vel": np.zeros((3,), dtype=np.float32),
+        },
+        "action": np.zeros((4,), dtype=np.float32),
+        "language_instruction": np.array(b"insert the peg into the hole"),
+    }
+    iam_step = {
+        "observation": {
+            "image": np.full((120, 160, 3), 90, dtype=np.uint8),
+            "wrist_image": np.full((96, 128, 3), 140, dtype=np.uint8),
+            "state": np.ones((20,), dtype=np.float32),
+        },
+        "action": np.zeros((8,), dtype=np.float32),
+        "language_instruction": np.array(b"Pick up green block."),
+    }
+
+    class _MockTFDS:
+        @staticmethod
+        def builder_from_directory(builder_dir: str) -> _MockBuilder:
+            calls.append(("builder_from_directory", builder_dir))
+            if STANFORD_KUKA_MULTIMODAL_DATASET in builder_dir:
+                return _MockBuilder(builder_dir, {"steps": [kuka_step, kuka_step]})
+            return _MockBuilder(
+                builder_dir,
+                {"steps": [iam_step, iam_step], "episode_metadata": {"file_path": np.array(b"real_world/demo_0")}},
+            )
+
+    k_res = stream_stanford_kuka_multimodal_episodes(1, backend="tfds", tf_module=_MockTF, tfds_module=_MockTFDS)
+    i_res = stream_iamlab_pickup_insert_episodes(1, backend="tfds", tf_module=_MockTF, tfds_module=_MockTFDS)
+    assert len(k_res) == 1 and k_res[0].ee_forces_continuous.shape == (2, 50, 6)
+    assert len(i_res) == 1 and i_res[0].wrist_rgb_u8.shape == (2, 84, 84, 3)
+    # Must disable TF GPU visibility BEFORE calling builder_from_directory!
+    assert calls[0] == ("set_visible_devices", ([], "GPU"))
+    assert calls[1] == ("builder_from_directory", f"gs://gresearch/robotics/{STANFORD_KUKA_MULTIMODAL_DATASET}/0.1.0")
+    assert calls[4] == ("builder_from_directory", f"gs://gresearch/robotics/{IAMLAB_CMU_PICKUP_INSERT_DATASET}/0.1.0")
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        store = runner_v040.AtomicPerSeedCheckpointStore(pathlib.Path(tmp_dir))
+        store.save_seed("exp02c", 11, {"elapsed_sec": 1.2, "methods": {"v040_jepa_predict_next": {"auroc": 0.91}}})
+        loaded = store.load_seed("exp02c", 11)
+        assert loaded is not None and loaded["version"] == "0.4.0"
+
+
+
 

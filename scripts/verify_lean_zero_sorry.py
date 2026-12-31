@@ -30,6 +30,11 @@ AUDITED_DECLARATIONS: list[tuple[str, str, str]] = [
         "LossyMultimodalProof.lean",
         "LossyMultimodalJEPA.theorem2_v030_huber_tare_and_force_reflex_verified",
     ),
+    (
+        "Theorem 3 (v0.4.0 Sim-to-Real Open X-Embodiment Substep Averaging Blindness & JEPA 1-Step Spike Anticipation)",
+        "LossyMultimodalProof.lean",
+        "LossyMultimodalJEPA.theorem3_v040_sim2real_substep_anticipation_verified",
+    ),
 ]
 
 

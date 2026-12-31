@@ -1,0 +1,385 @@
+{
+  "package": "jepa-lossy-multimodal",
+  "version": "0.4.0",
+  "experiment": "exp02c",
+  "datasets": [
+    "gs://gresearch/robotics/stanford_kuka_multimodal_dataset_converted_externally_to_rlds/0.1.0",
+    "gs://gresearch/robotics/iamlab_cmu_pickup_insert_converted_externally_to_rlds/0.1.0"
+  ],
+  "num_kuka_episodes": 32,
+  "num_iamlab_episodes": 24,
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3090",
+    "vram_gb": 24.0,
+    "tf32_enabled": true,
+    "bfloat16_enabled": true,
+    "mujoco_gl": "glfw"
+  },
+  "backbone": "vit_small_patch14_dinov2.lvd142m",
+  "seeds": [
+    11,
+    23,
+    37,
+    53,
+    71
+  ],
+  "aggregated_5seed": {
+    "reactive_step_t_hold": {
+      "next_substep_peak_force_rmse_n": {
+        "mean": 1.1947,
+        "std": 0.0604,
+        "ci95": 0.0529
+      },
+      "next_substep_peak_force_r2": {
+        "mean": 0.7797,
+        "std": 0.0229,
+        "ci95": 0.0201
+      },
+      "upcoming_spike_auroc": {
+        "mean": 0.9525,
+        "std": 0.0127,
+        "ci95": 0.0111
+      },
+      "onset_prebrake_recall_pct": {
+        "mean": 48.5714,
+        "std": 3.1944,
+        "ci95": 2.8
+      },
+      "non_spike_false_brake_pct": {
+        "mean": 4.4516,
+        "std": 0.2699,
+        "ci95": 0.2366
+      }
+    },
+    "symmetric_cross_modal_jepa": {
+      "next_substep_peak_force_rmse_n": {
+        "mean": 2.0574,
+        "std": 0.0222,
+        "ci95": 0.0195
+      },
+      "next_substep_peak_force_r2": {
+        "mean": 0.3478,
+        "std": 0.0141,
+        "ci95": 0.0123
+      },
+      "upcoming_spike_auroc": {
+        "mean": 0.815,
+        "std": 0.0271,
+        "ci95": 0.0238
+      },
+      "onset_prebrake_recall_pct": {
+        "mean": 14.2857,
+        "std": 13.3631,
+        "ci95": 11.7132
+      },
+      "non_spike_false_brake_pct": {
+        "mean": 4.3871,
+        "std": 2.5256,
+        "ci95": 2.2138
+      }
+    },
+    "unaligned_concat_jepa": {
+      "next_substep_peak_force_rmse_n": {
+        "mean": 1.4314,
+        "std": 0.0148,
+        "ci95": 0.013
+      },
+      "next_substep_peak_force_r2": {
+        "mean": 0.6843,
+        "std": 0.0065,
+        "ci95": 0.0057
+      },
+      "upcoming_spike_auroc": {
+        "mean": 0.8923,
+        "std": 0.0178,
+        "ci95": 0.0156
+      },
+      "onset_prebrake_recall_pct": {
+        "mean": 18.5714,
+        "std": 3.9123,
+        "ci95": 3.4293
+      },
+      "non_spike_false_brake_pct": {
+        "mean": 1.5484,
+        "std": 0.3534,
+        "ci95": 0.3097
+      }
+    },
+    "infonce_linear_split": {
+      "next_substep_peak_force_rmse_n": {
+        "mean": 2.7455,
+        "std": 0.7836,
+        "ci95": 0.6868
+      },
+      "next_substep_peak_force_r2": {
+        "mean": -0.237,
+        "std": 0.5717,
+        "ci95": 0.5011
+      },
+      "upcoming_spike_auroc": {
+        "mean": 0.7779,
+        "std": 0.2028,
+        "ci95": 0.1778
+      },
+      "onset_prebrake_recall_pct": {
+        "mean": 55.7143,
+        "std": 5.9761,
+        "ci95": 5.2383
+      },
+      "non_spike_false_brake_pct": {
+        "mean": 25.8065,
+        "std": 16.7866,
+        "ci95": 14.7141
+      }
+    },
+    "v040_jepa_predict_next": {
+      "next_substep_peak_force_rmse_n": {
+        "mean": 1.287,
+        "std": 0.0875,
+        "ci95": 0.0767
+      },
+      "next_substep_peak_force_r2": {
+        "mean": 0.7439,
+        "std": 0.0357,
+        "ci95": 0.0313
+      },
+      "upcoming_spike_auroc": {
+        "mean": 0.9564,
+        "std": 0.0038,
+        "ci95": 0.0033
+      },
+      "onset_prebrake_recall_pct": {
+        "mean": 40.0,
+        "std": 10.8327,
+        "ci95": 9.4953
+      },
+      "non_spike_false_brake_pct": {
+        "mean": 4.9677,
+        "std": 0.7426,
+        "ci95": 0.6509
+      }
+    }
+  },
+  "per_seed": [
+    {
+      "version": "0.4.0",
+      "experiment": "exp02c",
+      "seed": 11,
+      "saved_at_unix": 1798743090.629,
+      "elapsed_sec": 7.05,
+      "methods": {
+        "reactive_step_t_hold": {
+          "next_substep_peak_force_rmse_n": 1.152829647064209,
+          "next_substep_peak_force_r2": 0.79523622451224,
+          "upcoming_spike_auroc": 0.9612116443745082,
+          "onset_prebrake_recall_pct": 50.0,
+          "non_spike_false_brake_pct": 4.193548387096775
+        },
+        "symmetric_cross_modal_jepa": {
+          "next_substep_peak_force_rmse_n": 2.0258593559265137,
+          "next_substep_peak_force_r2": 0.36767345259809925,
+          "upcoming_spike_auroc": 0.8370574350904799,
+          "onset_prebrake_recall_pct": 35.714285714285715,
+          "non_spike_false_brake_pct": 6.451612903225806
+        },
+        "unaligned_concat_jepa": {
+          "next_substep_peak_force_rmse_n": 1.4495552778244019,
+          "next_substep_peak_force_r2": 0.6762629503218549,
+          "upcoming_spike_auroc": 0.8817859952793077,
+          "onset_prebrake_recall_pct": 21.428571428571427,
+          "non_spike_false_brake_pct": 1.935483870967742
+        },
+        "infonce_linear_split": {
+          "next_substep_peak_force_rmse_n": 2.8205857276916504,
+          "next_substep_peak_force_r2": -0.22574866448004594,
+          "upcoming_spike_auroc": 0.861801730920535,
+          "onset_prebrake_recall_pct": 57.14285714285714,
+          "non_spike_false_brake_pct": 24.838709677419356
+        },
+        "v040_jepa_predict_next": {
+          "next_substep_peak_force_rmse_n": 1.2091374397277832,
+          "next_substep_peak_force_r2": 0.7747450962980978,
+          "upcoming_spike_auroc": 0.9565696302124311,
+          "onset_prebrake_recall_pct": 42.857142857142854,
+          "non_spike_false_brake_pct": 6.129032258064516
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02c",
+      "seed": 23,
+      "saved_at_unix": 1798743098.305,
+      "elapsed_sec": 7.66,
+      "methods": {
+        "reactive_step_t_hold": {
+          "next_substep_peak_force_rmse_n": 1.16217041015625,
+          "next_substep_peak_force_r2": 0.7919046317859537,
+          "upcoming_spike_auroc": 0.9595200629425649,
+          "onset_prebrake_recall_pct": 50.0,
+          "non_spike_false_brake_pct": 4.516129032258064
+        },
+        "symmetric_cross_modal_jepa": {
+          "next_substep_peak_force_rmse_n": 2.084181308746338,
+          "next_substep_peak_force_r2": 0.33074162108089944,
+          "upcoming_spike_auroc": 0.7933516915814319,
+          "onset_prebrake_recall_pct": 14.285714285714285,
+          "non_spike_false_brake_pct": 4.838709677419355
+        },
+        "unaligned_concat_jepa": {
+          "next_substep_peak_force_rmse_n": 1.4241750240325928,
+          "next_substep_peak_force_r2": 0.687500341270614,
+          "upcoming_spike_auroc": 0.8911880409126672,
+          "onset_prebrake_recall_pct": 14.285714285714285,
+          "non_spike_false_brake_pct": 1.2903225806451613
+        },
+        "infonce_linear_split": {
+          "next_substep_peak_force_rmse_n": 1.4205373525619507,
+          "next_substep_peak_force_r2": 0.6890946279369679,
+          "upcoming_spike_auroc": 0.9642407553107789,
+          "onset_prebrake_recall_pct": 50.0,
+          "non_spike_false_brake_pct": 5.483870967741936
+        },
+        "v040_jepa_predict_next": {
+          "next_substep_peak_force_rmse_n": 1.289125919342041,
+          "next_substep_peak_force_r2": 0.7439566519512504,
+          "upcoming_spike_auroc": 0.9584579071597168,
+          "onset_prebrake_recall_pct": 57.14285714285714,
+          "non_spike_false_brake_pct": 5.161290322580645
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02c",
+      "seed": 37,
+      "saved_at_unix": 1798743106.267,
+      "elapsed_sec": 7.94,
+      "methods": {
+        "reactive_step_t_hold": {
+          "next_substep_peak_force_rmse_n": 1.1911965608596802,
+          "next_substep_peak_force_r2": 0.7813800714259038,
+          "upcoming_spike_auroc": 0.9558221872541306,
+          "onset_prebrake_recall_pct": 50.0,
+          "non_spike_false_brake_pct": 4.193548387096775
+        },
+        "symmetric_cross_modal_jepa": {
+          "next_substep_peak_force_rmse_n": 2.059344530105591,
+          "next_substep_peak_force_r2": 0.34659734378396156,
+          "upcoming_spike_auroc": 0.7860739575137687,
+          "onset_prebrake_recall_pct": 0.0,
+          "non_spike_false_brake_pct": 1.935483870967742
+        },
+        "unaligned_concat_jepa": {
+          "next_substep_peak_force_rmse_n": 1.4451720714569092,
+          "next_substep_peak_force_r2": 0.6782178604133575,
+          "upcoming_spike_auroc": 0.8768292682926829,
+          "onset_prebrake_recall_pct": 21.428571428571427,
+          "non_spike_false_brake_pct": 1.2903225806451613
+        },
+        "infonce_linear_split": {
+          "next_substep_peak_force_rmse_n": 3.3195090293884277,
+          "next_substep_peak_force_r2": -0.6977374239085778,
+          "upcoming_spike_auroc": 0.437411487018096,
+          "onset_prebrake_recall_pct": 57.14285714285714,
+          "non_spike_false_brake_pct": 52.25806451612903
+        },
+        "v040_jepa_predict_next": {
+          "next_substep_peak_force_rmse_n": 1.224670171737671,
+          "next_substep_peak_force_r2": 0.7689206420595376,
+          "upcoming_spike_auroc": 0.9611723052714398,
+          "onset_prebrake_recall_pct": 35.714285714285715,
+          "non_spike_false_brake_pct": 4.838709677419355
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02c",
+      "seed": 53,
+      "saved_at_unix": 1798743114.224,
+      "elapsed_sec": 7.95,
+      "methods": {
+        "reactive_step_t_hold": {
+          "next_substep_peak_force_rmse_n": 1.2996851205825806,
+          "next_substep_peak_force_r2": 0.7397449175302959,
+          "upcoming_spike_auroc": 0.9302517702596381,
+          "onset_prebrake_recall_pct": 42.857142857142854,
+          "non_spike_false_brake_pct": 4.838709677419355
+        },
+        "symmetric_cross_modal_jepa": {
+          "next_substep_peak_force_rmse_n": 2.047555923461914,
+          "next_substep_peak_force_r2": 0.35405665067725234,
+          "upcoming_spike_auroc": 0.8097954366640441,
+          "onset_prebrake_recall_pct": 14.285714285714285,
+          "non_spike_false_brake_pct": 7.096774193548387
+        },
+        "unaligned_concat_jepa": {
+          "next_substep_peak_force_rmse_n": 1.418741226196289,
+          "next_substep_peak_force_r2": 0.6898803935491042,
+          "upcoming_spike_auroc": 0.9223446105428796,
+          "onset_prebrake_recall_pct": 14.285714285714285,
+          "non_spike_false_brake_pct": 1.2903225806451613
+        },
+        "infonce_linear_split": {
+          "next_substep_peak_force_rmse_n": 3.3451156616210938,
+          "next_substep_peak_force_r2": -0.7240313826247775,
+          "upcoming_spike_auroc": 0.7661683713611329,
+          "onset_prebrake_recall_pct": 64.28571428571429,
+          "non_spike_false_brake_pct": 23.548387096774192
+        },
+        "v040_jepa_predict_next": {
+          "next_substep_peak_force_rmse_n": 1.2813241481781006,
+          "next_substep_peak_force_r2": 0.7470463937013685,
+          "upcoming_spike_auroc": 0.9544059795436663,
+          "onset_prebrake_recall_pct": 28.57142857142857,
+          "non_spike_false_brake_pct": 4.516129032258064
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02c",
+      "seed": 71,
+      "saved_at_unix": 1798743121.977,
+      "elapsed_sec": 7.74,
+      "methods": {
+        "reactive_step_t_hold": {
+          "next_substep_peak_force_rmse_n": 1.1674349308013916,
+          "next_substep_peak_force_r2": 0.7900150240597936,
+          "upcoming_spike_auroc": 0.9555074744295831,
+          "onset_prebrake_recall_pct": 50.0,
+          "non_spike_false_brake_pct": 4.516129032258064
+        },
+        "symmetric_cross_modal_jepa": {
+          "next_substep_peak_force_rmse_n": 2.070011615753174,
+          "next_substep_peak_force_r2": 0.33981077950488914,
+          "upcoming_spike_auroc": 0.8485444531864673,
+          "onset_prebrake_recall_pct": 7.142857142857142,
+          "non_spike_false_brake_pct": 1.6129032258064515
+        },
+        "unaligned_concat_jepa": {
+          "next_substep_peak_force_rmse_n": 1.4193085432052612,
+          "next_substep_peak_force_r2": 0.6896323284306802,
+          "upcoming_spike_auroc": 0.8894964594807239,
+          "onset_prebrake_recall_pct": 21.428571428571427,
+          "non_spike_false_brake_pct": 1.935483870967742
+        },
+        "infonce_linear_split": {
+          "next_substep_peak_force_rmse_n": 2.821645975112915,
+          "next_substep_peak_force_r2": -0.22667054736322134,
+          "upcoming_spike_auroc": 0.8599527930763179,
+          "onset_prebrake_recall_pct": 50.0,
+          "non_spike_false_brake_pct": 22.903225806451612
+        },
+        "v040_jepa_predict_next": {
+          "next_substep_peak_force_rmse_n": 1.4306824207305908,
+          "next_substep_peak_force_r2": 0.6846380039963289,
+          "upcoming_spike_auroc": 0.9512981904012588,
+          "onset_prebrake_recall_pct": 35.714285714285715,
+          "non_spike_false_brake_pct": 4.193548387096775
+        }
+      }
+    }
+  ]
+}

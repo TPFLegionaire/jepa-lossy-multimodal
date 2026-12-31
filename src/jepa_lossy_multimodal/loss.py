@@ -1438,9 +1438,11 @@ class LossyMultimodalBeliefFusion:
     def predict_next(
         self,
         action: torch.Tensor,
+        *,
+        coast_blend: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Roll the current fused multimodal belief 1 step forward under candidate `action` (`20 Hz` JEPA world model)
-        to drive predictive pre-contact velocity cushioning in `ForceAdmittanceReflexGuard`."""
+        to drive predictive pre-contact velocity cushioning and `(50, 6)` sub-step contact-spike anticipation."""
         if self._prior_sh is None or self._prior_pa is None or self._prior_pb is None:
             raise RuntimeError("Call step() at least once before predict_next() so belief state is initialized.")
         if action.shape[0] != self._prior_sh.shape[0]:
@@ -1448,6 +1450,11 @@ class LossyMultimodalBeliefFusion:
         raw_p_sh, raw_p_pa, raw_p_pb, _ = self.module.predict_next(
             self._prior_sh, self._prior_pa, self._prior_pb, action
         )
+        if not coast_blend:
+            p_sh_raw = raw_p_sh.clamp(-4.5, 4.5)
+            p_pa_raw = raw_p_pa.clamp(-4.5, 4.5)
+            p_pb_raw = raw_p_pb.clamp(-4.5, 4.5)
+            return p_sh_raw, p_pa_raw, p_pb_raw, torch.cat([p_sh_raw, p_pa_raw, p_pb_raw], dim=-1)
         alpha = self.private_coast_blend
         p_sh = (0.25 * self._prior_sh + 0.75 * raw_p_sh).clamp(-4.5, 4.5)
         p_pa = ((1.0 - alpha) * self._prior_pa + alpha * raw_p_pa).clamp(-4.5, 4.5)

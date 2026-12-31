@@ -1,0 +1,291 @@
+{
+  "package": "jepa-lossy-multimodal",
+  "version": "0.4.0",
+  "experiment": "exp02a",
+  "datasets": [
+    "gs://gresearch/robotics/stanford_kuka_multimodal_dataset_converted_externally_to_rlds/0.1.0",
+    "gs://gresearch/robotics/iamlab_cmu_pickup_insert_converted_externally_to_rlds/0.1.0"
+  ],
+  "num_kuka_episodes": 32,
+  "num_iamlab_episodes": 24,
+  "hardware": {
+    "gpu_name": "NVIDIA GeForce RTX 3090",
+    "vram_gb": 24.0,
+    "tf32_enabled": true,
+    "bfloat16_enabled": true,
+    "mujoco_gl": "glfw"
+  },
+  "backbone": "vit_small_patch14_dinov2.lvd142m",
+  "seeds": [
+    11,
+    23,
+    37,
+    53,
+    71
+  ],
+  "aggregated_5seed": {
+    "v021_dead_frame_only": {
+      "occluded_contact_pose_r2": {
+        "mean": 0.787,
+        "std": 0.0288,
+        "ci95": 0.0252
+      },
+      "franka_real_wrist_cam_pose_r2": {
+        "mean": 0.7169,
+        "std": 0.0451,
+        "ci95": 0.0395
+      },
+      "kuka_real_depth_occ_pose_r2": {
+        "mean": 0.8571,
+        "std": 0.0339,
+        "ci95": 0.0297
+      },
+      "occluded_contact_wrench_r2": {
+        "mean": 0.8669,
+        "std": 0.0169,
+        "ci95": 0.0148
+      },
+      "clean_unoccluded_pose_r2": {
+        "mean": 0.814,
+        "std": 0.0248,
+        "ci95": 0.0217
+      },
+      "alive_gate_a_rate_pct": {
+        "mean": 100.0,
+        "std": 0.0,
+        "ci95": 0.0
+      }
+    },
+    "soft_variance_weighting": {
+      "occluded_contact_pose_r2": {
+        "mean": 0.7768,
+        "std": 0.0268,
+        "ci95": 0.0235
+      },
+      "franka_real_wrist_cam_pose_r2": {
+        "mean": 0.7088,
+        "std": 0.0411,
+        "ci95": 0.0361
+      },
+      "kuka_real_depth_occ_pose_r2": {
+        "mean": 0.8449,
+        "std": 0.0374,
+        "ci95": 0.0328
+      },
+      "occluded_contact_wrench_r2": {
+        "mean": 0.8637,
+        "std": 0.0191,
+        "ci95": 0.0167
+      },
+      "clean_unoccluded_pose_r2": {
+        "mean": 0.8078,
+        "std": 0.0242,
+        "ci95": 0.0212
+      },
+      "alive_gate_a_rate_pct": {
+        "mean": 100.0,
+        "std": 0.0,
+        "ci95": 0.0
+      }
+    },
+    "exp02a_huber_clip": {
+      "occluded_contact_pose_r2": {
+        "mean": 0.909,
+        "std": 0.0235,
+        "ci95": 0.0206
+      },
+      "franka_real_wrist_cam_pose_r2": {
+        "mean": 0.916,
+        "std": 0.0254,
+        "ci95": 0.0223
+      },
+      "kuka_real_depth_occ_pose_r2": {
+        "mean": 0.902,
+        "std": 0.0345,
+        "ci95": 0.0302
+      },
+      "occluded_contact_wrench_r2": {
+        "mean": 0.8804,
+        "std": 0.0194,
+        "ci95": 0.017
+      },
+      "clean_unoccluded_pose_r2": {
+        "mean": 0.8683,
+        "std": 0.0341,
+        "ci95": 0.0299
+      },
+      "alive_gate_a_rate_pct": {
+        "mean": 100.0,
+        "std": 0.0,
+        "ci95": 0.0
+      }
+    }
+  },
+  "per_seed": [
+    {
+      "version": "0.4.0",
+      "experiment": "exp02a",
+      "seed": 11,
+      "saved_at_unix": 1798742720.189,
+      "elapsed_sec": 81.44,
+      "methods": {
+        "v021_dead_frame_only": {
+          "occluded_contact_pose_r2": 0.7526312458765774,
+          "franka_real_wrist_cam_pose_r2": 0.680550101083939,
+          "kuka_real_depth_occ_pose_r2": 0.8247123906692158,
+          "occluded_contact_wrench_r2": 0.8686588819286665,
+          "clean_unoccluded_pose_r2": 0.78709076894112,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "soft_variance_weighting": {
+          "occluded_contact_pose_r2": 0.7454885207377752,
+          "franka_real_wrist_cam_pose_r2": 0.6782743372072639,
+          "kuka_real_depth_occ_pose_r2": 0.8127027042682864,
+          "occluded_contact_wrench_r2": 0.8670395387659493,
+          "clean_unoccluded_pose_r2": 0.7853448442478261,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "exp02a_huber_clip": {
+          "occluded_contact_pose_r2": 0.8776535378110264,
+          "franka_real_wrist_cam_pose_r2": 0.8896579992075679,
+          "kuka_real_depth_occ_pose_r2": 0.8656490764144849,
+          "occluded_contact_wrench_r2": 0.8609135217096145,
+          "clean_unoccluded_pose_r2": 0.8169909287903597,
+          "alive_gate_a_rate_pct": 100.0
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02a",
+      "seed": 23,
+      "saved_at_unix": 1798742801.647,
+      "elapsed_sec": 81.45,
+      "methods": {
+        "v021_dead_frame_only": {
+          "occluded_contact_pose_r2": 0.783449078789861,
+          "franka_real_wrist_cam_pose_r2": 0.6690482089718062,
+          "kuka_real_depth_occ_pose_r2": 0.8978499486079159,
+          "occluded_contact_wrench_r2": 0.868902902450807,
+          "clean_unoccluded_pose_r2": 0.8254315635064016,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "soft_variance_weighting": {
+          "occluded_contact_pose_r2": 0.7792711376398784,
+          "franka_real_wrist_cam_pose_r2": 0.6668141751752265,
+          "kuka_real_depth_occ_pose_r2": 0.8917281001045304,
+          "occluded_contact_wrench_r2": 0.8682794310119073,
+          "clean_unoccluded_pose_r2": 0.8244007256260251,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "exp02a_huber_clip": {
+          "occluded_contact_pose_r2": 0.9208883364663842,
+          "franka_real_wrist_cam_pose_r2": 0.8952887485258102,
+          "kuka_real_depth_occ_pose_r2": 0.9464879244069584,
+          "occluded_contact_wrench_r2": 0.8823340829865596,
+          "clean_unoccluded_pose_r2": 0.8771471295190514,
+          "alive_gate_a_rate_pct": 100.0
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02a",
+      "seed": 37,
+      "saved_at_unix": 1798742882.02,
+      "elapsed_sec": 80.36,
+      "methods": {
+        "v021_dead_frame_only": {
+          "occluded_contact_pose_r2": 0.8001980105260755,
+          "franka_real_wrist_cam_pose_r2": 0.7297371767036569,
+          "kuka_real_depth_occ_pose_r2": 0.8706588443484942,
+          "occluded_contact_wrench_r2": 0.8492321641706564,
+          "clean_unoccluded_pose_r2": 0.8122154349315496,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "soft_variance_weighting": {
+          "occluded_contact_pose_r2": 0.7838401361301455,
+          "franka_real_wrist_cam_pose_r2": 0.7088147538838073,
+          "kuka_real_depth_occ_pose_r2": 0.8588655183764835,
+          "occluded_contact_wrench_r2": 0.8405101061082646,
+          "clean_unoccluded_pose_r2": 0.7930666890042636,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "exp02a_huber_clip": {
+          "occluded_contact_pose_r2": 0.9270779306729264,
+          "franka_real_wrist_cam_pose_r2": 0.9340253821520027,
+          "kuka_real_depth_occ_pose_r2": 0.9201304791938503,
+          "occluded_contact_wrench_r2": 0.9027961395413251,
+          "clean_unoccluded_pose_r2": 0.895153416691312,
+          "alive_gate_a_rate_pct": 100.0
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02a",
+      "seed": 53,
+      "saved_at_unix": 1798742967.639,
+      "elapsed_sec": 85.6,
+      "methods": {
+        "v021_dead_frame_only": {
+          "occluded_contact_pose_r2": 0.8280199045579015,
+          "franka_real_wrist_cam_pose_r2": 0.7827527460372162,
+          "kuka_real_depth_occ_pose_r2": 0.873287063078587,
+          "occluded_contact_wrench_r2": 0.8928606040378517,
+          "clean_unoccluded_pose_r2": 0.8495266724638535,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "soft_variance_weighting": {
+          "occluded_contact_pose_r2": 0.816007704844085,
+          "franka_real_wrist_cam_pose_r2": 0.7719528763122395,
+          "kuka_real_depth_occ_pose_r2": 0.8600625333759306,
+          "occluded_contact_wrench_r2": 0.8909808188088894,
+          "clean_unoccluded_pose_r2": 0.8418849837726756,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "exp02a_huber_clip": {
+          "occluded_contact_pose_r2": 0.9290350906581115,
+          "franka_real_wrist_cam_pose_r2": 0.9494729800761413,
+          "kuka_real_depth_occ_pose_r2": 0.9085972012400817,
+          "occluded_contact_wrench_r2": 0.8954902991920095,
+          "clean_unoccluded_pose_r2": 0.8996719144935128,
+          "alive_gate_a_rate_pct": 100.0
+        }
+      }
+    },
+    {
+      "version": "0.4.0",
+      "experiment": "exp02a",
+      "seed": 71,
+      "saved_at_unix": 1798743053.62,
+      "elapsed_sec": 85.97,
+      "methods": {
+        "v021_dead_frame_only": {
+          "occluded_contact_pose_r2": 0.7707713024099316,
+          "franka_real_wrist_cam_pose_r2": 0.7223489026065333,
+          "kuka_real_depth_occ_pose_r2": 0.81919370221333,
+          "occluded_contact_wrench_r2": 0.8549543791437783,
+          "clean_unoccluded_pose_r2": 0.7957524037536166,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "soft_variance_weighting": {
+          "occluded_contact_pose_r2": 0.7596330294680075,
+          "franka_real_wrist_cam_pose_r2": 0.7183032238991738,
+          "kuka_real_depth_occ_pose_r2": 0.8009628350368412,
+          "occluded_contact_wrench_r2": 0.8519355558420318,
+          "clean_unoccluded_pose_r2": 0.7941276164818687,
+          "alive_gate_a_rate_pct": 100.0
+        },
+        "exp02a_huber_clip": {
+          "occluded_contact_pose_r2": 0.8902939030391732,
+          "franka_real_wrist_cam_pose_r2": 0.9114880494310437,
+          "kuka_real_depth_occ_pose_r2": 0.8690997566473029,
+          "occluded_contact_wrench_r2": 0.860530421936959,
+          "clean_unoccluded_pose_r2": 0.852582117802722,
+          "alive_gate_a_rate_pct": 100.0
+        }
+      }
+    }
+  ]
+}

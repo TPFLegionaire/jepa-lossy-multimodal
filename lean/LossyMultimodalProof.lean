@@ -286,4 +286,66 @@ theorem theorem2_v030_huber_tare_and_force_reflex_verified : LossyMultimodalV030
          part6_post_lift_payload_tare, part7_force_admittance_inner_guard,
          part8_jepa_predictive_precontact_and_admittance_guard⟩
 
+theorem part9a_substep_averaging_blindness
+    (fEarly fSpike fMax : Int)
+    (hlt : fEarly < fSpike)
+    (hmean : fEarly + fSpike ≤ 2 * fMax)
+    (hpeak : 2 * fMax < 2 * fSpike) :
+    TwiceSubstepMeanForce fEarly fSpike < TwiceSubstepPeakForce fEarly fSpike ∧
+    TwiceSubstepMeanForce fEarly fSpike ≤ 2 * fMax ∧
+    2 * fMax < TwiceSubstepPeakForce fEarly fSpike := by
+  unfold TwiceSubstepMeanForce TwiceSubstepPeakForce
+  split
+  · refine ⟨by omega, hmean, hpeak⟩
+  · omega
+
+theorem part9b_jepa_predict_next_anticipates_spike
+    (kappaImpact uFree uTouch fTrigger fMax : Int)
+    (htrig : 0 < fTrigger)
+    (hcross : fTrigger < kappaImpact * uFree)
+    (hsafe : kappaImpact * uTouch ≤ fMax)
+    (_hviol : fMax < kappaImpact * uFree) :
+    let fTrueNext := kappaImpact * uFree
+    let fReact := ReactiveHoldNextForcePred 0
+    let fJepa := JepaPredictiveNextForcePred 0 kappaImpact uFree
+    0 < (fReact - fTrueNext) * (fReact - fTrueNext) ∧
+    fReact ≤ fTrigger ∧
+    fJepa - fTrueNext = 0 ∧
+    fTrigger < fJepa ∧
+    FirstTouchImpactForce kappaImpact (if fTrigger < fJepa then uTouch else uFree) ≤ fMax := by
+  dsimp only
+  unfold ReactiveHoldNextForcePred JepaPredictiveNextForcePred FirstTouchImpactForce
+  have hne : 0 - kappaImpact * uFree ≠ 0 := by omega
+  have hsq : 0 < (0 - kappaImpact * uFree) * (0 - kappaImpact * uFree) := sq_pos_of_ne_zero _ hne
+  have hjepa : 0 + kappaImpact * uFree = kappaImpact * uFree := Int.zero_add _
+  rw [hjepa]
+  split
+  · refine ⟨hsq, Int.le_of_lt htrig, by omega, hcross, hsafe⟩
+  · omega
+
+theorem part9c_collapsed_jepa_spike_forecast_regret
+    (uPred fNext : Int)
+    (hf : fNext ≠ 0) :
+    0 < (uPred - fNext) * (uPred - fNext) + uPred * uPred := by
+  rcases Int.lt_trichotomy uPred 0 with hlt | heq | hgt
+  · have hu2 : 0 < uPred * uPred := sq_pos_of_ne_zero uPred (Int.ne_of_lt hlt)
+    have hdiff2 : 0 ≤ (uPred - fNext) * (uPred - fNext) := sq_nonneg (uPred - fNext)
+    omega
+  · subst heq
+    have hneg : (0 - fNext) * (0 - fNext) = fNext * fNext := by
+      have hz : 0 - fNext = -fNext := by omega
+      rw [hz, Int.neg_mul_neg]
+    rw [hneg]
+    have hf2 : 0 < fNext * fNext := sq_pos_of_ne_zero fNext hf
+    omega
+  · have hu2 : 0 < uPred * uPred := sq_pos_of_ne_zero uPred (Int.ne_of_gt hgt)
+    have hdiff2 : 0 ≤ (uPred - fNext) * (uPred - fNext) := sq_nonneg (uPred - fNext)
+    omega
+
+/-- Master kernel-verified theorem for `jepa-lossy-multimodal` v0.4.0 Sim-to-Real Open X-Embodiment sensor proof. -/
+theorem theorem3_v040_sim2real_substep_anticipation_verified : LossyMultimodalV040Sim2RealSpec := by
+  unfold LossyMultimodalV040Sim2RealSpec
+  exact ⟨part9a_substep_averaging_blindness, part9b_jepa_predict_next_anticipates_spike,
+         part9c_collapsed_jepa_spike_forecast_regret⟩
+
 end LossyMultimodalJEPA

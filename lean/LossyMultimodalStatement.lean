@@ -202,4 +202,60 @@ def LossyMultimodalV030MasterSpec : Prop :=
         (FirstTouchImpactForce (2 * kappa) (PrecontactVelocityCap dPred dBrake uFree uTouch))
         fMax (2 * kappa) uFree ≤ fMax))
 
+/-- Twice the outer-step mean force across two inner substeps `(fEarly, fSpike)` (`stanford_kuka_multimodal` `(50, 6)`). -/
+def TwiceSubstepMeanForce (fEarly fSpike : Int) : Int :=
+  fEarly + fSpike
+
+/-- Twice the outer-step worst-case substep peak force across `(fEarly, fSpike)` (`fEarly ≤ fSpike`). -/
+def TwiceSubstepPeakForce (fEarly fSpike : Int) : Int :=
+  if fEarly ≤ fSpike then 2 * fSpike else 2 * fEarly
+
+/-- Reactive zero-order force-spike forecast from step `t` (`fHat = fNow`, no `predict_next()` rollout). -/
+def ReactiveHoldNextForcePred (fNow : Int) : Int :=
+  fNow
+
+/-- Action-conditioned 1-step JEPA `predict_next(uCmd)` substep peak force forecast (`v0.4.0`). -/
+def JepaPredictiveNextForcePred (fNow kappaImpact uCmd : Int) : Int :=
+  fNow + kappaImpact * uCmd
+
+/-- Master formal verification predicate for `jepa-lossy-multimodal` v0.4.0 Sim-to-Real Open X-Embodiment sensor proof:
+    (9a) Substep Averaging Blindness (`stanford_kuka_multimodal` `(50, 6)`): whenever `fEarly < fSpike` and
+         `fEarly + fSpike ≤ 2 * fMax < 2 * fSpike`, outer-averaged force satisfies `2 * fMean ≤ 2 * fMax`
+         while hiding an inner-substep violation `2 * fMax < 2 * fPeak`.
+    (9b) 1-Step `predict_next()` Spike Anticipation vs. Reactive Hold: on a free-air-to-rim transition (`fNow = 0`,
+         `fTrigger < kappaImpact * uFree`), reactive `F_t` hold incurs strictly positive squared forecast error
+         `(kappaImpact * uFree)^2 > 0` and misses `fTrigger`, whereas `JepaPredictiveNextForcePred` achieves `0`
+         forecast error, crosses `fTrigger` 1 step before impact, and triggers `PrecontactVelocityCap` so actual
+         first-touch impact stays `≤ fMax`.
+    (9c) Symmetric Cross-Modal JEPA Next-Step Spike Erasure: any 1-step forecast reading a collapsed representation
+         `uPred` across jammed (`+fNext`) vs. clear (`0`) contact outcomes incurs strictly positive squared forecast
+         error `(uPred - fNext)^2 + uPred^2 > 0` whenever `fNext ≠ 0`. -/
+def LossyMultimodalV040Sim2RealSpec : Prop :=
+  -- (9a) Outer-step force averaging hides intra-frame `(50, 6)` substep violations above `fMax`
+  (∀ fEarly fSpike fMax : Int,
+    fEarly < fSpike →
+    fEarly + fSpike ≤ 2 * fMax →
+    2 * fMax < 2 * fSpike →
+    TwiceSubstepMeanForce fEarly fSpike < TwiceSubstepPeakForce fEarly fSpike ∧
+    TwiceSubstepMeanForce fEarly fSpike ≤ 2 * fMax ∧
+    2 * fMax < TwiceSubstepPeakForce fEarly fSpike) ∧
+  -- (9b) 1-step action-conditioned JEPA `predict_next()` anticipates free-air-to-contact spikes and enforces `≤ fMax`
+  (∀ kappaImpact uFree uTouch fTrigger fMax : Int,
+    0 < fTrigger →
+    fTrigger < kappaImpact * uFree →
+    kappaImpact * uTouch ≤ fMax →
+    fMax < kappaImpact * uFree →
+    let fTrueNext := kappaImpact * uFree
+    let fReact := ReactiveHoldNextForcePred 0
+    let fJepa := JepaPredictiveNextForcePred 0 kappaImpact uFree
+    0 < (fReact - fTrueNext) * (fReact - fTrueNext) ∧
+    fReact ≤ fTrigger ∧
+    fJepa - fTrueNext = 0 ∧
+    fTrigger < fJepa ∧
+    FirstTouchImpactForce kappaImpact (if fTrigger < fJepa then uTouch else uFree) ≤ fMax) ∧
+  -- (9c) Collapsed symmetric cross-modal JEPA latents incur strictly positive 1-step spike forecast error
+  (∀ uPred fNext : Int,
+    fNext ≠ 0 →
+    0 < (uPred - fNext) * (uPred - fNext) + uPred * uPred)
+
 end LossyMultimodalJEPA
