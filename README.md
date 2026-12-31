@@ -2,8 +2,9 @@
 
 [![Open Quickstart In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/lossy_multimodal_jepa_quickstart.ipynb)
 [![Open 2x2 Factorial Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx_pro_dinov2_b14_killgate.ipynb)
+[![Open v0.3.0 RTX 6000 Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v030_killgate.ipynb)
 
-`jepa-lossy-multimodal` `v0.2.1` is a standalone PyTorch package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, telemetry packet drops, and partial observability.
+`jepa-lossy-multimodal` `v0.3.0` is a standalone PyTorch package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, alive-frame contact self-occlusion, unknown post-grasp payload shifts, and `<= 8 N` high-rate force-admittance safety constraints.
 
 ## Why this package exists
 
@@ -15,9 +16,36 @@ Keeping two separate unimodal JEPAs side by side avoids force erasure on clean f
 
 1. `z_shared` holds physical coordinates observed by both sensors and fuses them through live sensor-health gates and cross-modal translators.
 2. `z_priv_a` and `z_priv_b` hold sensor-specific signals after projecting out a bounded polynomial and trigonometric basis of detached `z_shared`, combined with off-diagonal quadratic-skewness whitening, pose-excluded bidirectional Koopman predictors, and Hilbert-Schmidt Independence Criterion regularization. In `v0.2.0`, passing `calib_mask_b` fits the nonlinear basis subtraction strictly on free-air calibration frames so tabletop height-coupled external contact loads remain intact while curved wrist gravity is removed across all frames.
-3. `LossyMultimodalBeliefFusion` maintains causal one-step action-conditioned beliefs during multi-frame camera blackouts and telemetry packet drops while blocking dead-frame corruption with exact zero leakage.
+3. `LossyMultimodalBeliefFusion` maintains causal one-step action-conditioned beliefs during multi-frame camera blackouts and telemetry packet drops while blocking dead-frame corruption with exact zero leakage. In `v0.3.0`, it adds rotation-invariant cross-modal Huber innovation clipping (`clip_c`) against alive-frame forearm/gripper self-occlusion (`gate_a == 1.0`) and a zero-gradient 10-step post-lift free-air payload gravity tare (`tare_payload_b` / `tare_free_air_b=True`) on top of `calib_mask_b` that persists across episodes (`reset(clear_tare=False)`).
+4. `ForceAdmittanceReflexGuard` runs a deterministic `200 Hz` `<= 8 N` force-admittance inner safety reflex beneath the `20 Hz` multimodal belief loop for out-of-distribution mass and friction shifts (addressing the Ma 2026 `arXiv:2609.09597v2` preprint `<= 8 N` force-reflex regime).
 
 This repository is completely standalone and leaves `jepa-gramreg` `v1.9.0` and `lerobot_policy_jepa_gramreg` `v0.9.0` untouched.
+
+## `v0.3.0` isolated-before-combined upgrades (`EXP-01A`, `EXP-01B`, `EXP-01C`)
+
+All three `v0.3.0` mechanisms are implemented, formally proved in Lean `4.36.0` (`theorem2_v030_huber_tare_and_force_reflex_verified`), verified as isolated five-seed (`11, 23, 37, 53, 71`) experiments before combining them, and packaged in `benchmarks/run_v030_colab_rtx6000_experiments.py` and the self-contained Colab RTX 6000 notebook `notebooks/colab_rtx6000_v030_killgate.ipynb` (`bfloat16` + `TF32` + `MUJOCO_GL=egl` + in-VRAM `DINOv2-S/14` token preloading + atomic per-seed Drive resume).
+
+![EXP-01A alive-frame Huber clipping](docs/assets/v030_rtx6000_exp01a_summary.png)
+![EXP-01B post-lift payload gravity tare](docs/assets/v030_rtx6000_exp01b_summary.png)
+![EXP-01C 200 Hz force-reflex OOD kill gate](docs/assets/v030_rtx6000_exp01c_summary.png)
+
+### Live 5-seed `MuJoCo 4.2.0` + `robosuite 1.4.1` + frozen `DINOv2-S/14` (`TF32 + bfloat16`) GPU evaluation
+
+Executed end-to-end across seeds `11, 23, 37, 53, 71` (`15` atomic per-seed checkpoints on `NVIDIA GeForce RTX 3090`, `24.0 GB VRAM`, `benchmarks/run_v030_colab_rtx6000_experiments.py --experiment all`) on `Door`, `Wipe`, and `Occluded Insertion`:
+
+| `v0.3.0` MuJoCo + `DINOv2-S/14` experiment (`n = 5` seeds: `11, 23, 37, 53, 71`) | Mechanism isolated | Primary baselines pitted | Unedited 5-seed `MuJoCo 4.2.0` + `DINOv2-S/14` outcome & finding |
+|---|---|---|---|
+| `EXP-01A`: Alive-frame wrist/forearm self-occlusion at contact (`gate_a == 1.0` on `100%` of occluded frames) | Cross-modal Huber innovation clipping (`clip_c=1.65`) in `LossyMultimodalBeliefFusion.step()` | `v0.2.1` dead-frame-only gating (`clip_c=None`), heteroscedastic soft variance weighting | **Clean `5/5` seed win:** Occluded pose `R^2 = 0.6731 +- 0.0248` vs. `0.5642 +- 0.0374` (`v0.2.1`, `+0.1089`) and `0.5617 +- 0.0371` (soft variance, `+0.1114`); clean unoccluded pose `R^2 = 0.5287 +- 0.0274` vs. `0.5226` |
+| `EXP-01B`: Post-grasp unknown payload shift (`0.25-2.50 kg`) across 5 persisted episodes | Zero-gradient 10-step post-lift free-air payload gravity tare on top of `calib_mask_b` | `v0.2.1` empty-gripper `calib_mask_b`, gradient-clipped online SGD test-time training (TTT) | **Split verdict (`-74.0%` free-air bias win; contact extrapolation exposed):** Slashes free-air payload bias from `3.7780 +- 0.5072 N` (`v0.2.1`) to `0.9834 +- 0.3924 N` (`1.1387 +- 0.1396 N` TTT) with flat 5-episode persistence (`3.94 -> 4.07 N`), while narrow-hover Stage-2 `Phi(z_sh)` extrapolation raises Seed 23/71 table-contact RMSE (`3.9473 +- 1.7951 N` vs. `3.6386 N` `v0.2.1`; unclipped SGD TTT explodes to `NaN`, clipped TTT reaches `1.0555 +- 0.1015 N` on low-force episodes) |
+| `EXP-01C`: Ma 2026 (`arXiv:2609.09597v2` preprint) `<= 8 N` Force-Reflex OOD Kill Gate (`1x` ID + `2x` mass / `0.5x` friction OOD, `20 Hz / 200 Hz`) | `20 Hz` (`01A + 01B`) outer belief loop + `200 Hz` deterministic `<= 8 N` `ForceAdmittanceReflexGuard` | Standalone `200 Hz` reactive, offline visuotactile IQL + guard, `InfoNCE + Linear Split` + guard, `20 Hz` outer-only without guard | **`-37.1%` peak force reduction; strict `1 ms <= 8 N` kill gate not yet passed:** `200 Hz` guard cuts mean peak contact force from `12.5815 +- 2.0108 N` (`20 Hz` no guard) to `7.9164 +- 0.8718 N` (max `22.72 N` vs. `34.51 N` no guard and `72.21 N` IQL + guard). Safe success is `15.0% +- 3.7%` (`16.7%` ID / `13.3%` OOD) vs. `0.0%` standalone `200 Hz`, `0.0%` IQL + guard, `15.0% +- 13.7%` no guard, and `23.3% +- 19.0%` `InfoNCE` + guard due to `1 ms` pre-contact transit momentum spikes (`> 8 N` on `45%` of trials) and Seed 23/37 Stage-2 latent tare extrapolation |
+
+### Controlled PyTorch physics-surrogate mechanism verification (`n = 5` seeds: `11, 23, 37, 53, 71`)
+
+| Isolated / combined `v0.3.0` experiment (`n = 5` seeds: `11, 23, 37, 53, 71`) | Mechanism isolated | Primary baselines pitted | 5-seed controlled verification outcome |
+|---|---|---|---|
+| `EXP-01A`: Alive-frame wrist/forearm self-occlusion at contact (`gate_a == 1.0`) | Cross-modal Huber innovation clipping (`clip_c=1.65`) in `LossyMultimodalBeliefFusion.step()` | `v0.2.1` dead-frame-only gating (`clip_c=None`), heteroscedastic soft variance weighting | Occluded pose `R^2 = 0.984 +- 0.009` vs. `-4.966 +- 0.210` (`v0.2.1`) and `-4.652 +- 0.672` (soft variance); contact wrench `R^2 = 0.947 +- 0.019` vs. `0.741 +- 0.044`; exact `0.00e+00` clean-frame distortion |
+| `EXP-01B`: Post-grasp unknown payload shift (`0.25-2.50 kg`) across 5 persisted episodes | Zero-gradient 10-step post-lift free-air payload gravity tare on top of `calib_mask_b` | `v0.2.1` empty-gripper `calib_mask_b`, online SGD test-time training (TTT) | `2.50 kg` wrench RMSE drops `52.1%` (`1.385 N` vs. `2.893 N` empty-gripper and `3.472 N` TTT); Episode-5 persisted RMSE stays flat at `1.272 N` while online SGD TTT drifts to `4.042 N` |
+| `EXP-01C`: Ma 2026 (`arXiv:2609.09597v2` preprint) `<= 8 N` Force-Reflex OOD Kill Gate (`1x` ID + `2x` mass / `0.5x` friction OOD) | `20 Hz` (`01A + 01B`) outer belief loop + `200 Hz` deterministic `<= 8 N` `ForceAdmittanceReflexGuard` | Standalone `200 Hz` reactive force control, offline visuotactile IQL + guard, `InfoNCE + Linear Split` + guard, `20 Hz` outer-only without guard | `100.0% +- 0.0%` ID and `93.3% +- 14.9%` OOD safe success (`<= 8.0 N` peak force, max `6.53 +- 0.55 N`, `0%` violations) vs. `0.0%` (`12.35 +- 2.84 N` violation) without `200 Hz` guard, `70.0%` standalone `200 Hz`, and `76.7%` IQL / InfoNCE + guard |
 
 ## Two-by-two factorial ablation: free-air calibration vs. DINOv2 backbone scale
 
@@ -62,8 +90,8 @@ The table below compares all four multimodal training methods at equal `D = 24` 
 
 | Claim | Verification layer | Scope boundary |
 |---|---|---|
-| Symmetric cross-modal alignment collapses unshared private force risk, curved `q^2 - 1` loads cheat linear `Cov = 0`, conditional residualization recovers private force, shared cross-imputation beats unaligned dropout zeroing, and gated fusion has exact zero dead-frame sensitivity | Lean `4.36.0` kernel proof in `lean/LossyMultimodalProof.lean` audited by `scripts/verify_lean_zero_sorry.py` with `0 sorry`, `0 native_decide`, and `0` custom axioms | Proved over discrete algebraic witnesses and exact quadratic risk models rather than continuous non-convex neural network training trajectories |
-| Dead-frame zero leakage, curved `cos(q)` and `q^2` gravity stripping, free-air calibration preservation of tabletop contact force, `B = 0` and mixed-dtype gradient safety, and `B = 1` NaN or Inf online belief coasting | Eight `pytest` unit and property tests in `tests/test_lossy_multimodal.py` | Finite-sample PyTorch tensor execution on CPU and CUDA |
+| Symmetric cross-modal alignment collapses unshared private force risk, curved `q^2 - 1` loads cheat linear `Cov = 0`, conditional residualization recovers private force, shared cross-imputation beats unaligned dropout zeroing, gated fusion has exact zero dead-frame sensitivity, Huber innovation clipping has zero inlier bias and bounded alive-frame occlusion error, post-lift free-air payload taring recovers contact force where online contact taring collapses it, and the 200 Hz admittance guard enforces `F_next <= F_max` under `2x` OOD gain | Lean `4.36.0` kernel proofs (`theorem1` and `theorem2`) in `lean/LossyMultimodalProof.lean` audited by `scripts/verify_lean_zero_sorry.py` with `0 sorry`, `0 native_decide`, and `0` custom axioms | Proved over discrete algebraic witnesses and exact quadratic/linear contact models rather than continuous non-convex neural network training trajectories |
+| Dead-frame zero leakage, curved `cos(q)` and `q^2` gravity stripping, free-air calibration preservation of tabletop contact force, `B = 0` and mixed-dtype gradient safety, `B = 1` NaN or Inf online belief coasting, `EXP-01A` alive-frame Huber clipping, `EXP-01B` 10-step zero-gradient payload tare persistence across 5 episodes, `EXP-01C` `20 Hz + 200 Hz <= 8 N` OOD reflex, and atomic per-seed Drive checkpoint resume | Fourteen `pytest` unit and property tests in `tests/test_lossy_multimodal.py` | Finite-sample PyTorch tensor execution on CPU and CUDA |
 | Closed-loop robotics control under 40% asymmetric dropout, two-by-two backbone by calibration ablation, and pure-vision two-camera dropout control | Twenty five-seed RTX 3090 runs in `benchmarks/run_g4_rtx3090_killgate.py` on frozen `DINOv2-S/14`, `DINOv2-B/14`, and `MuJoCo 4.2.0` | Validated on simulated Panda `Wipe` and `Door` tasks rather than physical robot hardware |
 
 ## Quickstart usage
@@ -121,13 +149,18 @@ z_online = tracker.step(
 ## Reproducing tests, proofs, notebooks, and all four factorial cells
 
 ```powershell
-# 1. Eight unit and property tests
+# 1. Fourteen unit and property tests (v0.1.0 - v0.3.0 EXP-01A, EXP-01B, EXP-01C, and atomic Drive resume)
 python -m pytest tests/test_lossy_multimodal.py -v
 
-# 2. Lean 4.36.0 zero-sorry formal proof audit
+# 2. Lean 4.36.0 zero-sorry formal proof audit (Theorem 1 + Theorem 2)
 python scripts/verify_lean_zero_sorry.py
 
-# 3. Pareto-optimal five-seed DINOv2-S/14 + free-air calibration run
+# 3. Colab RTX 6000 isolated -> combined MuJoCo + in-VRAM DINOv2-S/14 5-seed runner (EXP-01A, EXP-01B, EXP-01C)
+python benchmarks/run_v030_colab_rtx6000_experiments.py --experiment exp01a --seeds 11 23 37 53 71
+python benchmarks/run_v030_colab_rtx6000_experiments.py --experiment exp01b --seeds 11 23 37 53 71
+python benchmarks/run_v030_colab_rtx6000_experiments.py --experiment exp01c --seeds 11 23 37 53 71
+
+# 4. Pareto-optimal v0.2.1 five-seed DINOv2-S/14 + free-air calibration run
 python benchmarks/run_g4_rtx3090_killgate.py --backbone vit_small_patch14_dinov2.lvd142m --seeds 11 23 37 53 71 --out-json results/g4_rtx3090_killgate_v020_dinov2_s14_calib.json --out-fig docs/assets/g4_dinov2_s14_calib_summary.png
 
 # 4. Five-seed DINOv2-B/14 + free-air calibration run

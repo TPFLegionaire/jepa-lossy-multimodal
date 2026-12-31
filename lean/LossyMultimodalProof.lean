@@ -147,4 +147,111 @@ theorem theorem1_lossy_multimodal_intersection_complement_verified : LossyMultim
   have ha := part1b_collapsed_force_regret zA kF f hk hf
   exact ⟨hb.2, ha.1⟩
 
+theorem part5a_huber_inlier_identity (s delta c : Int) (hlo : -c ≤ delta) (hhi : delta ≤ c) :
+    AliveHuberSharedTwo (s + delta) s c = AliveLinearSharedTwo (s + delta) s := by
+  unfold AliveHuberSharedTwo AliveLinearSharedTwo HuberClip
+  have hdiff : (s + delta) - s = delta := by omega
+  rw [hdiff]
+  split
+  · omega
+  · split
+    · omega
+    · omega
+
+theorem part5b_huber_bounded_alive_occlusion (s delta c : Int) (hc : 0 ≤ c) :
+    -c ≤ AliveHuberSharedTwo (s + delta) s c - 2 * s ∧
+    AliveHuberSharedTwo (s + delta) s c - 2 * s ≤ c ∧
+    (c < delta → c * c < (AliveLinearSharedTwo (s + delta) s - 2 * s) * (AliveLinearSharedTwo (s + delta) s - 2 * s)) := by
+  have hbounds :
+      -c ≤ AliveHuberSharedTwo (s + delta) s c - 2 * s ∧
+      AliveHuberSharedTwo (s + delta) s c - 2 * s ≤ c := by
+    unfold AliveHuberSharedTwo HuberClip
+    have hdiff : (s + delta) - s = delta := by omega
+    rw [hdiff]
+    split
+    · omega
+    · split
+      · omega
+      · omega
+  refine ⟨hbounds.1, hbounds.2, ?_⟩
+  intro hgt
+  unfold AliveLinearSharedTwo
+  have hlin : ((s + delta) + s) - 2 * s = delta := by omega
+  rw [hlin]
+  have hpos1 : 0 < delta - c := by omega
+  have hpos2 : 0 < delta + c := by omega
+  have hprod : 0 < (delta - c) * (delta + c) := Int.mul_pos hpos1 hpos2
+  have hdiffSq : (delta - c) * (delta + c) = delta * delta - c * c := by
+    simp only [Int.sub_mul, Int.mul_add, Int.mul_comm c delta]
+    omega
+  omega
+
+theorem part6_post_lift_payload_tare
+    (baseLeak payloadLeak fExt : Int) (hp : payloadLeak ≠ 0) (hf : fExt ≠ 0) :
+    let emptyCalAir := PayloadTaredPrivate baseLeak payloadLeak 0 baseLeak 0
+    let tareHat := emptyCalAir
+    let onlineContactTare := PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak 0
+    0 < emptyCalAir * emptyCalAir ∧
+    PayloadTaredPrivate baseLeak payloadLeak 0 baseLeak tareHat = 0 ∧
+    PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak tareHat = fExt ∧
+    0 < (PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak tareHat) *
+        (PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak tareHat) ∧
+    PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak onlineContactTare = 0 := by
+  dsimp only
+  unfold PayloadTaredPrivate
+  have hAir : (baseLeak + payloadLeak + 0) - (baseLeak + 0) = payloadLeak := by omega
+  rw [hAir]
+  have hAirZero : (baseLeak + payloadLeak + 0) - (baseLeak + payloadLeak) = 0 := by omega
+  have hTaredExt : (baseLeak + payloadLeak + fExt) - (baseLeak + payloadLeak) = fExt := by omega
+  have hOnlineCollapse :
+      (baseLeak + payloadLeak + fExt) - (baseLeak + ((baseLeak + payloadLeak + fExt) - (baseLeak + 0))) = 0 := by
+    omega
+  rw [hAirZero, hTaredExt, hOnlineCollapse]
+  have hp2 : 0 < payloadLeak * payloadLeak := sq_pos_of_ne_zero payloadLeak hp
+  have hf2 : 0 < fExt * fExt := sq_pos_of_ne_zero fExt hf
+  exact ⟨hp2, rfl, rfl, hf2, rfl⟩
+
+theorem part7_force_admittance_inner_guard
+    (f0 fMax kappa uOuter : Int) (hf0 : f0 ≤ fMax) (hk : 0 < kappa) (hu : 0 < uOuter) :
+    0 ≤ AdmittanceGuardedStepDelta f0 fMax kappa uOuter ∧
+    AdmittanceGuardedNextForce f0 fMax kappa uOuter ≤ fMax ∧
+    AdmittanceGuardedNextForce f0 fMax (2 * kappa) uOuter ≤ fMax ∧
+    (f0 + kappa * uOuter ≤ fMax →
+      AdmittanceGuardedNextForce f0 fMax kappa uOuter = f0 + kappa * uOuter ∧
+      f0 < AdmittanceGuardedNextForce f0 fMax kappa uOuter) ∧
+    (fMax < f0 + (2 * kappa) * 10 * uOuter → fMax < UnprotectedOuterPeakForce f0 (2 * kappa) 10 uOuter) := by
+  have hku : 0 < kappa * uOuter := Int.mul_pos hk hu
+  have hdelta : 0 ≤ AdmittanceGuardedStepDelta f0 fMax kappa uOuter := by
+    unfold AdmittanceGuardedStepDelta
+    split
+    · omega
+    · exact Int.sub_nonneg_of_le hf0
+  have hcap1 : AdmittanceGuardedNextForce f0 fMax kappa uOuter ≤ fMax := by
+    unfold AdmittanceGuardedNextForce AdmittanceGuardedStepDelta
+    split <;> omega
+  have hcap2 : AdmittanceGuardedNextForce f0 fMax (2 * kappa) uOuter ≤ fMax := by
+    unfold AdmittanceGuardedNextForce AdmittanceGuardedStepDelta
+    split <;> omega
+  have hpass :
+      f0 + kappa * uOuter ≤ fMax →
+      AdmittanceGuardedNextForce f0 fMax kappa uOuter = f0 + kappa * uOuter ∧
+      f0 < AdmittanceGuardedNextForce f0 fMax kappa uOuter := by
+    intro hle
+    unfold AdmittanceGuardedNextForce AdmittanceGuardedStepDelta
+    split
+    · constructor <;> omega
+    · omega
+  have hviol :
+      fMax < f0 + (2 * kappa) * 10 * uOuter → fMax < UnprotectedOuterPeakForce f0 (2 * kappa) 10 uOuter := by
+    intro hgt
+    unfold UnprotectedOuterPeakForce
+    exact hgt
+  exact ⟨hdelta, hcap1, hcap2, hpass, hviol⟩
+
+/-- Master kernel-verified theorem for `jepa-lossy-multimodal` v0.3.0 (EXP-01A, EXP-01B, EXP-01C). -/
+theorem theorem2_v030_huber_tare_and_force_reflex_verified : LossyMultimodalV030MasterSpec := by
+  unfold LossyMultimodalV030MasterSpec
+  exact ⟨part5a_huber_inlier_identity, part5b_huber_bounded_alive_occlusion,
+         part6_post_lift_payload_tare, part7_force_admittance_inner_guard⟩
+
 end LossyMultimodalJEPA

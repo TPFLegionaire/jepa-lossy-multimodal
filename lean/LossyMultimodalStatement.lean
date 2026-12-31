@@ -115,4 +115,69 @@ def LossyMultimodalMasterSpec : Prop :=
     PrecisionGatedPrivate 0 xi1 priorPrivA = PrecisionGatedPrivate 0 xi2 priorPrivA ∧
     PrecisionSharedNumerator 0 0 tau0 xi1 xi2 shAFromB shBFromA priorSh = tau0 * priorSh)
 
+/-- Symmetric integer Huber innovation clipper `clamp(nu, -c, +c)` for `0 ≤ c` (EXP-01A). -/
+def HuberClip (nu c : Int) : Int :=
+  if c < nu then c else if nu < -c then -c else nu
+
+/-- Denominator-cleared (`2 * z_sh`) alive-frame (`gA = 1, gB = 1`) unclipped consensus (`v0.2.1`). -/
+def AliveLinearSharedTwo (shA shB : Int) : Int :=
+  shA + shB
+
+/-- Denominator-cleared (`2 * z_sh`) alive-frame (`gA = 1, gB = 1`) cross-modal Huber-clipped consensus (`v0.3.0`). -/
+def AliveHuberSharedTwo (shA shB c : Int) : Int :=
+  (shB + HuberClip (shA - shB) c) + shB
+
+/-- Post-grasp private force residual on top of `calib_mask_b` (`baseHat`) plus post-lift payload tare (`tareHat`) (EXP-01B). -/
+def PayloadTaredPrivate (baseLeak payloadLeak fExt baseHat tareHat : Int) : Int :=
+  (baseLeak + payloadLeak + fExt) - (baseHat + tareHat)
+
+/-- Peak contact force after `nSub` unguarded inner ticks when a `20 Hz` outer command `uOuter` is held constant (EXP-01C). -/
+def UnprotectedOuterPeakForce (f0 kappa nSub uOuter : Int) : Int :=
+  f0 + kappa * nSub * uOuter
+
+/-- Single `200 Hz` deterministic force-admittance inner guard force increment capped at `fMax` (EXP-01C). -/
+def AdmittanceGuardedStepDelta (fNow fMax kappa uOuter : Int) : Int :=
+  if fNow + kappa * uOuter ≤ fMax then kappa * uOuter else fMax - fNow
+
+/-- Resulting contact force after one `200 Hz` deterministic force-admittance inner guard step (EXP-01C). -/
+def AdmittanceGuardedNextForce (fNow fMax kappa uOuter : Int) : Int :=
+  fNow + AdmittanceGuardedStepDelta fNow fMax kappa uOuter
+
+/-- Master formal verification predicate for `jepa-lossy-multimodal` v0.3.0 upgrades (EXP-01A, EXP-01B, EXP-01C). -/
+def LossyMultimodalV030MasterSpec : Prop :=
+  -- (5a) EXP-01A: Exact zero clean-frame bias when cross-modal innovation lies inside `[-c, +c]`
+  (∀ s delta c : Int,
+    -c ≤ delta → delta ≤ c →
+    AliveHuberSharedTwo (s + delta) s c = AliveLinearSharedTwo (s + delta) s) ∧
+  -- (5b) EXP-01A: Uniformly bounded alive-frame self-occlusion error (`|2*z_sh - 2*s| ≤ c`) vs unbounded `v0.2.1` error
+  (∀ s delta c : Int,
+    0 ≤ c →
+    -c ≤ AliveHuberSharedTwo (s + delta) s c - 2 * s ∧
+    AliveHuberSharedTwo (s + delta) s c - 2 * s ≤ c ∧
+    (c < delta → c * c < (AliveLinearSharedTwo (s + delta) s - 2 * s) * (AliveLinearSharedTwo (s + delta) s - 2 * s))) ∧
+  -- (6) EXP-01B: Post-lift free-air payload tare strips unknown payload shift across persisted contact episodes,
+  --     whereas empty-gripper `v0.2.1` incurs positive free-air bias and online contact taring erases contact force
+  (∀ baseLeak payloadLeak fExt : Int,
+    payloadLeak ≠ 0 → fExt ≠ 0 →
+    let emptyCalAir := PayloadTaredPrivate baseLeak payloadLeak 0 baseLeak 0
+    let tareHat := emptyCalAir
+    let onlineContactTare := PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak 0
+    0 < emptyCalAir * emptyCalAir ∧
+    PayloadTaredPrivate baseLeak payloadLeak 0 baseLeak tareHat = 0 ∧
+    PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak tareHat = fExt ∧
+    0 < (PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak tareHat) *
+        (PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak tareHat) ∧
+    PayloadTaredPrivate baseLeak payloadLeak fExt baseLeak onlineContactTare = 0) ∧
+  -- (7) EXP-01C: Deterministic 200 Hz force-admittance inner guard guarantees `0 ≤ deltaF` and `F_next ≤ F_max`
+  --     (including 2x OOD gain) plus forward progress below `F_max`, while 10 unguarded substeps violate `F_max`
+  (∀ f0 fMax kappa uOuter : Int,
+    f0 ≤ fMax → 0 < kappa → 0 < uOuter →
+    0 ≤ AdmittanceGuardedStepDelta f0 fMax kappa uOuter ∧
+    AdmittanceGuardedNextForce f0 fMax kappa uOuter ≤ fMax ∧
+    AdmittanceGuardedNextForce f0 fMax (2 * kappa) uOuter ≤ fMax ∧
+    (f0 + kappa * uOuter ≤ fMax →
+      AdmittanceGuardedNextForce f0 fMax kappa uOuter = f0 + kappa * uOuter ∧
+      f0 < AdmittanceGuardedNextForce f0 fMax kappa uOuter) ∧
+    (fMax < f0 + (2 * kappa) * 10 * uOuter → fMax < UnprotectedOuterPeakForce f0 (2 * kappa) 10 uOuter))
+
 end LossyMultimodalJEPA

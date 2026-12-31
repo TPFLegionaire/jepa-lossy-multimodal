@@ -25,6 +25,11 @@ AUDITED_DECLARATIONS: list[tuple[str, str, str]] = [
         "LossyMultimodalProof.lean",
         "LossyMultimodalJEPA.theorem1_lossy_multimodal_intersection_complement_verified",
     ),
+    (
+        "Theorem 2 (v0.3.0 Alive-Frame Huber Clipping, Post-Lift Payload Tare & 200 Hz <=8 N Force-Admittance Guard)",
+        "LossyMultimodalProof.lean",
+        "LossyMultimodalJEPA.theorem2_v030_huber_tare_and_force_reflex_verified",
+    ),
 ]
 
 

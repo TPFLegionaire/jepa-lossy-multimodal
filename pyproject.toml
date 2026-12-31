@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jepa-lossy-multimodal"
-version = "0.2.1"
-description = "Precision-gated intersection-complement Gramian factorization for lossy asymmetric multimodal JEPAs (answering arXiv:2610.39302)"
+version = "0.3.0"
+description = "Precision-gated intersection-complement Gramian factorization for lossy asymmetric multimodal JEPAs with Huber self-occlusion clipping, post-lift payload gravity tare, and 200 Hz <=8 N force-admittance reflex (answering arXiv:2610.39302 and arXiv:2609.09597v2)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}

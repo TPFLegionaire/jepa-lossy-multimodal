@@ -1,0 +1,49 @@
+{
+  "version": "0.3.0",
+  "experiment": "exp01c",
+  "seed": 53,
+  "saved_at_unix": 1798725652.285,
+  "elapsed_sec": 158.79,
+  "methods": {
+    "standalone_200hz_reactive": {
+      "id_safe_success_pct": 0.0,
+      "ood_safe_success_pct": 0.0,
+      "combined_safe_success_pct": 0.0,
+      "mean_peak_contact_force_n": 3.229757785797119,
+      "max_peak_contact_force_n": 27.6359920501709,
+      "violation_gt_8n_pct": 16.666666666666668
+    },
+    "offline_visuotactile_iql_guard": {
+      "id_safe_success_pct": 0.0,
+      "ood_safe_success_pct": 0.0,
+      "combined_safe_success_pct": 0.0,
+      "mean_peak_contact_force_n": 17.76952616373698,
+      "max_peak_contact_force_n": 77.2699966430664,
+      "violation_gt_8n_pct": 33.333333333333336
+    },
+    "infonce_linear_split_guard": {
+      "id_safe_success_pct": 0.0,
+      "ood_safe_success_pct": 33.333333333333336,
+      "combined_safe_success_pct": 16.666666666666668,
+      "mean_peak_contact_force_n": 7.863029519716899,
+      "max_peak_contact_force_n": 23.288455963134766,
+      "violation_gt_8n_pct": 33.333333333333336
+    },
+    "outer_20hz_01ab_no_guard": {
+      "id_safe_success_pct": 16.666666666666668,
+      "ood_safe_success_pct": 50.0,
+      "combined_safe_success_pct": 33.333333333333336,
+      "mean_peak_contact_force_n": 13.975169415275255,
+      "max_peak_contact_force_n": 35.48162078857422,
+      "violation_gt_8n_pct": 50.0
+    },
+    "v030_01ab_plus_200hz_guard": {
+      "id_safe_success_pct": 16.666666666666668,
+      "ood_safe_success_pct": 16.666666666666668,
+      "combined_safe_success_pct": 16.666666666666668,
+      "mean_peak_contact_force_n": 7.626275648673375,
+      "max_peak_contact_force_n": 18.04981803894043,
+      "violation_gt_8n_pct": 50.0
+    }
+  }
+}

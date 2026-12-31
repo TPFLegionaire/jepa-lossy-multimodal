@@ -12,5 +12,6 @@ venv/
 lean/.lake/
 results/*.npz
 results/*.pt
+*.pt
 *.ckpt
 .DS_Store

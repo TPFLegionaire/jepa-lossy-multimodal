@@ -1,0 +1,87 @@
+{
+  "package": "jepa-lossy-multimodal",
+  "version": "0.3.0",
+  "seeds": [
+    11,
+    23,
+    37,
+    53,
+    71
+  ],
+  "exp01a": {
+    "v021_dead_frame_only": {
+      "occluded_pose_r2_mean": -4.9658,
+      "occluded_pose_r2_sd": 0.2098,
+      "contact_wrench_r2_mean": 0.7414,
+      "contact_wrench_r2_sd": 0.044
+    },
+    "soft_variance_weighting": {
+      "occluded_pose_r2_mean": -4.652,
+      "occluded_pose_r2_sd": 0.6715,
+      "contact_wrench_r2_mean": 0.7463,
+      "contact_wrench_r2_sd": 0.0486
+    },
+    "exp01a_huber_clip": {
+      "occluded_pose_r2_mean": 0.9836,
+      "occluded_pose_r2_sd": 0.0093,
+      "contact_wrench_r2_mean": 0.9468,
+      "contact_wrench_r2_sd": 0.0192
+    }
+  },
+  "exp01b": {
+    "payloads_kg": [
+      0.25,
+      0.75,
+      1.25,
+      1.85,
+      2.5
+    ],
+    "rmse_2p50kg_mean": {
+      "v021": 2.8928,
+      "ttt": 3.4722,
+      "tare": 1.3852
+    },
+    "ep5_rmse_mean": {
+      "v021": 2.3863,
+      "ttt": 4.0423,
+      "tare": 1.2722
+    },
+    "free_air_bias_mean_n": {
+      "v021": 2.0441,
+      "ttt": 0.9176,
+      "tare": 0.7464
+    }
+  },
+  "exp01c": {
+    "standalone_200hz_reactive": {
+      "id_safe_success_pct_mean": 73.33,
+      "ood_safe_success_pct_mean": 70.0,
+      "ood_safe_success_pct_sd": 13.94,
+      "max_peak_force_n_mean": 6.766
+    },
+    "offline_visuotactile_iql_guard": {
+      "id_safe_success_pct_mean": 66.67,
+      "ood_safe_success_pct_mean": 76.67,
+      "ood_safe_success_pct_sd": 19.0,
+      "max_peak_force_n_mean": 6.574
+    },
+    "infonce_linear_split_guard": {
+      "id_safe_success_pct_mean": 70.0,
+      "ood_safe_success_pct_mean": 76.67,
+      "ood_safe_success_pct_sd": 14.91,
+      "max_peak_force_n_mean": 7.113
+    },
+    "outer_20hz_01ab_no_guard": {
+      "id_safe_success_pct_mean": 0.0,
+      "ood_safe_success_pct_mean": 0.0,
+      "ood_safe_success_pct_sd": 0.0,
+      "max_peak_force_n_mean": 12.347
+    },
+    "v030_01ab_plus_200hz_guard": {
+      "id_safe_success_pct_mean": 100.0,
+      "ood_safe_success_pct_mean": 93.33,
+      "ood_safe_success_pct_sd": 14.91,
+      "max_peak_force_n_mean": 6.532
+    }
+  }
+}

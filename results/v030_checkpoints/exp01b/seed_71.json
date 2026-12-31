@@ -1,0 +1,27 @@
+{
+  "version": "0.3.0",
+  "experiment": "exp01b",
+  "seed": 71,
+  "saved_at_unix": 1798725015.757,
+  "elapsed_sec": 29.9,
+  "methods": {
+    "v021_empty_gripper_calib": {
+      "force_rmse_all_payloads_n": 3.8768407320976257,
+      "free_air_bias_n": 4.1106875705718995,
+      "ep1_force_rmse_n": 3.953164315223694,
+      "ep5_force_rmse_n": 3.4706018924713136
+    },
+    "online_sgd_ttt": {
+      "force_rmse_all_payloads_n": 1.144056144952774,
+      "free_air_bias_n": 1.2140089598298074,
+      "ep1_force_rmse_n": 2.241302227973938,
+      "ep5_force_rmse_n": 0.5959288835525512
+    },
+    "exp01b_zero_grad_10step_tare": {
+      "force_rmse_all_payloads_n": 4.076173052787781,
+      "free_air_bias_n": 0.7350161671638489,
+      "ep1_force_rmse_n": 3.9897393226623534,
+      "ep5_force_rmse_n": 4.04869384765625
+    }
+  }
+}

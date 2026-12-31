@@ -1,0 +1,27 @@
+{
+  "version": "0.3.0",
+  "experiment": "exp01a",
+  "seed": 11,
+  "saved_at_unix": 1798723906.551,
+  "elapsed_sec": 92.41,
+  "methods": {
+    "v021_dead_frame_only": {
+      "occluded_contact_pose_r2": 0.6094812050399129,
+      "occluded_contact_wrench_r2": 0.0598068307832508,
+      "clean_unoccluded_pose_r2": 0.5448867349706373,
+      "alive_gate_a_rate_pct": 100.0
+    },
+    "soft_variance_weighting": {
+      "occluded_contact_pose_r2": 0.6059057328629278,
+      "occluded_contact_wrench_r2": 0.058361415933878134,
+      "clean_unoccluded_pose_r2": 0.5416948868602214,
+      "alive_gate_a_rate_pct": 100.0
+    },
+    "exp01a_huber_clip": {
+      "occluded_contact_pose_r2": 0.6863344431766198,
+      "occluded_contact_wrench_r2": 0.04039463834883383,
+      "clean_unoccluded_pose_r2": 0.5500871434353954,
+      "alive_gate_a_rate_pct": 100.0
+    }
+  }
+}

@@ -228,6 +228,84 @@ def _weighted_ridge_solve(
     return torch.linalg.solve(sys_mat, rhs)
 
 
+def _degree_weighted_tare_ridge_solve(
+    phi: torch.Tensor,
+    target: torch.Tensor,
+    gate: torch.Tensor,
+    shared_dim: int,
+    lam: float = 0.08,
+    base_w: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Zero-gradient two-stage SO(3) ridge solver for short (`K = 10`) post-lift free-air payload tares.
+
+    Stage 1 scales and shifts the offline `calib_mask_b` gravity manifold `Phi(z_sh) @ W_0` (`1 + priv_dim`
+    parameters, overdetermined even on a 10-step 1D lift arc) to capture arbitrary unknown payload mass
+    multipliers `dm / m_0`. Stage 2 fits a strongly shrunk smooth SO(3) residual for center-of-mass shifts.
+    """
+    m = phi.shape[-1]
+    out_dim = target.shape[-1]
+    if phi.shape[0] == 0 or out_dim == 0:
+        return torch.zeros((m, out_dim), device=phi.device, dtype=torch.float32)
+
+    gf = gate.reshape(-1, 1).to(dtype=torch.float32).clamp(0.0, 1.0)
+    if float(gf.sum().item()) < 1.0:
+        return torch.zeros((m, out_dim), device=phi.device, dtype=torch.float32)
+
+    phi_f = phi.to(dtype=torch.float32)
+    target_safe = torch.where(gf > 0.0, target.to(dtype=torch.float32), torch.zeros_like(target, dtype=torch.float32))
+    g_sum = gf.sum().clamp(min=1.0)
+    sqrt_g = torch.sqrt(gf)
+
+    dw_stage1 = torch.zeros((m, out_dim), device=phi.device, dtype=torch.float32)
+    if base_w is not None and float(base_w.abs().sum().item()) > 1e-8:
+        w0 = base_w.to(device=phi.device, dtype=torch.float32)
+        g0_hat = phi_f @ w0  # [K, out_dim]
+        ones = torch.ones((phi_f.shape[0], 1), device=phi.device, dtype=torch.float32)
+        des1 = torch.cat([ones, g0_hat], dim=-1)  # [K, 1 + out_dim]
+        des1_w = des1 * sqrt_g
+        y1_w = target_safe * sqrt_g
+        gram1 = (des1_w.T @ des1_w) / g_sum
+        rhs1 = (des1_w.T @ y1_w) / g_sum
+        k1 = gram1.shape[0]
+        reg1 = torch.eye(k1, device=phi.device, dtype=torch.float32) * 1e-2
+        reg1[0, 0] = 1e-5
+        sys1 = gram1 + reg1
+        theta1 = (
+            torch.linalg.solve(sys1.cpu(), rhs1.cpu()).to(phi.device)
+            if (sys1.is_cuda and k1 <= 64)
+            else torch.linalg.solve(sys1, rhs1)
+        )
+        dw_stage1[0, :] = theta1[0, :]
+        dw_stage1 = dw_stage1 + (w0 @ theta1[1:, :])
+
+    residual = torch.where(gf > 0.0, target_safe - (phi_f @ dw_stage1), torch.zeros_like(target_safe))
+    phi_w = phi_f * sqrt_g
+    y_w = residual * sqrt_g
+
+    gram = (phi_w.T @ phi_w) / g_sum
+    rhs = (phi_w.T @ y_w) / g_sum
+
+    d = int(shared_dim)
+    base_lam = max(1e-4, float(lam))
+    pen = torch.full((m,), 12.0 * base_lam, device=phi.device, dtype=torch.float32)
+    pen[0] = 1e-5
+    if d <= 3:
+        pen[1 : 1 + 2 * d] = base_lam
+        pen[1 + 2 * d : 1 + 4 * d] = 15.0 * base_lam
+        pen[1 + 4 * d : 1 + 6 * d] = base_lam
+    else:
+        pen[1 : 1 + 4 * d] = base_lam
+        pen[1 + 4 * d :] = 8.0 * base_lam
+
+    sys_mat = gram + torch.diag(pen)
+    dw_stage2 = (
+        torch.linalg.solve(sys_mat.cpu(), rhs.cpu()).to(phi.device)
+        if (sys_mat.is_cuda and m <= 160)
+        else torch.linalg.solve(sys_mat, rhs)
+    )
+    return dw_stage1 + dw_stage2
+
+
 def _weighted_cov_whitening_loss(
     z: torch.Tensor,
     gate: torch.Tensor,
@@ -347,7 +425,10 @@ class LossyMultimodalGramLoss(nn.Module):
         self.register_buffer("_ema_sh_std", torch.ones((1, self.shared_dim), dtype=torch.float32))
         self.register_buffer("_ema_leak_w_a", torch.zeros((basis_dim, max(1, self.priv_dim_a)), dtype=torch.float32))
         self.register_buffer("_ema_leak_w_b", torch.zeros((basis_dim, max(1, self.priv_dim_b)), dtype=torch.float32))
+        self.register_buffer("_ema_innov_scale_a", torch.tensor(0.25, dtype=torch.float32))
+        self.register_buffer("_ema_innov_scale_b", torch.tensor(0.25, dtype=torch.float32))
         self._has_ema = False
+        self._has_innov_ema = False
         self._calib_bounded_a = False
         self._calib_bounded_b = False
 
@@ -469,8 +550,12 @@ class LossyMultimodalGramLoss(nn.Module):
         sh_b_from_a = self.cross_a_to_b(sh_a_safe.to(dtype)).to(torch.float32)
         sh_a_from_b = self.cross_b_to_a(sh_b_safe.to(dtype)).to(torch.float32)
 
-        eff_a = torch.where(ga > 0.0, ga * sh_a_safe + (1.0 - ga) * gb * sh_a_from_b, gb * sh_a_from_b)
-        eff_b = torch.where(gb > 0.0, gb * sh_b_safe + (1.0 - gb) * ga * sh_b_from_a, ga * sh_b_from_a)
+        raw_eff_a = torch.where(ga > 0.0, ga * sh_a_safe + (1.0 - ga) * gb * sh_a_from_b, gb * sh_a_from_b)
+        raw_eff_b = torch.where(gb > 0.0, gb * sh_b_safe + (1.0 - gb) * ga * sh_b_from_a, ga * sh_b_from_a)
+        norm_a = (ga + (1.0 - ga) * gb).clamp(min=1e-6)
+        norm_b = (gb + (1.0 - gb) * ga).clamp(min=1e-6)
+        eff_a = raw_eff_a / norm_a
+        eff_b = raw_eff_b / norm_b
         w_a = torch.maximum(ga, (1.0 - ga) * gb * 0.5)
         w_b = torch.maximum(gb, (1.0 - gb) * ga * 0.5)
 
@@ -533,7 +618,7 @@ class LossyMultimodalGramLoss(nn.Module):
             if update_ema and self.training:
                 with torch.no_grad():
                     alpha = 0.40 if self._has_ema else 1.0
-                    ema_w_buf.lerp_(w_eff.detach(), alpha)
+                    ema_w_buf.lerp_(w_eff.detach().to(dtype=ema_w_buf.dtype), alpha)
             leak = phi @ w_eff
         elif self._has_ema:
             leak = phi @ ema_w_buf.to(dtype=torch.float32)
@@ -545,6 +630,23 @@ class LossyMultimodalGramLoss(nn.Module):
             leak = torch.zeros_like(safe_priv)
 
         return torch.where(gf > 0.0, safe_priv - leak, torch.zeros_like(safe_priv))
+
+    def compute_shared_basis(
+        self,
+        z_sh: torch.Tensor,
+        *,
+        use_bounded_basis: bool | None = None,
+    ) -> torch.Tensor:
+        """Evaluate synced nonlinear shared basis `Phi(z_sh)` using stored EMA shared statistics."""
+        mean_use = self._ema_sh_mean.to(device=z_sh.device, dtype=torch.float32)
+        std_use = self._ema_sh_std.to(device=z_sh.device, dtype=torch.float32)
+        bounded = self._calib_bounded_b if use_bounded_basis is None else bool(use_bounded_basis)
+        return _nonlinear_shared_basis(
+            z_sh.to(dtype=torch.float32),
+            mean=mean_use,
+            std=std_use,
+            bounded_extrapolation=bounded,
+        )
 
     def fuse_single_step(
         self,
@@ -558,6 +660,7 @@ class LossyMultimodalGramLoss(nn.Module):
         prior_priv_b: torch.Tensor | None = None,
         calib_mask_a: torch.Tensor | None = None,
         calib_mask_b: torch.Tensor | None = None,
+        payload_tare_w_b: torch.Tensor | None = None,
         update_ema: bool = False,
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Precision-gated fusion returning `(z_shared, z_priv_a, z_priv_b, z_full)` (`0` blackout leakage)."""
@@ -601,8 +704,8 @@ class LossyMultimodalGramLoss(nn.Module):
             if update_ema and self.training:
                 with torch.no_grad():
                     alpha = 0.40 if self._has_ema else 1.0
-                    self._ema_sh_mean.lerp_(b_mean, alpha)
-                    self._ema_sh_std.lerp_(b_std, alpha)
+                    self._ema_sh_mean.lerp_(b_mean.to(dtype=self._ema_sh_mean.dtype), alpha)
+                    self._ema_sh_std.lerp_(b_std.to(dtype=self._ema_sh_std.dtype), alpha)
             mean_use, std_use = b_mean, b_std
         else:
             mean_use = self._ema_sh_mean.to(dtype=torch.float32)
@@ -643,6 +746,13 @@ class LossyMultimodalGramLoss(nn.Module):
                 calib_mask=calib_mask_b,
                 use_bounded_basis=self._calib_bounded_b,
             )
+            if payload_tare_w_b is not None:
+                phi_tare = self.compute_shared_basis(
+                    sh_sg,
+                    use_bounded_basis=(calib_mask_b is not None) or self._calib_bounded_b,
+                )
+                tare_leak = phi_tare @ payload_tare_w_b.to(device=phi_tare.device, dtype=torch.float32)
+                clean_pb = torch.where(gb > 0.0, clean_pb - tare_leak, torch.zeros_like(clean_pb))
             fallback_pb = torch.zeros_like(clean_pb) if prior_priv_b is None else prior_priv_b.to(torch.float32)
             z_pb = torch.where(gb > 0.0, gb * clean_pb + (1.0 - gb) * fallback_pb, fallback_pb)
         else:
@@ -765,12 +875,22 @@ class LossyMultimodalGramLoss(nn.Module):
         both_n_sum = both_n.sum().clamp(min=1.0)
         sh_b_hat = self.cross_a_to_b(sh_a_t.detach().to(dtype)).to(torch.float32)
         sh_a_hat = self.cross_b_to_a(sh_b_t.detach().to(dtype)).to(torch.float32)
+        err_cross_b = (sh_b_hat - sh_b_t.detach()).pow(2).mean(dim=-1)
+        err_cross_a = (sh_a_hat - sh_a_t.detach()).pow(2).mean(dim=-1)
+        if self.training and float(both_t.sum().item()) >= 4.0:
+            with torch.no_grad():
+                rms_ca = torch.sqrt((err_cross_a.detach() * both_t).sum() / both_sum + 1e-6).clamp(0.05, 1.0)
+                rms_cb = torch.sqrt((err_cross_b.detach() * both_t).sum() / both_sum + 1e-6).clamp(0.05, 1.0)
+                alpha_in = 0.25 if self._has_innov_ema else 1.0
+                self._ema_innov_scale_a.lerp_(rms_ca.to(dtype=self._ema_innov_scale_a.dtype), alpha_in)
+                self._ema_innov_scale_b.lerp_(rms_cb.to(dtype=self._ema_innov_scale_b.dtype), alpha_in)
+                self._has_innov_ema = True
         z_sh_drop_a = self._fuse_shared_only(sh_a_t, sh_b_t, torch.zeros_like(ga_c), gb_c, dtype=dtype)
         z_sh_drop_b = self._fuse_shared_only(sh_a_t, sh_b_t, ga_c, torch.zeros_like(gb_c), dtype=dtype)
         align_err = (
             (sh_a_t - sh_b_t).pow(2).mean(dim=-1)
-            + 0.60 * (sh_b_hat - sh_b_t.detach()).pow(2).mean(dim=-1)
-            + 0.60 * (sh_a_hat - sh_a_t.detach()).pow(2).mean(dim=-1)
+            + 0.60 * err_cross_b
+            + 0.60 * err_cross_a
             + 0.75 * (z_sh_drop_a - z_sh_t.detach().to(torch.float32)).pow(2).mean(dim=-1)
             + 0.75 * (z_sh_drop_b - z_sh_t.detach().to(torch.float32)).pow(2).mean(dim=-1)
         )
@@ -930,19 +1050,230 @@ class LossyMultimodalGramLoss(nn.Module):
 
 
 class LossyMultimodalBeliefFusion:
-    """Stateful recurrent inference tracker for closed-loop control under asymmetric sensor dropout."""
+    """Stateful recurrent inference tracker for closed-loop control under asymmetric dropout,
+    alive-frame self-occlusion (`clip_c`), and post-grasp unknown payload shifts (`tare_payload_b`).
+    """
 
-    def __init__(self, module: LossyMultimodalGramLoss, private_coast_blend: float = 0.35) -> None:
+    def __init__(
+        self,
+        module: LossyMultimodalGramLoss,
+        private_coast_blend: float = 0.35,
+        *,
+        clip_c: float | None = None,
+        tare_steps: int = 10,
+        tare_ridge_lambda: float = 0.08,
+    ) -> None:
+        if clip_c is not None and float(clip_c) <= 0.0:
+            raise ValueError("clip_c must be > 0 when provided.")
+        if int(tare_steps) <= 0:
+            raise ValueError("tare_steps must be > 0.")
+        if float(tare_ridge_lambda) <= 0.0:
+            raise ValueError("tare_ridge_lambda must be > 0.")
+
         self.module = module
         self.private_coast_blend = float(private_coast_blend)
+        self.clip_c: float | None = float(clip_c) if clip_c is not None else None
+        self.tare_steps: int = int(tare_steps)
+        self.tare_ridge_lambda: float = float(tare_ridge_lambda)
+
         self._prior_sh: torch.Tensor | None = None
         self._prior_pa: torch.Tensor | None = None
         self._prior_pb: torch.Tensor | None = None
 
-    def reset(self) -> None:
+        # EXP-01B: Persisted zero-gradient post-lift payload gravity tare on top of calib_mask_b
+        self._payload_tare_w_b: torch.Tensor | None = None
+        self._tare_buf_sh: list[torch.Tensor] = []
+        self._tare_buf_res_pb: list[torch.Tensor] = []
+        self._tare_buf_gb: list[torch.Tensor] = []
+
+        # EXP-01A: Diagnostic inspection buffers for last-step cross-modal Huber clipping
+        self.last_huber_weight_a: torch.Tensor | None = None
+        self.last_huber_weight_b: torch.Tensor | None = None
+        self.last_innovation_rms_a: torch.Tensor | None = None
+
+    @property
+    def has_payload_tare_b(self) -> bool:
+        return self._payload_tare_w_b is not None
+
+    @property
+    def accumulated_tare_steps_b(self) -> int:
+        return sum(int(t.shape[0]) for t in self._tare_buf_sh)
+
+    def clear_payload_tare(self) -> None:
+        """Clear persisted post-grasp payload gravity tare (call when gripper releases object)."""
+        self._payload_tare_w_b = None
+        self._tare_buf_sh.clear()
+        self._tare_buf_res_pb.clear()
+        self._tare_buf_gb.clear()
+
+    def reset(self, *, clear_tare: bool = False) -> None:
+        """Reset transient episode trajectory priors while persisting payload tare across episodes unless `clear_tare=True`."""
         self._prior_sh = None
         self._prior_pa = None
         self._prior_pb = None
+        self._tare_buf_sh.clear()
+        self._tare_buf_res_pb.clear()
+        self._tare_buf_gb.clear()
+        self.last_huber_weight_a = None
+        self.last_huber_weight_b = None
+        self.last_innovation_rms_a = None
+        if clear_tare:
+            self._payload_tare_w_b = None
+
+    def _apply_cross_modal_huber_clip(
+        self,
+        raw_a: torch.Tensor,
+        raw_b: torch.Tensor,
+        ga: torch.Tensor,
+        gb: torch.Tensor,
+        p_sh: torch.Tensor | None,
+        c: float,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Rotation-invariant radial Huber innovation clipping (`clip_c`) for alive-frame self-occlusion (`gate_a == 1`)."""
+        d_sh = self.module.shared_dim
+        dtype = raw_a.dtype
+        safe_a = torch.where(ga > 0.0, raw_a.to(dtype=torch.float32), torch.zeros_like(raw_a, dtype=torch.float32))
+        safe_b = torch.where(gb > 0.0, raw_b.to(dtype=torch.float32), torch.zeros_like(raw_b, dtype=torch.float32))
+        sh_a = safe_a[:, :d_sh]
+        sh_b = safe_b[:, :d_sh]
+
+        sig_a = float(self.module._ema_innov_scale_a.item())
+        sig_b = float(self.module._ema_innov_scale_b.item())
+        c_a = max(1e-4, c * sig_a)
+        c_b = max(1e-4, c * sig_b)
+
+        both_alive = (ga > 0.0) & (gb > 0.0)
+        sh_a_from_b = self.module.cross_b_to_a(sh_b.to(dtype)).to(torch.float32)
+        sh_b_from_a = self.module.cross_a_to_b(sh_a.to(dtype)).to(torch.float32)
+
+        if p_sh is not None:
+            p_sh_f = p_sh.to(dtype=torch.float32)
+            rms_a_p = (sh_a - p_sh_f).pow(2).mean(dim=-1, keepdim=True).sqrt()
+            rms_b_p = (sh_b - p_sh_f).pow(2).mean(dim=-1, keepdim=True).sqrt()
+            # When both sensors are alive and disagree, causal continuity arbitrates which sensor is the clean anchor
+            a_is_outlier = both_alive & (rms_a_p >= rms_b_p)
+            b_is_outlier = both_alive & (rms_b_p > rms_a_p)
+
+            nu_a_cross = sh_a - sh_a_from_b
+            rms_a_cross = nu_a_cross.pow(2).mean(dim=-1, keepdim=True).sqrt()
+            w_ha_cross = (c_a / (rms_a_cross + 1e-12)).clamp(max=1.0)
+
+            nu_b_cross = sh_b - sh_b_from_a
+            rms_b_cross = nu_b_cross.pow(2).mean(dim=-1, keepdim=True).sqrt()
+            w_hb_cross = (c_b / (rms_b_cross + 1e-12)).clamp(max=1.0)
+
+            # Single-sensor alive fallback (peer dropped out): clip gross jumps relative to causal prior
+            c_pa_only = max(2.5 * c_a, 0.35)
+            c_pb_only = max(2.5 * c_b, 0.35)
+            only_a = (ga > 0.0) & (gb <= 0.0)
+            only_b = (gb > 0.0) & (ga <= 0.0)
+            w_ha_only = (c_pa_only / (rms_a_p + 1e-12)).clamp(max=1.0)
+            w_hb_only = (c_pb_only / (rms_b_p + 1e-12)).clamp(max=1.0)
+
+            sh_a_clip = torch.where(
+                a_is_outlier,
+                sh_a_from_b + nu_a_cross * w_ha_cross,
+                torch.where(only_a, p_sh_f + (sh_a - p_sh_f) * w_ha_only, sh_a),
+            )
+            sh_b_clip = torch.where(
+                b_is_outlier,
+                sh_b_from_a + nu_b_cross * w_hb_cross,
+                torch.where(only_b, p_sh_f + (sh_b - p_sh_f) * w_hb_only, sh_b),
+            )
+
+            w_huber_a = torch.where(a_is_outlier, w_ha_cross, torch.where(only_a, w_ha_only, torch.ones_like(ga)))
+            w_huber_b = torch.where(b_is_outlier, w_hb_cross, torch.where(only_b, w_hb_only, torch.ones_like(gb)))
+            ga_huber = ga * (w_huber_a * w_huber_a)
+            gb_huber = gb * (w_huber_b * w_huber_b)
+            rms_a = torch.where(both_alive, rms_a_cross, torch.where(only_a, rms_a_p, torch.zeros_like(ga)))
+        else:
+            # Stateless / initial-frame cross-modal anchor: alive Stream B anchors Stream A against visual self-occlusion
+            nu_a = torch.where(both_alive, sh_a - sh_a_from_b, torch.zeros_like(sh_a))
+            rms_a = nu_a.pow(2).mean(dim=-1, keepdim=True).sqrt()
+            w_huber_a = torch.where(both_alive, (c_a / (rms_a + 1e-12)).clamp(max=1.0), torch.ones_like(ga))
+            sh_a_clip = torch.where(both_alive, sh_a_from_b + nu_a * w_huber_a, sh_a)
+            w_huber_b = torch.ones_like(gb)
+            sh_b_clip = sh_b
+            ga_huber = torch.where(both_alive, ga * (w_huber_a * w_huber_a), ga)
+            gb_huber = gb
+
+        self.last_huber_weight_a = w_huber_a.squeeze(-1).detach()
+        self.last_huber_weight_b = w_huber_b.squeeze(-1).detach()
+        self.last_innovation_rms_a = rms_a.squeeze(-1).detach()
+
+        raw_a_out = torch.cat([sh_a_clip, safe_a[:, d_sh:]], dim=-1).to(dtype=dtype)
+        raw_b_out = torch.cat([sh_b_clip, safe_b[:, d_sh:]], dim=-1).to(dtype=dtype)
+        return raw_a_out, raw_b_out, ga_huber.squeeze(-1), gb_huber.squeeze(-1)
+
+    @torch.no_grad()
+    def tare_payload_b(
+        self,
+        raw_a_free_air: torch.Tensor,
+        raw_b_free_air: torch.Tensor,
+        gate_a: torch.Tensor | None = None,
+        gate_b: torch.Tensor | None = None,
+        *,
+        lam: float | None = None,
+    ) -> torch.Tensor:
+        """Fit a zero-gradient post-lift free-air payload gravity tare on top of `calib_mask_b`.
+
+        Solves `Delta W_B` in closed form on post-lift free-air frames (default 10 steps) without mutating
+        encoder or `LossyMultimodalGramLoss` parameters, persisting across episodes until `clear_payload_tare()`.
+        """
+        bsz = raw_a_free_air.shape[0]
+        dev = raw_a_free_air.device
+        basis_dim = _shared_basis_dim(self.module.shared_dim)
+        if bsz == 0 or self.module.priv_dim_b == 0:
+            self._payload_tare_w_b = torch.zeros(
+                (basis_dim, max(1, self.module.priv_dim_b)),
+                device=dev,
+                dtype=torch.float32,
+            )
+            return self._payload_tare_w_b
+
+        ga = (
+            torch.ones((bsz, 1), device=dev, dtype=torch.float32)
+            if gate_a is None
+            else gate_a.reshape(bsz, 1).to(torch.float32).clamp(0.0, 1.0)
+        )
+        gb = (
+            torch.ones((bsz, 1), device=dev, dtype=torch.float32)
+            if gate_b is None
+            else gate_b.reshape(bsz, 1).to(torch.float32).clamp(0.0, 1.0)
+        )
+
+        if self.clip_c is not None:
+            ra_use, rb_use, ga_use, gb_use = self._apply_cross_modal_huber_clip(
+                raw_a_free_air, raw_b_free_air, ga, gb, None, self.clip_c
+            )
+        else:
+            ra_use, rb_use, ga_use, gb_use = raw_a_free_air, raw_b_free_air, ga.squeeze(-1), gb.squeeze(-1)
+
+        z_sh_0, _, z_pb_untared, _ = self.module.fuse_single_step(
+            ra_use,
+            rb_use,
+            gate_a=ga_use,
+            gate_b=gb_use,
+            payload_tare_w_b=None,
+            update_ema=False,
+        )
+        phi = self.module.compute_shared_basis(z_sh_0.detach())
+        lam_use = self.tare_ridge_lambda if lam is None else float(lam)
+        if lam_use <= 0.0:
+            raise ValueError("lam must be > 0.")
+
+        self._tare_buf_sh = [z_sh_0.detach().to(torch.float32)]
+        self._tare_buf_res_pb = [z_pb_untared.detach().to(torch.float32)]
+        self._tare_buf_gb = [gb_use.reshape(-1, 1).detach().to(torch.float32)]
+        self._payload_tare_w_b = _degree_weighted_tare_ridge_solve(
+            phi,
+            z_pb_untared.to(torch.float32),
+            gb_use,
+            shared_dim=self.module.shared_dim,
+            lam=lam_use,
+            base_w=self.module._ema_leak_w_b if self.module._has_ema else None,
+        )
+        return self._payload_tare_w_b
 
     @torch.no_grad()
     def step(
@@ -952,14 +1283,27 @@ class LossyMultimodalBeliefFusion:
         gate_a: torch.Tensor | None = None,
         gate_b: torch.Tensor | None = None,
         last_action: torch.Tensor | None = None,
+        *,
+        clip_c: float | None = None,
+        tare_free_air_b: bool = False,
     ) -> torch.Tensor:
-        """Fuse current sensor readings with contractive 1-step causal predictions when any modality drops out."""
+        """Fuse current sensor readings with contractive 1-step causal priors, optional cross-modal Huber
+        innovation clipping (`clip_c`), and optional streaming 10-step post-lift payload gravity taring.
+        """
+        bsz = raw_a.shape[0]
+        if bsz == 0:
+            return raw_a.new_zeros((0, self.module.full_dim))
+
+        c_eff = self.clip_c if clip_c is None else float(clip_c)
+        if c_eff is not None and c_eff <= 0.0:
+            raise ValueError("clip_c must be > 0 when provided.")
+
         if (
             last_action is not None
             and self._prior_sh is not None
             and self._prior_pa is not None
             and self._prior_pb is not None
-            and self._prior_sh.shape[0] == raw_a.shape[0]
+            and self._prior_sh.shape[0] == bsz
         ):
             raw_p_sh, raw_p_pa, raw_p_pb, _ = self.module.predict_next(
                 self._prior_sh, self._prior_pa, self._prior_pb, last_action
@@ -971,14 +1315,69 @@ class LossyMultimodalBeliefFusion:
         else:
             p_sh, p_pa, p_pb = None, None, None
 
+        dev = raw_a.device
+        ga = (
+            torch.ones((bsz, 1), device=dev, dtype=torch.float32)
+            if gate_a is None
+            else gate_a.reshape(bsz, 1).to(torch.float32).clamp(0.0, 1.0)
+        )
+        gb = (
+            torch.ones((bsz, 1), device=dev, dtype=torch.float32)
+            if gate_b is None
+            else gate_b.reshape(bsz, 1).to(torch.float32).clamp(0.0, 1.0)
+        )
+
+        if c_eff is not None:
+            ra_use, rb_use, ga_use, gb_use = self._apply_cross_modal_huber_clip(
+                raw_a, raw_b, ga, gb, p_sh, c_eff
+            )
+        else:
+            ra_use, rb_use = raw_a, raw_b
+            ga_use, gb_use = ga.squeeze(-1), gb.squeeze(-1)
+            self.last_huber_weight_a = torch.ones((bsz,), device=dev, dtype=torch.float32)
+            self.last_huber_weight_b = torch.ones((bsz,), device=dev, dtype=torch.float32)
+            self.last_innovation_rms_a = torch.zeros((bsz,), device=dev, dtype=torch.float32)
+
+        if tare_free_air_b and self.module.priv_dim_b > 0 and self.accumulated_tare_steps_b < self.tare_steps:
+            z_sh_0, _, z_pb_0, _ = self.module.fuse_single_step(
+                ra_use,
+                rb_use,
+                gate_a=ga_use,
+                gate_b=gb_use,
+                prior_shared=p_sh,
+                prior_priv_a=p_pa,
+                prior_priv_b=None,
+                payload_tare_w_b=None,
+                update_ema=False,
+            )
+            rem = self.tare_steps - self.accumulated_tare_steps_b
+            self._tare_buf_sh.append(z_sh_0[:rem].detach().to(torch.float32))
+            self._tare_buf_res_pb.append(z_pb_0[:rem].detach().to(torch.float32))
+            self._tare_buf_gb.append(gb_use[:rem].reshape(-1, 1).detach().to(torch.float32))
+
+            sh_cat = torch.cat(self._tare_buf_sh, dim=0)
+            pb_cat = torch.cat(self._tare_buf_res_pb, dim=0)
+            gb_cat = torch.cat(self._tare_buf_gb, dim=0)
+            if float(gb_cat.sum().item()) >= 1.0:
+                phi_cat = self.module.compute_shared_basis(sh_cat)
+                self._payload_tare_w_b = _degree_weighted_tare_ridge_solve(
+                    phi_cat,
+                    pb_cat,
+                    gb_cat,
+                    shared_dim=self.module.shared_dim,
+                    lam=self.tare_ridge_lambda,
+                    base_w=self.module._ema_leak_w_b if self.module._has_ema else None,
+                )
+
         z_sh, z_pa, z_pb, z_full = self.module.fuse_single_step(
-            raw_a,
-            raw_b,
-            gate_a,
-            gate_b,
+            ra_use,
+            rb_use,
+            ga_use,
+            gb_use,
             prior_shared=p_sh,
             prior_priv_a=p_pa,
             prior_priv_b=p_pb,
+            payload_tare_w_b=self._payload_tare_w_b,
             update_ema=False,
         )
         self._prior_sh = z_sh

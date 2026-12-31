@@ -1,8 +1,8 @@
-"""Standalone lossy asymmetric multimodal JEPA factorization (`jepa-lossy-multimodal` v0.2.1).
+"""Standalone lossy asymmetric multimodal JEPA factorization (`jepa-lossy-multimodal` v0.3.0).
 
-Resolves the lossy partial-observability open problem in Balestriero & LeCun (Oct 2026, arXiv:2610.39302)
-by decomposing paired embeddings into a cross-predicted shared intersection plus nonlinearly residualized,
-precision-gated, action-conditioned modality-private complements.
+Resolves the lossy partial-observability open problem in Balestriero & LeCun (Oct 2026, arXiv:2610.39302 preprint)
+and pairs 20 Hz occlusion-clipped, payload-tared multimodal belief fusion above a deterministic 200 Hz
+`<= 8 N` force-admittance inner guard (Ma 2026, arXiv:2609.09597v2 preprint).
 """
 
 from .loss import (
@@ -12,9 +12,15 @@ from .loss import (
     compute_sensor_health_gate,
     rbf_hsic_independence_penalty,
 )
+from .reflex import (
+    ForceAdmittanceReflexGuard,
+    ForceReflexStepOutput,
+)
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 __all__ = [
+    "ForceAdmittanceReflexGuard",
+    "ForceReflexStepOutput",
     "LossyMultimodalBeliefFusion",
     "LossyMultimodalGramLoss",
     "LossyMultimodalOutput",
