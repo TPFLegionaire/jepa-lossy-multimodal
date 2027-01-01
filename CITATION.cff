@@ -6,6 +6,7 @@ authors:
   - family-names: "Boissiere"
     given-names: "Manuel"
 version: "0.5.1"
+doi: "10.5281/zenodo.25870856"
 date-released: "2027-01-01"
 license: "MIT"
 repository-code: "https://github.com/TPFLegionaire/jepa-lossy-multimodal"
@@ -24,5 +25,6 @@ preferred-citation:
     - family-names: "Boissiere"
       given-names: "Manuel"
   year: 2027
-  journal: "arXiv / Zenodo Technical Report"
-  url: "https://github.com/TPFLegionaire/jepa-lossy-multimodal/blob/main/paper/jepa_lossy_multimodal_paper.pdf"
+  journal: "Zenodo Preprint"
+  doi: "10.5281/zenodo.25870856"
+  url: "https://doi.org/10.5281/zenodo.25870856"

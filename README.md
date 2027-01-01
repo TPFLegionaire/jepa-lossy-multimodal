@@ -1,5 +1,6 @@
 # jepa-lossy-multimodal
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25870856.svg)](https://doi.org/10.5281/zenodo.25870856)
 [![Open Quickstart In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/lossy_multimodal_jepa_quickstart.ipynb)
 [![Open 2x2 Factorial Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx_pro_dinov2_b14_killgate.ipynb)
 [![Open v0.3.1 RTX 6000 MuJoCo Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v030_killgate.ipynb)
@@ -207,6 +208,7 @@ python benchmarks/run_g4_rtx3090_killgate.py --backbone vit_base_patch14_dinov2.
 
 ## Paper and citation (`v0.5.1`)
 
+- **Published Zenodo Preprint DOI:** [`10.5281/zenodo.25870856`](https://doi.org/10.5281/zenodo.25870856)
 - **Camera-ready technical paper (PDF):** [`paper/jepa_lossy_multimodal_paper.pdf`](paper/jepa_lossy_multimodal_paper.pdf)
 - **arXiv LaTeX manuscript & bibliography:** [`paper/main.tex`](paper/main.tex), [`paper/references.bib`](paper/references.bib), and [`paper/arxiv_submission.tar.gz`](paper/arxiv_submission.tar.gz)
 - **Citation & Zenodo DOI metadata:** [`CITATION.cff`](CITATION.cff) and [`.zenodo.json`](.zenodo.json)
@@ -215,8 +217,9 @@ python benchmarks/run_g4_rtx3090_killgate.py --backbone vit_base_patch14_dinov2.
 @article{boissiere2027lossymultimodal,
   title={Intersection-Complement Multimodal {JEPA} Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints},
   author={Boissiere, Manuel},
-  journal={Zenodo / arXiv Technical Report (jepa-lossy-multimodal v0.5.1)},
-  url={https://github.com/TPFLegionaire/jepa-lossy-multimodal},
+  journal={Zenodo Preprint},
+  doi={10.5281/zenodo.25870856},
+  url={https://doi.org/10.5281/zenodo.25870856},
   year={2027}
 }
 ```

@@ -27,6 +27,9 @@
             Lean 4.36.0: 4 Theorems (0 sorry)
           </span>
           <span class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            DOI: 10.5281/zenodo.25870856
+          </span>
+          <span class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
             Core Tests: 25/25 Passed
           </span>
         </div>
@@ -193,13 +196,28 @@
       </div>
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold">Ready-to-use Fork Push Commands (Run Only When Ready to Submit PR)</span>
-          <button type="button" data-copy="cmd-spt" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy</button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold">Live Branch Pushed (`ee408be`) — Copy PR Body &amp; Open Upstream PR</span>
+          <div class="flex gap-2">
+            <button type="button" data-copy="cmd-spt" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy PR Body</button>
+            <a href="https://github.com/galilai-group/stable-pretraining/compare/main...TPFLegionaire:stable-pretraining:feat/lossy-multimodal-jepa-loss?expand=1" target="_blank" rel="noopener" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">Open galilai-group PR &rarr;</a>
+          </div>
         </div>
-        <pre id="cmd-spt" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto">cd c:\JEPA_Colab_Engineering\stable-pretraining
-gh repo fork galilai-group/stable-pretraining --remote --remote-name fork
-git push -u fork feat/lossy-multimodal-jepa-loss</pre>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">Suggested Title: feat(losses): add single-collective LossyMultimodalJEPALoss for asymmetric multimodal SSL</div>
+        <pre id="cmd-spt" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto whitespace-pre-wrap">## Description
+
+Adds `LossyMultimodalJEPALoss` (`stable_pretraining.losses.LossyMultimodalJEPALoss`), an intersection-complement multimodal joint-embedding objective for paired views with asymmetric observability, intermittent sensor dropouts, and nonlinear shared-to-private leakage.
+
+- **Single-collective DDP parity:** Packs sanitized views, sensor validity gates, and calibration masks into one autograd-aware `all_gather` collective per forward step so variance-covariance moments, basis ridge solves, and `_innov_scale` update identically across DDP ranks.
+- **Zero host-CPU syncs &amp; O(1) width scaling:** Pure device tensor arithmetic (`0` `.item()` syncs on CUDA/CPU; precomputed `_pair_i`/`_pair_j` buffers for `torch.compile`), `1 / D` covariance scaling verified against collapse at `D = 192`, and exact `0.0` `NaN` dead-sensor gradient leakage.
+- **Technical report &amp; 5-seed benchmark (`[11, 23, 37, 53, 71]`):** Published Zenodo Preprint DOI `10.5281/zenodo.25870856` (https://doi.org/10.5281/zenodo.25870856; PDF: https://github.com/TPFLegionaire/jepa-lossy-multimodal/blob/main/paper/jepa_lossy_multimodal_paper.pdf). Achieves `0.9896 +- 0.0027` pose R2, `0.9092 +- 0.0216` private force R2 (vs `0.4806` `VICRegLoss`), and `0.0843 +- 0.0253` curved gravity leak R2 (vs `0.1678` linear split).
+
+## Checklist
+
+- [x] I have read the [**Contributing**](https://rbalestr-lab.github.io/stable-SSL.github.io/dev/contributing.html#) document.
+- [x] The documentation is up-to-date with the changes I made (`docs/source/api/losses.rst` and `docs/source/references.bib`).
+- [x] All tests passed (`test_lossy_multimodal_loss.py` and `test_loss_input_checks.py`), and additional code has been **covered with new tests**.
+- [x] I have added the PR to the [**RELEASES.rst**](../RELEASES.rst) file.</pre>
       </div>
     </section>
 
@@ -248,13 +266,36 @@ git push -u fork feat/lossy-multimodal-jepa-loss</pre>
       </div>
 
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold">Ready-to-use Fork Push Commands (Run Only When Ready to Submit PR)</span>
-          <button type="button" data-copy="cmd-ll" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy</button>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-semibold">Live Branch Pushed (`2a9cd92`) — Copy 4-Lock PR Body &amp; Open Upstream PR</span>
+          <div class="flex gap-2">
+            <button type="button" data-copy="cmd-ll" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy PR Body</button>
+            <a href="https://github.com/WayneJin0918/LatentLab/compare/main...TPFLegionaire:LatentLab:feat/lossy-multimodal-and-collinearity-breaker?expand=1" target="_blank" rel="noopener" class="px-2.5 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium">Open LatentLab PR &rarr;</a>
+          </div>
         </div>
-        <pre id="cmd-ll" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto">cd c:\JEPA_Colab_Engineering\LatentLab
-gh repo fork WayneJin0918/LatentLab --remote --remote-name fork
-git push -u fork feat/lossy-multimodal-and-collinearity-breaker</pre>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">Suggested Title: feat(multimodal): add lossy multimodal JEPA, collinearity deconfounding, and 4-Lock v28 benchmark</div>
+        <pre id="cmd-ll" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto whitespace-pre-wrap">## Summary
+
+Contributes `latentlab/models/lossy_multimodal_jepa.py` (`lossy_multimodal_jepa_loss`, `fit_deconfounded_translational_increment`, `PrecisionGatedResidualForecaster`) and 5-seed CPU-fast 4-Lock diagnostic `scripts/repro/run_v28_lossy_multimodal_and_collinearity_breaker.py` (Zenodo Preprint DOI: https://doi.org/10.5281/zenodo.25870856):
+- Lifts private contact wrench R2 from `0.0912 +- 0.0256` (symmetric JEPA) to `0.8834 +- 0.0729` while halving free-air curved gravity leakage vs linear splitting (`0.0885` vs `0.1758`).
+- Eliminates closed-loop demonstration (`u_t = -K_p p_t`) action-Jacobian sign inversion (`100.0% +- 0.0%` positive causal diagonal vs `0.0%` symmetric / `6.7%` linear naive level regression) and achieves exact `0.0000` zero-command gripper drift.
+
+- [x] **Question 1 (`Why JEPA?`)** — New "JEPA-Breaker" probe, fair external baseline adapter, `&lt;3 ms` compiled CEM (`NEXT-05`), or `PLUGIN-01`
+- [x] **Question 2 (`What JEPA?`)** — Next-gen architecture fix
+- [ ] **Community Co-Scaling (`SCALE-01`-`SCALE-04`)**
+- [x] **Clean Negative Result / Repo Hygiene / Docs / Tests**
+
+## 4-Lock Fair Comparison Disclosure
+- **Lock 1 · Budget &amp; Seeds:** Locked `512` train + `256` eval transitions/seed, `160` updates, seeds `[11, 23, 37, 53, 71]`
+- **Lock 2 · Provenance Tag:** `From-Scratch JEPA` (equal `D = 12` latent budget, identical 2-layer SiLU encoders)
+- **Lock 3 · Speed + Safety + Collapse Accounting:** `1.90-14.82 ms/step`, `0` NaN crashes, `CollapseGuard().inspect(...)` `healthy: true` (`mean_std ~ 1.01`, `eRank ~ 10.6`, `fake_erank_trap: false`)
+- **Lock 4 · Raw JSON Output:** `benchmarks/v28_lossy_multimodal_and_collinearity_breaker.json`
+
+## Pre-Submit Checklist
+- [x] `ruff check` passes with 0 errors on all touched files
+- [x] `pytest -v tests/test_lossy_multimodal_jepa.py tests/test_anti_collapse_zoo.py` passes on CPU
+- [x] No hardcoded personal paths
+- [x] No model checkpoints, `data_cache/`, or large videos committed</pre>
       </div>
     </section>
 
@@ -289,8 +330,9 @@ git push -u fork feat/lossy-multimodal-and-collinearity-breaker</pre>
         <pre id="bib-entry" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto">@article{boissiere2027lossymultimodal,
   title={Intersection-Complement Multimodal {JEPA} Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints},
   author={Boissiere, Manuel},
-  journal={Zenodo / arXiv Technical Report (jepa-lossy-multimodal v0.5.1)},
-  url={https://github.com/TPFLegionaire/jepa-lossy-multimodal},
+  journal={Zenodo Preprint},
+  doi={10.5281/zenodo.25870856},
+  url={https://doi.org/10.5281/zenodo.25870856},
   year={2027}
 }</pre>
       </div>
