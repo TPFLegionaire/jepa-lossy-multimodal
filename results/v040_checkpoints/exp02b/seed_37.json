@@ -1,0 +1,30 @@
+{
+  "version": "0.4.0",
+  "experiment": "exp02b",
+  "seed": 37,
+  "saved_at_unix": 1798759886.553,
+  "elapsed_sec": 62.98,
+  "methods": {
+    "v021_empty_gripper_calib": {
+      "unedited_post_lift_free_air_bias_n": 3.215602477391561,
+      "loaded_wrench_rmse_n": 2.5000710010528566,
+      "active_contact_wrench_r2": -1.0932761254229009,
+      "ep1_loaded_wrench_rmse_n": 2.5684202710787454,
+      "ep5_loaded_wrench_rmse_n": 2.407615840435028
+    },
+    "online_sgd_ttt": {
+      "unedited_post_lift_free_air_bias_n": 2.066760603586833,
+      "loaded_wrench_rmse_n": 1.487848432858785,
+      "active_contact_wrench_r2": 0.18918538001714744,
+      "ep1_loaded_wrench_rmse_n": 1.8429293036460876,
+      "ep5_loaded_wrench_rmse_n": 2.0082088808218637
+    },
+    "exp02b_zero_grad_10step_tare": {
+      "unedited_post_lift_free_air_bias_n": 1.83199516137441,
+      "loaded_wrench_rmse_n": 1.3103277037541072,
+      "active_contact_wrench_r2": 0.4631220137903173,
+      "ep1_loaded_wrench_rmse_n": 1.2434542030096054,
+      "ep5_loaded_wrench_rmse_n": 1.4934445321559906
+    }
+  }
+}

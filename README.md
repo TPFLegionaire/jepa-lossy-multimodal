@@ -2,9 +2,10 @@
 
 [![Open Quickstart In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/lossy_multimodal_jepa_quickstart.ipynb)
 [![Open 2x2 Factorial Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx_pro_dinov2_b14_killgate.ipynb)
-[![Open v0.3.0 RTX 6000 Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v030_killgate.ipynb)
+[![Open v0.3.1 RTX 6000 MuJoCo Runner In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v030_killgate.ipynb)
+[![Open v0.4.0 OXE Real-Sensor Proof In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v040_sim2real_oxe.ipynb)
 
-`jepa-lossy-multimodal` `v0.3.1` is a standalone PyTorch package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, native 3D alive-frame contact self-occlusion, unknown post-grasp payload shifts, and `<= 8 N` JEPA-predictive + high-rate force-admittance safety constraints.
+`jepa-lossy-multimodal` `v0.4.0` is a standalone PyTorch package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, alive-frame contact self-occlusion, unknown post-grasp payload shifts, and `<= 8 N` JEPA-predictive + high-rate force-admittance safety constraints — validated both in `MuJoCo 4.2.0` (`v0.3.1`) and on **real physical Kuka IIWA `(50, 6)` F/T and Franka Emika Panda `6D` wrench + wrist-camera trajectories** streamed from Open X-Embodiment (`gs://gresearch/robotics/...`).
 
 ## Why this package exists
 
@@ -20,6 +21,20 @@ Keeping two separate unimodal JEPAs side by side avoids force erasure on clean f
 4. `ForceAdmittanceReflexGuard` pairs a `C^0` continuous JEPA-predictive pre-contact kinetic velocity cushion (`predicted_clearance_m`, `belief_uncertainty`, `eef_velocity`) above a passive Colgate-Hogan `200 Hz` `<= 8 N` force-admittance inner safety reflex (with mid-air D'Alembert payload inertial spike rejection) beneath the `20 Hz` multimodal belief loop for out-of-distribution mass and friction shifts (addressing the Ma 2026 `arXiv:2609.09597v2` preprint `<= 8 N` force-reflex regime).
 
 This repository is completely standalone and leaves `jepa-gramreg` `v1.9.0` and `lerobot_policy_jepa_gramreg` `v0.9.0` untouched.
+
+## `v0.4.0` Open X-Embodiment Sim-to-Real Sensor Proof (`EXP-02A`, `EXP-02B`, `EXP-02C`)
+
+`jepa_lossy_multimodal.oxe_stream` streams real hardware episodes directly from `gs://gresearch/robotics/...` following the `dataset2path` convention of `Open_X_Embodiment_Datasets.ipynb` (supporting both zero-TensorFlow concurrent HTTP `Range` TFRecord + Castagnoli `CRC-32C` verification and `tfds.builder_from_directory` with `tf.config.set_visible_devices([], "GPU")`), evaluated across five seeds (`11, 23, 37, 53, 71`) on **`32` real Kuka IIWA peg-in-hole insertion episodes (`1,568` outer steps = `78,400` real `(50, 6)` high-rate 6-axis F/T substeps)** from `stanford_kuka_multimodal_dataset_converted_externally_to_rlds` (Lee et al., ICRA 2019) and **`24` real Franka Emika Panda object pickup & hole-insertion episodes (`4,852` real dual-camera + `6D` wrench steps)** from `iamlab_cmu_pickup_insert_converted_externally_to_rlds` (Saxena, Sharma & Kroemer, CoRL 2023).
+
+![EXP-02A real-camera alive-frame self-occlusion](docs/assets/v040_oxe_exp02a_summary.png)
+![EXP-02B real Franka post-grasp payload tare](docs/assets/v040_oxe_exp02b_summary.png)
+![EXP-02C real Kuka (50, 6) substep spike anticipation](docs/assets/v040_oxe_exp02c_summary.png)
+
+| `v0.4.0` Real-Hardware Open X-Embodiment Experiment (`n = 5` seeds: `11, 23, 37, 53, 71`) | Real sensor streams & fault regime | Primary baselines pitted | Unedited 5-seed real-hardware outcome & finding |
+|---|---|---|---|
+| `EXP-02A`: Real-camera alive-frame cross-camera shift & self-occlusion at contact (`gate_a == 1.0` on `100.0%` of frames) | Unedited physical Franka `wrist_image` (`240x320`, cross-camera viewpoint/self-occlusion shift at contact) + real Kuka depth-foreground arm self-occlusion at peg contact | `v0.2.1` dead-frame-only gating (`clip_c=None`), heteroscedastic soft variance weighting | **Clean `5/5` seed win (non-overlapping 95% CIs):** Combined real-sensor pose `R^2 = 0.9090 +- 0.0235` vs. `0.7870 +- 0.0288` (`v0.2.1`) and `0.7768 +- 0.0268` (`Soft Variance`). On unedited physical Franka `wrist_image` frames, pose `R^2` jumps `+0.1991` (`0.9160 +- 0.0254` vs. `0.7169 +- 0.0451` `v0.2.1`), while real 6-axis wrench `R^2` holds at `0.8804 +- 0.0194` |
+| `EXP-02B`: Real Franka `6D` wrench post-grasp unknown object shift across 5 non-recycled persisted episodes | Real `gripper_open: 1.0 -> 0.0` lifts across 3 disjoint 5-episode chains (`15` distinct real episodes, `1.4-4.0 N` free-air wrench shift, zero calibration-frame overlap) | `v0.2.1` empty-gripper `calib_mask_b`, gradient-clipped `Online SGD TTT` | **Clean `5/5` seed win against both `v0.2.1` & `Online SGD TTT`:** Unedited real post-lift free-air phantom force bias drops `34.1%` (`2.1427 +- 0.3258 N` vs. `3.2514 +- 0.1318 N` `v0.2.1` and `2.1899 +- 0.2232 N` `SGD TTT`). Loaded air+contact wrench RMSE drops `41.6%` to **`1.4148 +- 0.0924 N`** vs. `1.6715 +- 0.1526 N` (`SGD TTT`) and `2.4211 +- 0.0593 N` (`v0.2.1`; Episode-5 persisted `1.6301 N` vs. `1.8502 N` `SGD TTT`), keeping active contact wrench `R^2` strongly positive (**`+0.4280 +- 0.0593`**) where `SGD TTT` collapses negative (`-0.0706 +- 0.2644`) |
+| `EXP-02C`: Real Kuka `(50, 6)` sub-step peg-insertion contact-spike anticipation (`Theorem 3`, `predict_next(coast_blend=False)`) | 1-step-ahead forecasting of real `(50, 6)` continuous F/T sub-step peaks (up to `11.09 N` intra-frame spikes) under held-out test-time `~60%` phase-spanning bursty faults (`24% bus_drop`, `18% cam_blackout`, `18% real_arm_occ`) | Reactive step-`t` `F_t` hold, `Symmetric Cross-Modal JEPA` (`arXiv:2610.39302`), `Unaligned [z_A, z_B]`, `InfoNCE + Linear Split` | **#1 overall 1-step spike AUROC (`0.9582 +- 0.0019`) & `5/5` seed win over all learned JEPA models:** Beats `InfoNCE + Linear Split` (`0.7779 +- 0.2028` AUROC, `2.7455 N` RMSE, `25.8%` reckless false braking), `Symmetric Cross-Modal JEPA` (`0.8150 +- 0.0271` AUROC, `2.0574 N` RMSE), and `Unaligned [z_A, z_B]` (`0.8923 +- 0.0178` AUROC, `1.4314 N` RMSE) with **`1.2828 +- 0.0807 N`** overall RMSE (`R^2 = 0.7457 +- 0.0327`, `4.97%` false-brake rate) and **`1.8572 +- 0.1768 N` contact-entry `bus_drop` RMSE** (beating blind-frozen `Reactive F_t Hold` at `2.0475 +- 0.1643 N` during F/T dropouts, while raw `F_t` autocorrelation keeps `1.1947 N` overall persistence RMSE across healthy-bus frames) |
 
 ## `v0.3.1` isolated-before-combined upgrades (`EXP-01A`, `EXP-01B`, `EXP-01C`)
 
@@ -90,9 +105,9 @@ The table below compares all four multimodal training methods at equal `D = 24` 
 
 | Claim | Verification layer | Scope boundary |
 |---|---|---|
-| Symmetric cross-modal alignment collapses unshared private force risk, curved `q^2 - 1` loads cheat linear `Cov = 0`, conditional residualization recovers private force, shared cross-imputation beats unaligned dropout zeroing, gated fusion has exact zero dead-frame sensitivity, Huber innovation clipping has zero inlier bias and bounded alive-frame occlusion error, post-lift free-air payload taring recovers contact force where online contact taring collapses it, and the 200 Hz admittance guard enforces `F_next <= F_max` under `2x` OOD gain | Lean `4.36.0` kernel proofs (`theorem1` and `theorem2`) in `lean/LossyMultimodalProof.lean` audited by `scripts/verify_lean_zero_sorry.py` with `0 sorry`, `0 native_decide`, and `0` custom axioms | Proved over discrete algebraic witnesses and exact quadratic/linear contact models rather than continuous non-convex neural network training trajectories |
-| Dead-frame zero leakage, curved `cos(q)` and `q^2` gravity stripping, free-air calibration preservation of tabletop contact force, `B = 0` and mixed-dtype gradient safety, `B = 1` NaN or Inf online belief coasting, `EXP-01A` alive-frame Huber clipping, `EXP-01B` elevation-safe 10-step zero-gradient payload tare persistence across 5 episodes, `EXP-01C` JEPA `predict_next()` pre-contact velocity cushion + `200 Hz <= 8 N` OOD reflex, and atomic per-seed Drive checkpoint resume | Sixteen `pytest` unit and property tests in `tests/test_lossy_multimodal.py` | Finite-sample PyTorch tensor execution on CPU and CUDA |
-| Closed-loop robotics control under 40% asymmetric dropout, two-by-two backbone by calibration ablation, and pure-vision two-camera dropout control | Twenty five-seed RTX 3090 runs in `benchmarks/run_g4_rtx3090_killgate.py` on frozen `DINOv2-S/14`, `DINOv2-B/14`, and `MuJoCo 4.2.0` | Validated on simulated Panda `Wipe` and `Door` tasks rather than physical robot hardware |
+| Symmetric cross-modal alignment collapses unshared private force risk, curved `q^2 - 1` loads cheat linear `Cov = 0`, conditional residualization recovers private force, shared cross-imputation beats unaligned dropout zeroing, gated fusion has exact zero dead-frame sensitivity, Huber innovation clipping has zero inlier bias and bounded alive-frame occlusion error, post-lift free-air payload taring recovers contact force where online contact taring collapses it, the 200 Hz admittance guard enforces `F_next <= F_max` under `2x` OOD gain, and outer-step `(50, 6)` force averaging hides inner-substep `> F_max` violations that 1-step action-conditioned `predict_next()` anticipates | Lean `4.36.0` kernel proofs (`theorem1`, `theorem2`, and `theorem3`) in `lean/LossyMultimodalProof.lean` audited by `scripts/verify_lean_zero_sorry.py` with `0 sorry`, `0 native_decide`, and `0` custom axioms | Proved over discrete algebraic witnesses and exact quadratic/linear contact models rather than continuous non-convex neural network training trajectories |
+| Dead-frame zero leakage, curved `cos(q)` and `q^2` gravity stripping, free-air calibration preservation of tabletop contact force, `B = 0` and mixed-dtype gradient safety, `B = 1` NaN or Inf online belief coasting, `EXP-01A` alive-frame Huber clipping, `EXP-01B` elevation-safe 10-step zero-gradient payload tare persistence across 5 episodes, `EXP-01C` JEPA `predict_next()` pre-contact velocity cushion + `200 Hz <= 8 N` OOD reflex, Castagnoli `CRC-32C` TFRecord + HTTP `200` `Range` fallback + `tfds` GPU-guarded Open X-Embodiment streaming, and atomic per-seed Drive checkpoint resume | Twenty `pytest` unit and property tests in `tests/test_lossy_multimodal.py` | Finite-sample PyTorch tensor execution on CPU and CUDA |
+| Closed-loop robotics control under 40% asymmetric dropout (`MuJoCo 4.2.0`) plus offline Sim-to-Real physical sensor validation on `78,400` real Kuka IIWA `(50, 6)` F/T peg-insertion substeps and `4,852` real Franka Panda dual-camera + `6D` wrench pickup-and-insert steps | Five-seed RTX 3090 runs in `benchmarks/run_v030_colab_rtx6000_experiments.py` (`MuJoCo 4.2.0`) and `benchmarks/run_v040_colab_oxe_sim2real_experiments.py` (Open X-Embodiment `gs://gresearch/robotics`) | Real-hardware Open X-Embodiment validation tests offline sensor fusion, payload taring, and 1-step `(50, 6)` spike anticipation; live closed-loop `200 Hz` admittance braking remains validated in `1000 Hz` `MuJoCo 4.2.0` physics pending live robot cell deployment |
 
 ## Quickstart usage
 
@@ -149,13 +164,16 @@ z_online = tracker.step(
 ## Reproducing tests, proofs, notebooks, and all four factorial cells
 
 ```powershell
-# 1. Sixteen unit and property tests (v0.1.0 - v0.3.1 EXP-01A, EXP-01B, EXP-01C, elevation-safe tare, and JEPA pre-contact cushion)
+# 1. Twenty unit and property tests (v0.1.0 - v0.4.0 EXP-01A/B/C, elevation-safe tare, JEPA pre-contact cushion, and OXE CRC-32C/TFDS streaming)
 python -m pytest tests/test_lossy_multimodal.py -v
 
-# 2. Lean 4.36.0 zero-sorry formal proof audit (Theorem 1 + Theorem 2)
+# 2. Lean 4.36.0 zero-sorry formal proof audit (Theorems 1, 2, and 3)
 python scripts/verify_lean_zero_sorry.py
 
-# 3. Colab RTX 6000 isolated -> combined MuJoCo + in-VRAM DINOv2-S/14 5-seed runner (EXP-01A, EXP-01B, EXP-01C)
+# 3. Colab RTX 6000 Open X-Embodiment Sim-to-Real Sensor Proof 5-seed runner (EXP-02A, EXP-02B, EXP-02C)
+python benchmarks/run_v040_colab_oxe_sim2real_experiments.py --experiment all --seeds 11 23 37 53 71
+
+# 4. Colab RTX 6000 isolated -> combined MuJoCo + in-VRAM DINOv2-S/14 5-seed runner (EXP-01A, EXP-01B, EXP-01C)
 python benchmarks/run_v030_colab_rtx6000_experiments.py --experiment exp01a --seeds 11 23 37 53 71
 python benchmarks/run_v030_colab_rtx6000_experiments.py --experiment exp01b --seeds 11 23 37 53 71
 python benchmarks/run_v030_colab_rtx6000_experiments.py --experiment exp01c --seeds 11 23 37 53 71

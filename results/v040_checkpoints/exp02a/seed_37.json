@@ -1,0 +1,33 @@
+{
+  "version": "0.4.0",
+  "experiment": "exp02a",
+  "seed": 37,
+  "saved_at_unix": 1798742882.02,
+  "elapsed_sec": 80.36,
+  "methods": {
+    "v021_dead_frame_only": {
+      "occluded_contact_pose_r2": 0.8001980105260755,
+      "franka_real_wrist_cam_pose_r2": 0.7297371767036569,
+      "kuka_real_depth_occ_pose_r2": 0.8706588443484942,
+      "occluded_contact_wrench_r2": 0.8492321641706564,
+      "clean_unoccluded_pose_r2": 0.8122154349315496,
+      "alive_gate_a_rate_pct": 100.0
+    },
+    "soft_variance_weighting": {
+      "occluded_contact_pose_r2": 0.7838401361301455,
+      "franka_real_wrist_cam_pose_r2": 0.7088147538838073,
+      "kuka_real_depth_occ_pose_r2": 0.8588655183764835,
+      "occluded_contact_wrench_r2": 0.8405101061082646,
+      "clean_unoccluded_pose_r2": 0.7930666890042636,
+      "alive_gate_a_rate_pct": 100.0
+    },
+    "exp02a_huber_clip": {
+      "occluded_contact_pose_r2": 0.9270779306729264,
+      "franka_real_wrist_cam_pose_r2": 0.9340253821520027,
+      "kuka_real_depth_occ_pose_r2": 0.9201304791938503,
+      "occluded_contact_wrench_r2": 0.9027961395413251,
+      "clean_unoccluded_pose_r2": 0.895153416691312,
+      "alive_gate_a_rate_pct": 100.0
+    }
+  }
+}
