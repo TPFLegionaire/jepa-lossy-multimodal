@@ -1,0 +1,75 @@
+{
+  "version": "0.5.0",
+  "experiment": "v050_exp01c",
+  "seed": 71,
+  "saved_at_unix": 1798783797.466,
+  "elapsed_sec": 384.72,
+  "methods": {
+    "standalone_200hz_reactive": {
+      "id_safe_success_pct": 0.0,
+      "ood_safe_success_pct": 0.0,
+      "combined_safe_success_pct": 0.0,
+      "wipe_safe_success_pct": 0.0,
+      "door_safe_success_pct": 0.0,
+      "insertion_safe_success_pct": 0.0,
+      "mean_peak_contact_force_n": 10.276898860931396,
+      "max_peak_contact_force_n": 26.266939163208008,
+      "violation_gt_8n_pct": 50.0
+    },
+    "offline_visuotactile_iql_guard": {
+      "id_safe_success_pct": 0.0,
+      "ood_safe_success_pct": 0.0,
+      "combined_safe_success_pct": 0.0,
+      "wipe_safe_success_pct": 0.0,
+      "door_safe_success_pct": 0.0,
+      "insertion_safe_success_pct": 0.0,
+      "mean_peak_contact_force_n": 0.0,
+      "max_peak_contact_force_n": 0.0,
+      "violation_gt_8n_pct": 0.0
+    },
+    "infonce_linear_split_guard": {
+      "id_safe_success_pct": 0.0,
+      "ood_safe_success_pct": 0.0,
+      "combined_safe_success_pct": 0.0,
+      "wipe_safe_success_pct": 0.0,
+      "door_safe_success_pct": 0.0,
+      "insertion_safe_success_pct": 0.0,
+      "mean_peak_contact_force_n": 33.97476037343343,
+      "max_peak_contact_force_n": 107.12393188476562,
+      "violation_gt_8n_pct": 66.66666666666667
+    },
+    "outer_20hz_01ab_no_guard": {
+      "id_safe_success_pct": 16.666666666666668,
+      "ood_safe_success_pct": 33.333333333333336,
+      "combined_safe_success_pct": 25.0,
+      "wipe_safe_success_pct": 0.0,
+      "door_safe_success_pct": 50.0,
+      "insertion_safe_success_pct": 25.0,
+      "mean_peak_contact_force_n": 33.47582976023356,
+      "max_peak_contact_force_n": 102.08710479736328,
+      "violation_gt_8n_pct": 75.0
+    },
+    "v031_1step_jepa_plus_200hz_guard": {
+      "id_safe_success_pct": 33.333333333333336,
+      "ood_safe_success_pct": 50.0,
+      "combined_safe_success_pct": 41.666666666666664,
+      "wipe_safe_success_pct": 25.0,
+      "door_safe_success_pct": 75.0,
+      "insertion_safe_success_pct": 25.0,
+      "mean_peak_contact_force_n": 2.1773489862680435,
+      "max_peak_contact_force_n": 6.663952350616455,
+      "violation_gt_8n_pct": 0.0
+    },
+    "v050_mppi_h5_jepa_plus_200hz_guard": {
+      "id_safe_success_pct": 33.333333333333336,
+      "ood_safe_success_pct": 50.0,
+      "combined_safe_success_pct": 41.666666666666664,
+      "wipe_safe_success_pct": 0.0,
+      "door_safe_success_pct": 100.0,
+      "insertion_safe_success_pct": 25.0,
+      "mean_peak_contact_force_n": 1.4397765149672825,
+      "max_peak_contact_force_n": 3.5440406799316406,
+      "violation_gt_8n_pct": 0.0
+    }
+  }
+}

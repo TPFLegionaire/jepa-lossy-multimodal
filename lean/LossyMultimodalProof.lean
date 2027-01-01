@@ -348,4 +348,102 @@ theorem theorem3_v040_sim2real_substep_anticipation_verified : LossyMultimodalV0
   exact ⟨part9a_substep_averaging_blindness, part9b_jepa_predict_next_anticipates_spike,
          part9c_collapsed_jepa_spike_forecast_regret⟩
 
+theorem part10a_dead_bus_residual_invariance
+    (xi1 xi2 wLive wJepa deltaHat fJepa : Int) :
+    PrecisionGatedResidualNumerator 0 wLive wJepa xi1 deltaHat fJepa =
+      PrecisionGatedResidualNumerator 0 wLive wJepa xi2 deltaHat fJepa ∧
+    PrecisionGatedResidualNumerator 0 wLive wJepa xi1 deltaHat fJepa =
+      (wLive + wJepa) * fJepa := by
+  unfold PrecisionGatedResidualNumerator
+  simp only [Int.zero_mul, Int.zero_add, Int.sub_zero, Int.one_mul, and_self]
+
+theorem part10b_healthy_bus_residual_dominates_bottleneck_and_reactive
+    (fBase deltaImpact wLive wJepa : Int)
+    (hfb : fBase ≠ 0)
+    (hdi : deltaImpact ≠ 0)
+    (hwl : 0 < wLive)
+    (hwj : 0 < wJepa) :
+    let fTrueNext := fBase + deltaImpact
+    let errReact := ReactiveHoldNextForcePred fBase - fTrueNext
+    let errPureScaled := (wLive + wJepa) * (deltaImpact - fTrueNext)
+    let errFusedScaled := PrecisionGatedResidualNumerator 1 wLive wJepa fBase deltaImpact deltaImpact -
+                          (wLive + wJepa) * fTrueNext
+    0 < errReact * errReact ∧
+    0 < (deltaImpact - fTrueNext) * (deltaImpact - fTrueNext) ∧
+    (fBase + deltaImpact) - fTrueNext = 0 ∧
+    errFusedScaled * errFusedScaled < errPureScaled * errPureScaled := by
+  dsimp only
+  unfold ReactiveHoldNextForcePred PrecisionGatedResidualNumerator
+  have hreact_eq : fBase - (fBase + deltaImpact) = -deltaImpact := by omega
+  have hpure_diff : deltaImpact - (fBase + deltaImpact) = -fBase := by omega
+  rw [hreact_eq, hpure_diff, Int.neg_mul_neg deltaImpact deltaImpact, Int.neg_mul_neg fBase fBase]
+  have hdi_sq : 0 < deltaImpact * deltaImpact := sq_pos_of_ne_zero deltaImpact hdi
+  have hfb_sq : 0 < fBase * fBase := sq_pos_of_ne_zero fBase hfb
+  have hfused_eq :
+      (1 * (wLive * (fBase + deltaImpact) + wJepa * deltaImpact) +
+       (1 - 1) * ((wLive + wJepa) * deltaImpact)) -
+      (wLive + wJepa) * (fBase + deltaImpact) = -(wJepa * fBase) := by
+    simp only [Int.one_mul, Int.sub_self, Int.zero_mul, Int.add_zero, Int.add_mul, Int.mul_add]
+    omega
+  have hpure_scaled_eq : (wLive + wJepa) * (-fBase) = -((wLive + wJepa) * fBase) := Int.mul_neg (wLive + wJepa) fBase
+  rw [hfused_eq, hpure_scaled_eq,
+      Int.neg_mul_neg (wJepa * fBase) (wJepa * fBase),
+      Int.neg_mul_neg ((wLive + wJepa) * fBase) ((wLive + wJepa) * fBase)]
+  have hdiff_factor :
+      ((wLive + wJepa) * fBase) * ((wLive + wJepa) * fBase) - (wJepa * fBase) * (wJepa * fBase) =
+      (wLive * (wLive + 2 * wJepa)) * (fBase * fBase) := by
+    have h1 : ((wLive + wJepa) * fBase) * ((wLive + wJepa) * fBase) =
+              ((wLive + wJepa) * (wLive + wJepa)) * (fBase * fBase) := by
+      simp only [Int.mul_left_comm, Int.mul_comm]
+    have h2 : (wJepa * fBase) * (wJepa * fBase) = (wJepa * wJepa) * (fBase * fBase) := by
+      simp only [Int.mul_left_comm, Int.mul_comm]
+    rw [h1, h2, ← Int.sub_mul]
+    have hw_expand : (wLive + wJepa) * (wLive + wJepa) - wJepa * wJepa = wLive * (wLive + 2 * wJepa) := by
+      have h2w : wLive * (2 * wJepa) = 2 * (wLive * wJepa) := by
+        rw [← Int.mul_assoc, Int.mul_comm wLive 2, Int.mul_assoc]
+      simp only [Int.add_mul, Int.mul_add, Int.mul_comm wJepa wLive, h2w]
+      omega
+    rw [hw_expand]
+  have hw_factor_pos : 0 < wLive * (wLive + 2 * wJepa) := Int.mul_pos hwl (by omega)
+  have hgap_pos : 0 < (wLive * (wLive + 2 * wJepa)) * (fBase * fBase) := Int.mul_pos hw_factor_pos hfb_sq
+  exact ⟨hdi_sq, hfb_sq, by omega, by omega⟩
+
+theorem part10c_horizon_funnel_beats_myopic_collar_plunge
+    (x0 zCollar wPos wCollar : Int)
+    (hx0 : 0 < x0)
+    (hzc : 0 < zCollar)
+    (hwp : 0 < wPos)
+    (_hwc : 0 ≤ wCollar) :
+    let stagedCost := TwoStepCollarFunnelCost 0 zCollar 0 0 zCollar wPos wCollar
+    let jammedMyopicCost := TwoStepCollarFunnelCost x0 zCollar x0 zCollar zCollar wPos wCollar
+    let prematurePlungeCost := TwoStepCollarFunnelCost x0 0 0 0 zCollar wPos wCollar
+    stagedCost < jammedMyopicCost ∧
+    (wPos * zCollar ≤ wCollar * x0 → stagedCost < prematurePlungeCost) := by
+  dsimp only
+  unfold TwoStepCollarFunnelCost CollarFunnelStepCost
+  have hsub_self : zCollar - zCollar = 0 := Int.sub_self zCollar
+  have hsub_zero : zCollar - 0 = zCollar := Int.sub_zero zCollar
+  rw [hsub_self, hsub_zero]
+  simp only [Int.mul_zero, Int.zero_mul, Int.add_zero, Int.zero_add, Int.mul_add]
+  have hx0_sq : 0 < x0 * x0 := Int.mul_pos hx0 hx0
+  have hzc_sq : 0 < zCollar * zCollar := Int.mul_pos hzc hzc
+  have hpos_x : 0 < wPos * (x0 * x0) := Int.mul_pos hwp hx0_sq
+  have hpos_z : 0 < wPos * (zCollar * zCollar) := Int.mul_pos hwp hzc_sq
+  constructor
+  · omega
+  · intro hstiff
+    have hmul_zc : (wPos * zCollar) * zCollar ≤ (wCollar * x0) * zCollar :=
+      Int.mul_le_mul_of_nonneg_right hstiff (Int.le_of_lt hzc)
+    have hassoc1 : (wPos * zCollar) * zCollar = wPos * (zCollar * zCollar) := Int.mul_assoc wPos zCollar zCollar
+    rw [hassoc1] at hmul_zc
+    omega
+
+/-- Master kernel-verified theorem for `jepa-lossy-multimodal` v0.5.0 precision-gated residual spike
+    forecasting and multi-step collar-funnel latent world-model MPC. -/
+theorem theorem4_v050_gate_anchored_residual_and_horizon_mpc_verified : LossyMultimodalV050ResidualAndMpcSpec := by
+  unfold LossyMultimodalV050ResidualAndMpcSpec
+  exact ⟨part10a_dead_bus_residual_invariance,
+         part10b_healthy_bus_residual_dominates_bottleneck_and_reactive,
+         part10c_horizon_funnel_beats_myopic_collar_plunge⟩
+
 end LossyMultimodalJEPA

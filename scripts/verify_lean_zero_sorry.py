@@ -35,6 +35,11 @@ AUDITED_DECLARATIONS: list[tuple[str, str, str]] = [
         "LossyMultimodalProof.lean",
         "LossyMultimodalJEPA.theorem3_v040_sim2real_substep_anticipation_verified",
     ),
+    (
+        "Theorem 4 (v0.5.0 Precision-Gated Residual Spike Forecaster & Multi-Step Collar-Funnel Latent World-Model MPC)",
+        "LossyMultimodalProof.lean",
+        "LossyMultimodalJEPA.theorem4_v050_gate_anchored_residual_and_horizon_mpc_verified",
+    ),
 ]
 
 

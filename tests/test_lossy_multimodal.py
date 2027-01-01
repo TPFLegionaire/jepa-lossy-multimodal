@@ -1853,10 +1853,12 @@ def test_v040_colab_oxe_runner_atomic_resume_and_dual_backend_tfds_gpu_guard() -
     assert calls[4] == ("builder_from_directory", f"gs://gresearch/robotics/{IAMLAB_CMU_PICKUP_INSERT_DATASET}/0.1.0")
 
     with tempfile.TemporaryDirectory() as tmp_dir:
+        from jepa_lossy_multimodal import __version__ as pkg_version
+
         store = runner_v040.AtomicPerSeedCheckpointStore(pathlib.Path(tmp_dir))
         store.save_seed("exp02c", 11, {"elapsed_sec": 1.2, "methods": {"v040_jepa_predict_next": {"auroc": 0.91}}})
         loaded = store.load_seed("exp02c", 11)
-        assert loaded is not None and loaded["version"] == "0.4.0"
+        assert loaded is not None and loaded["version"] == pkg_version
 
 
 def test_v040_oxe_http200_range_fallback_and_preinitialized_tf_runtime_guard(monkeypatch) -> None:
@@ -1942,6 +1944,310 @@ def test_v040_oxe_http200_range_fallback_and_preinitialized_tf_runtime_guard(mon
             1, backend="tfds", tf_module=_AlreadyInitTF, tfds_module=_MockTFDS
         )
     assert len(eps) == 1 and eps[0].num_steps == 2
+
+
+def test_v050_precision_gated_residual_forecaster_dead_bus_nan_immunity_and_dominance() -> None:
+    """Verifies `PrecisionGatedResidualSpikeForecaster` (`v0.5.0` Theorem 4a/4b):
+    (1) When `gate_b == 0` (`bus_drop`), `NaN`, `Inf`, or arbitrary corrupted `f_obs_t` packets are masked BEFORE
+        arithmetic and produce exact `0.00e+00` deviation from the pure-JEPA boundary head (`f_obs_t=None`);
+    (2) When `gate_b == 1` (`healthy`), LOOCV Kalman precision fusion of live persistence + action-clearance ridge
+        innovation strictly reduces held-out RMSE below BOTH `Reactive F_t Hold` and pure compressed latent readout."""
+    from jepa_lossy_multimodal import PrecisionGatedResidualSpikeForecaster
+
+    gen = torch.Generator().manual_seed(501)
+    n_tr, n_te, d_lat, d_act = 320, 120, 12, 4
+    n_tot = n_tr + n_te
+
+    # Persistent episode contact preload f_base (live on F/T bus, lossily compressed in bottleneck z_next)
+    f_base = torch.rand((n_tot, 1), generator=gen) * 3.2 + 0.4
+    clearance = torch.rand((n_tot, 1), generator=gen) * 1.2
+    action = torch.randn((n_tot, d_act), generator=gen)
+    inward_push = (-action[:, 2:3]).clamp(min=0.0)
+
+    # True next-substep peak force = live baseline preload + action-induced contact impact
+    delta_impact = 2.6 * (inward_push - 0.35 * clearance).clamp(min=0.0) + 0.45 * action[:, 0:1]
+    f_obs_all = (f_base + 0.08 * torch.randn((n_tot, 1), generator=gen)).clamp(min=0.0)
+    f_peak_next_all = (f_obs_all + delta_impact + 0.10 * torch.randn((n_tot, 1), generator=gen)).clamp(min=0.0)
+
+    # Latent world-model state captures clearance & coarse preload (with bottleneck quantization noise on f_base)
+    z_next_all = torch.randn((n_tot, d_lat), generator=gen) * 0.25
+    z_next_all[:, 0:1] = clearance
+    z_next_all[:, 1:2] = inward_push
+    z_next_all[:, 2:3] = 0.35 * f_base + 0.65 * torch.randn((n_tot, 1), generator=gen)
+
+    forecaster = PrecisionGatedResidualSpikeForecaster(d_lat, d_act, hidden_dim=48, ridge_lambda=1.5)
+    # Empty batch before/after fit must return shape (0, 1) cleanly
+    empty_pred = forecaster(torch.zeros((0, d_lat)), torch.zeros((0, d_act)))
+    assert empty_pred.shape == (0, 1)
+
+    cal = forecaster.fit(
+        z_next_all[:n_tr],
+        action[:n_tr],
+        f_obs_all[:n_tr],
+        f_peak_next_all[:n_tr],
+        seed=77,
+        epochs=200,
+    )
+    assert forecaster.is_fitted is True
+    assert 0.05 <= cal["alpha_bus"] <= 0.95
+    assert cal["mse_live_loocv"] < cal["mse_jepa_oof"]
+
+    z_te = z_next_all[n_tr:]
+    u_te = action[n_tr:]
+    f_t_te = f_obs_all[n_tr:]
+    y_te = f_peak_next_all[n_tr:]
+
+    with torch.no_grad():
+        gb_one = torch.ones((n_te,))
+        gb_zero = torch.zeros((n_te,))
+        pred_healthy = forecaster(z_te, u_te, f_obs_t=f_t_te, gate_b=gb_one)
+        pred_pure_jepa = forecaster(z_te, u_te, f_obs_t=None)
+
+        # Dead-bus NaN / Inf / extreme-spike poisoning test
+        f_poison = f_t_te.clone()
+        f_poison[0::3] = float("nan")
+        f_poison[1::3] = float("inf")
+        f_poison[2::3] = -1.0e12
+        pred_drop_poison = forecaster(z_te, u_te, f_obs_t=f_poison, gate_b=gb_zero)
+        pred_drop_clean = forecaster(z_te, u_te, f_obs_t=torch.zeros_like(f_t_te), gate_b=gb_zero)
+
+        assert torch.isfinite(pred_drop_poison).all()
+        assert float((pred_drop_poison - pred_pure_jepa).abs().max().item()) == 0.0
+        assert float((pred_drop_poison - pred_drop_clean).abs().max().item()) == 0.0
+        assert float(pred_healthy.min().item()) >= 0.0
+
+        # Dtype preservation check (bfloat16 in -> bfloat16 out)
+        bf_out = forecaster(z_te[:4].to(torch.bfloat16), u_te[:4].to(torch.bfloat16), f_t_te[:4], gb_one[:4])
+        assert bf_out.dtype == torch.bfloat16
+
+        rmse_reactive = float((f_t_te - y_te).pow(2).mean().sqrt().item())
+        rmse_pure_jepa = float((pred_pure_jepa - y_te).pow(2).mean().sqrt().item())
+        rmse_v050 = float((pred_healthy - y_te).pow(2).mean().sqrt().item())
+
+        assert rmse_v050 < rmse_reactive, f"Expected v0.5.0 ({rmse_v050:.4f}) < reactive hold ({rmse_reactive:.4f})"
+        assert rmse_v050 < rmse_pure_jepa, f"Expected v0.5.0 ({rmse_v050:.4f}) < pure JEPA ({rmse_pure_jepa:.4f})"
+
+    # Minimum n = 8 small-sample fit() guard check
+    tiny_fore = PrecisionGatedResidualSpikeForecaster(latent_dim=12, action_dim=4)
+    cal_tiny = tiny_fore.fit(z_te[:8], u_te[:8], f_t_te[:8], y_te[:8], epochs=10, seed=17)
+    assert 0.05 <= cal_tiny["alpha_bus"] <= 0.95 and torch.isfinite(tiny_fore(z_te[:2], u_te[:2], f_t_te[:2])).all()
+
+
+def test_v050_rollout_horizon_state_invariance_and_mppi_collar_funnel_staging() -> None:
+    """Verifies `LossyMultimodalBeliefFusion.rollout_horizon` and `LatentWorldModelMPPIPlanner` (`v0.5.0` Theorem 4c):
+    (1) `rollout_horizon` matches sequential 1-step `predict_next(coast_blend=False)` to `< 1e-6` while leaving
+        internal belief state (`_prior_sh`, `_prior_pa`, `_prior_pb`) completely unmutated;
+    (2) Starting laterally misaligned above a socket collar (`z > collar_z_plane`, `xy_err > collar_funnel_radius_m`),
+        `H = 5` `LatentWorldModelMPPIPlanner` overrides a naive `-Z` plunge to center XY above the collar first."""
+    from jepa_lossy_multimodal import (
+        LatentWorldModelMPPIPlanner,
+        LossyMultimodalBeliefFusion,
+        LossyMultimodalGramLoss,
+    )
+
+    torch.manual_seed(502)
+    loss_mod = LossyMultimodalGramLoss(shared_dim=4, priv_dim_a=4, priv_dim_b=4, action_dim=6, hidden_dim=32)
+    loss_mod.eval()
+
+    # Configure deterministic linear spatial kinematics inside lin_shared so decoded [x, y, z] integrates u[:3]
+    with torch.no_grad():
+        for p in loss_mod.parameters():
+            p.zero_()
+        # lin_shared maps [z_sh(4), u(6)] -> z_sh_next(4) = z_sh + 0.032 * u[:3]
+        loss_mod.lin_shared.weight[:4, :4] = torch.eye(4)
+        loss_mod.lin_shared.weight[:3, 4:7] = 0.032 * torch.eye(3)
+
+    tracker = LossyMultimodalBeliefFusion(loss_mod, clip_c=1.65)
+    # Initialize belief at misaligned pre-insertion pose p_0 = [0.036, -0.032, 0.832] above collar z = 0.824
+    raw_a = torch.zeros((1, 8))
+    raw_b = torch.zeros((1, 8))
+    raw_a[0, :3] = torch.tensor([0.036, -0.032, 0.832])
+    raw_b[0, :3] = torch.tensor([0.036, -0.032, 0.832])
+    _ = tracker.step(raw_a, raw_b)
+
+    prior_sh_before = tracker._prior_sh.clone()
+    prior_pa_before = tracker._prior_pa.clone()
+    prior_pb_before = tracker._prior_pb.clone()
+
+    # Check K=8, H=5 batched rollout_horizon matches sequential 1-step steps & preserves state identically
+    gen = torch.Generator().manual_seed(99)
+    u_seq = torch.randn((8, 5, 6), generator=gen).clamp(-0.8, 0.8)
+    sh_h, pa_h, pb_h, full_h = tracker.rollout_horizon(u_seq, coast_blend=False)
+    assert full_h.shape == (8, 5, 12)
+    assert float((tracker._prior_sh - prior_sh_before).abs().max().item()) == 0.0
+    assert float((tracker._prior_pa - prior_pa_before).abs().max().item()) == 0.0
+    assert float((tracker._prior_pb - prior_pb_before).abs().max().item()) == 0.0
+
+    # Verify step-0 of rollout_horizon equals tracker.predict_next on each candidate
+    for k_idx in range(8):
+        _, _, _, z1 = tracker.predict_next(u_seq[k_idx : k_idx + 1, 0, :], coast_blend=False)
+        assert torch.allclose(full_h[k_idx, 0], z1.squeeze(0), atol=1e-6)
+
+    # Now run LatentWorldModelMPPIPlanner against a naive myopic downward plunge nominal_action = [0, 0, -0.85]
+    planner = LatentWorldModelMPPIPlanner(
+        action_dim=6,
+        horizon=5,
+        num_samples=96,
+        temperature=0.12,
+        noise_std=0.45,
+        max_translation_cmd=0.88,
+    )
+    goal = torch.tensor([0.0, 0.0, 0.804])
+    naive_plunge = torch.tensor([0.0, 0.0, -0.85, 0.0, 0.0, 0.0])
+
+    def _decode_pose_force(z_batch: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        pose_dec = z_batch[:, :3]
+        force_dec = torch.zeros_like(pose_dec)
+        return pose_dec, force_dec
+
+    plan_out = planner.plan(
+        tracker,
+        _decode_pose_force,
+        goal,
+        nominal_action=naive_plunge,
+        surface_normal=torch.tensor([0.0, 0.0, 1.0]),
+        collar_z_plane=0.824,
+        collar_funnel_radius_m=0.015,
+        generator=torch.Generator().manual_seed(1234),
+    )
+    assert plan_out.action.shape == (6,)
+    assert plan_out.planned_sequence.shape == (5, 6)
+    # Planner must steer XY toward [0, 0] (u_x < 0, u_y > 0) AND arrest naive -0.85 Z plunge while misaligned!
+    assert float(plan_out.action[0].item()) < -0.10
+    assert float(plan_out.action[1].item()) > 0.10
+    assert float(plan_out.action[2].item()) > -0.45
+    # And tracker belief state remains untouched after planning
+    assert float((tracker._prior_sh - prior_sh_before).abs().max().item()) == 0.0
+
+    # Standalone upstream dynamics_fn + current_latent mode (without tracker) produces identical plan
+    z_curr_standalone = torch.cat([tracker._prior_sh, tracker._prior_pa, tracker._prior_pb], dim=-1)
+    planner.reset()
+    plan_ref = planner.plan(
+        tracker,
+        _decode_pose_force,
+        goal,
+        nominal_action=naive_plunge,
+        surface_normal=torch.tensor([0.0, 0.0, 1.0]),
+        collar_z_plane=0.824,
+        collar_funnel_radius_m=0.015,
+        generator=torch.Generator().manual_seed(777),
+    )
+    planner.reset()
+    plan_generic = planner.plan(
+        None,
+        _decode_pose_force,
+        goal,
+        nominal_action=naive_plunge,
+        surface_normal=torch.tensor([0.0, 0.0, 1.0]),
+        collar_z_plane=0.824,
+        collar_funnel_radius_m=0.015,
+        generator=torch.Generator().manual_seed(777),
+        dynamics_fn=lambda u_seq: tracker.rollout_horizon(u_seq, coast_blend=False)[3],
+        current_latent=z_curr_standalone,
+    )
+    assert float((plan_ref.action - plan_generic.action).abs().max().item()) < 1e-6
+
+
+def test_v050_reflex_stalled_precontact_creep_overcomes_air_gap_without_losing_vel_brake() -> None:
+    """Verifies `ForceAdmittanceReflexGuard(..., stalled_precontact_creep_cmd=0.20)` (`v0.5.0`):
+    overcomes zero-force OSC spring hover above lowered surfaces when free-air velocity stalls (`v_into == 0`),
+    while preserving full `200 Hz` pre-contact velocity braking whenever closing speed exceeds `precontact_touch_vel_mps`."""
+    from jepa_lossy_multimodal import ForceAdmittanceReflexGuard
+
+    guard_base = ForceAdmittanceReflexGuard(
+        force_limit_n=8.0,
+        precontact_touch_cmd=0.090,
+        precontact_touch_vel_mps=0.015,
+        stalled_precontact_creep_cmd=0.0,
+    )
+    guard_creep = ForceAdmittanceReflexGuard(
+        force_limit_n=8.0,
+        precontact_touch_cmd=0.090,
+        precontact_touch_vel_mps=0.015,
+        stalled_precontact_creep_cmd=0.200,
+    )
+    u_des = np.array([0.0, 0.0, -0.88, 0.0, 0.0, 0.0], dtype=np.float32)
+    n_up = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+    f_zero = np.zeros(3, dtype=np.float32)
+
+    # 1. Stalled in mid-air (f = 0 N, v_into = 0 m/s, d_clr = 0 m): creep guard commands stronger -Z touchdown
+    out_base_stall = guard_base.filter_action(
+        u_des, f_zero, predicted_clearance_m=0.0, predicted_surface_normal=n_up, eef_velocity=np.zeros(3, dtype=np.float32)
+    )
+    out_creep_stall = guard_creep.filter_action(
+        u_des, f_zero, predicted_clearance_m=0.0, predicted_surface_normal=n_up, eef_velocity=np.zeros(3, dtype=np.float32)
+    )
+    assert abs(float(out_base_stall.safe_action[2]) - (-0.090)) < 1e-5
+    assert abs(float(out_creep_stall.safe_action[2]) - (-0.200)) < 1e-5
+
+    # 2. Once in contact (f_z = 2.0 N > noise_floor), creep boost disables immediately
+    out_creep_contact = guard_creep.filter_action(
+        u_des,
+        np.array([0.0, 0.0, 2.0], dtype=np.float32),
+        predicted_clearance_m=0.0,
+        predicted_surface_normal=n_up,
+        eef_velocity=np.zeros(3, dtype=np.float32),
+    )
+    assert abs(float(out_creep_contact.safe_action[2]) - (-0.090)) < 1e-5
+
+    # 3. High closing speed (v_z = -0.10 m/s -> v_into = 0.10 m/s > 0.015 m/s): active upward braking still engages!
+    out_creep_fast = guard_creep.filter_action(
+        u_des,
+        f_zero,
+        predicted_clearance_m=0.0,
+        predicted_surface_normal=n_up,
+        eef_velocity=np.array([0.0, 0.0, -0.10], dtype=np.float32),
+    )
+    assert float(out_creep_fast.safe_action[2]) > 0.25
+    assert out_creep_fast.precontact_cushion_active is True
+
+    # 4. Camera-blackout unblinding (`inertial_mask_cap_n=2.4`): suppresses sub-2.4 N mid-air inertial ripple
+    #    when `in_contact_proximity=False`, yet NEVER blinds the 200 Hz guard to a real 6.8 N external collision!
+    guard_unblind = ForceAdmittanceReflexGuard(force_limit_n=8.0, inertial_mask_cap_n=2.4)
+    out_ripple = guard_unblind.filter_action(u_des, np.array([0.0, 0.0, 1.8], dtype=np.float32), in_contact_proximity=False)
+    out_real_hit = guard_unblind.filter_action(u_des, np.array([0.0, 0.0, 6.8], dtype=np.float32), in_contact_proximity=False)
+    assert out_ripple.reflex_triggered is False and float(out_ripple.ext_force_norm_n) == 0.0
+    assert out_real_hit.reflex_triggered is True and out_real_hit.hard_retreat_active is True
+    assert float(out_real_hit.safe_action[2]) > 0.0
+
+
+def test_v050_deconfounded_shared_increment_recovers_positive_action_jacobian_under_closed_loop_collinearity() -> None:
+    """Verifies `LatentWorldModelMPPIPlanner.fit_deconfounded_shared_increment` (`v0.5.0`):
+    When offline demonstrations follow a proportional feedback controller `u_t = -10 * p_t` and encoded
+    observations `z_sh_t = p_t + eps_t` carry representation noise + L2 regularization, naive ridge level
+    regression `z_{t+1} ~ [z_t, u_t]` shrinks `A < 1` and absorbs `(1 - A) p_t = -((1 - A)/10) u_t` into
+    an INVERTED negative action Jacobian (`B_naive < 0`), whereas deconfounded residual-increment dynamics
+    `Delta_z = z_{t+1} - z_t` recovers the true positive physical control gain (`B_deconf > 0`)."""
+    from jepa_lossy_multimodal import LatentWorldModelMPPIPlanner
+
+    gen = torch.Generator().manual_seed(505)
+    n, d = 400, 3
+    true_gain = 0.015
+    p_t = torch.randn((n, d), generator=gen) * 0.12
+    # Closed-loop demonstration policy collinear with state: u_t = -10 * p_t + tiny exploration
+    u_t = (-10.0 * p_t + 0.03 * torch.randn((n, d), generator=gen)).clamp(-1.0, 1.0)
+    p_next = p_t + true_gain * u_t
+
+    # Noisy latent encoder readings z_sh_t (attenuation bias shrinks naive A_hat below 1.0!)
+    z_sh_t = p_t + 0.045 * torch.randn((n, d), generator=gen)
+    z_sh_next = p_next + 0.045 * torch.randn((n, d), generator=gen)
+
+    # 1. Naive ridge level predictor z_{t+1} ~ [u_t, z_t] suffers classic closed-loop sign inversion!
+    feat = torch.cat([u_t, z_sh_t], dim=-1).to(torch.float64)
+    reg_naive = torch.eye(2 * d, dtype=torch.float64) * (0.05 * n)
+    w_naive = torch.linalg.solve(feat.T @ feat + reg_naive, feat.T @ z_sh_next.to(torch.float64))
+    b_naive_diag = torch.diag(w_naive[:d, :d])
+    assert bool((b_naive_diag < 0.0).all().item()), f"Expected collinear level regression sign inversion, got {b_naive_diag}"
+
+    # 2. Deconfounded residual-increment predictor recovers strictly positive diagonal causal control gains
+    #    with exact stationary equilibrium Delta_z_sh(0) == 0!
+    planner = LatentWorldModelMPPIPlanner(action_dim=d, horizon=5, num_samples=16)
+    w_inc = planner.fit_deconfounded_shared_increment(z_sh_t, z_sh_next, u_t, lam_action=0.02)
+    assert planner.has_deconfounded_dynamics is True
+    b_deconf_diag = torch.diag(w_inc[:d, :d])
+    assert bool((b_deconf_diag > 0.008).all().item()), f"Expected positive causal gain ~0.015, got {b_deconf_diag}"
+
+
 
 
 
