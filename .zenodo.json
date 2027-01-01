@@ -1,0 +1,30 @@
+{
+  "title": "Intersection-Complement Multimodal JEPA Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints",
+  "version": "0.5.1",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "description": "Standalone pure-PyTorch implementation, Lean 4.36.0 zero-sorry formal proofs (Theorems 1-4), and 5-seed MuJoCo 4.2.0 + Open X-Embodiment real Kuka IIWA / Franka Panda sensor benchmarks for precision-gated intersection-complement multimodal Joint-Embedding Predictive Architectures under asymmetric sensor blackouts, alive-frame contact self-occlusion, unknown post-grasp payload shifts, LOOCV Kalman precision-gated residual contact-spike forecasting, and H=5 latent world-model MPPI above a 200 Hz <=8 N force-admittance guard.",
+  "creators": [
+    {
+      "name": "Boissiere, Manuel"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "keywords": [
+    "JEPA",
+    "Multimodal Self-Supervised Learning",
+    "Visuotactile Manipulation",
+    "Sensor Dropout",
+    "Force Control",
+    "Lean 4 Formal Verification",
+    "Open X-Embodiment"
+  ],
+  "related_identifiers": [
+    {
+      "scheme": "url",
+      "identifier": "https://github.com/TPFLegionaire/jepa-lossy-multimodal",
+      "relation": "isSupplementTo"
+    }
+  ]
+}

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>jepa-lossy-multimodal v0.5.1 — Paper & Upstream PR Launch Control Center</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-full p-4 sm:p-6">
+  <div class="max-w-5xl mx-auto space-y-5">
+
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-1 min-w-0">
+          <div class="text-xs font-mono uppercase tracking-wider text-[var(--muted-foreground)]">
+            Coordinated 3-Track Release &amp; Upstream Integration
+          </div>
+          <h1 class="text-lg sm:text-xl font-semibold leading-snug">
+            jepa-lossy-multimodal v0.5.1: Camera-Ready Paper, galilai-group PR, and LatentLab PR
+          </h1>
+          <p class="text-xs sm:text-sm text-[var(--muted-foreground)]">
+            Minimal, zero-host-sync pure-PyTorch upstream modules paired with a 5-page camera-ready technical paper, arXiv LaTeX bundle, Zenodo DOI metadata, Lean 4.36.0 Theorems 1-4 (0 sorry), and PEP 517 wheel/sdist packages.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            Lean 4.36.0: 4 Theorems (0 sorry)
+          </span>
+          <span class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            Core Tests: 25/25 Passed
+          </span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--card-border)]">
+        <nav id="tab-strip" class="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-1" role="tablist" aria-label="Workstream sections">
+          <button type="button" data-tab="overview" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+            1-2-3 Overview
+          </button>
+          <button type="button" data-tab="track1" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+            1. galilai-group / stable-pretraining
+          </button>
+          <button type="button" data-tab="track2" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+            2. WayneJin0918 / LatentLab
+          </button>
+          <button type="button" data-tab="track3" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+            3. Paper, Zenodo &amp; PyPI
+          </button>
+        </nav>
+
+        <label class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
+          <span>Filter view:</span>
+          <select id="track-select" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] text-xs">
+            <option value="overview">1-2-3 Overview</option>
+            <option value="track1">Track 1: stable-pretraining</option>
+            <option value="track2">Track 2: LatentLab</option>
+            <option value="track3">Track 3: Paper &amp; Release</option>
+          </select>
+        </label>
+      </div>
+    </header>
+
+    <section id="panel-overview" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]">
+            <span>TRACK 1</span>
+            <span>feat/lossy-multimodal-jepa-loss</span>
+          </div>
+          <div class="text-base font-semibold">galilai-group/stable-pretraining</div>
+          <div class="text-2xl font-mono font-bold">182 LOC</div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            <code>LossyMultimodalJEPALoss</code> (including docstrings): 1 single fused DDP <code>all_gather</code>, zero <code>.item()</code> host syncs, <code>O(1)</code> <code>1/D</code> covariance scaling, <code>O(S)</code>-invariant quadratic-trigonometric basis, and <code>register_buffer</code> checkpoint roundtrip.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]">
+            <span>TRACK 2</span>
+            <span>commit c27a65d</span>
+          </div>
+          <div class="text-base font-semibold">WayneJin0918/LatentLab</div>
+          <div class="text-2xl font-mono font-bold">238 LOC</div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            <code>lossy_multimodal_jepa.py</code> + 5-seed 4-Lock diagnostic <code>v28</code>: private contact force <i>R</i><sup>2</sup> rises from <code>0.0912</code> (symmetric JEPA) to <code>0.8848</code>, causal action Jacobian sign flips from <code>0.0%</code> to <code>100.0%</code> positive, and zero-command gripper drift drops to <code>0.0000</code>.
+          </p>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs font-mono text-[var(--muted-foreground)]">
+            <span>TRACK 3</span>
+            <span>v0.5.1 Bundle</span>
+          </div>
+          <div class="text-base font-semibold">Paper, Zenodo DOI &amp; PyPI</div>
+          <div class="text-2xl font-mono font-bold">5-Page PDF</div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            Two-column camera-ready PDF (<code>640 KB</code>), standalone arXiv tarball (<code>232 KB</code>, 13 verified references), <code>CITATION.cff</code>, <code>.zenodo.json</code>, and PEP 517 <code>sdist</code> + <code>py3-none-any.whl</code>.
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Recommended publication-first submission order</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-lg border border-[var(--card-border)] space-y-1">
+            <div class="font-mono font-semibold">Step A — Merge PR #4 &amp; Mint DOI</div>
+            <p class="text-[var(--muted-foreground)]">
+              Merge <code>v0.5.1</code> on <code>TPFLegionaire/jepa-lossy-multimodal</code>, publish GitHub Release <code>v0.5.1</code> (auto-mints Zenodo DOI via <code>.zenodo.json</code>), and upload <code>paper/arxiv_submission.tar.gz</code> to arXiv (cs.RO / cs.LG).
+            </p>
+          </div>
+          <div class="p-3 rounded-lg border border-[var(--card-border)] space-y-1">
+            <div class="font-mono font-semibold">Step B — Open galilai-group PR</div>
+            <p class="text-[var(--muted-foreground)]">
+              Push <code>feat/lossy-multimodal-jepa-loss</code> to your <code>TPFLegionaire/stable-pretraining</code> fork and open the PR citing the live paper PDF / Zenodo DOI in <code>docs/source/references.bib</code>.
+            </p>
+          </div>
+          <div class="p-3 rounded-lg border border-[var(--card-border)] space-y-1">
+            <div class="font-mono font-semibold">Step C — Open LatentLab PR</div>
+            <p class="text-[var(--muted-foreground)]">
+              Push <code>feat/lossy-multimodal-and-collinearity-breaker</code> to your <code>TPFLegionaire/LatentLab</code> fork with the locked 5-seed <code>benchmarks/v28_lossy_multimodal_and_collinearity_breaker.json</code> artifact.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-track1" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">Randall Balestriero's 8 PR #522 Review Rules — Compliance Audit</h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)]">8 / 8 Verified</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3">Review Criterion</th>
+                <th class="py-2 pr-3">Implementation in <code>LossyMultimodalJEPALoss</code></th>
+                <th class="py-2">Test / Proof</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)]">
+              <tr>
+                <td class="py-2 pr-3 font-medium">1. Zero magic cutoffs</td>
+                <td class="py-2 pr-3">Clean hyperparameters (<code>shared_dim</code>, <code>ridge_lambda=0.05</code>, <code>align_coeff=10.0</code>, <code>orth_coeff=4.0</code>, <code>std_coeff=25.0</code>, <code>cov_coeff=1.0</code>, optional <code>huber_clip</code>).</td>
+                <td class="py-2 font-mono">__init__ bounds check</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">2. O(1) covariance scaling</td>
+                <td class="py-2 pr-3"><code>off_diagonal(cov).square().sum() / z.size(1)</code> (<code>1/D</code>, never <code>1/D^2</code> or <code>1/D^3</code>).</td>
+                <td class="py-2 font-mono">D=192 std &gt; 0.65 test</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">3. Zero global PyTorch mutation</td>
+                <td class="py-2 pr-3">Never calls <code>torch.set_float32_matmul_precision</code> or mutates global RNG/flags; scoped <code>autocast(enabled=False)</code> only.</td>
+                <td class="py-2 font-mono">conftest config check</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">4. Registered stateful buffers</td>
+                <td class="py-2 pr-3"><code>self.register_buffer("_innov_scale", torch.ones((), dtype=torch.float32))</code> updated under <code>torch.no_grad()</code>.</td>
+                <td class="py-2 font-mono">state_dict roundtrip</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">5. Single-collective DDP parity</td>
+                <td class="py-2 pr-3">Packs <code>[za, zb, ga, gb, cma, cmb]</code> into <b>1 single</b> <code>all_gather</code> call (down from 17), guaranteeing bit-identical buffer &amp; moments across ranks.</td>
+                <td class="py-2 font-mono">len(calls) == 1 &amp; grad parity</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">6. Zero <code>.item()</code> host syncs</td>
+                <td class="py-2 pr-3">Pure device tensor predicate <code>use_cal = (w_cal.sum() &gt;= 2.0).to(torch.float32)</code>; zero Python scalar branches on tensor values.</td>
+                <td class="py-2 font-mono">0 .item() in forward</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">7. Exact docstring &amp; input checks</td>
+                <td class="py-2 pr-3">Registered in <code>ARGS</code> of <code>test_loss_input_checks.py</code>; refuses mismatched batch sizes, 1D tensors, <code>B &lt; 2</code>, and <code>width &lt;= shared_dim</code>.</td>
+                <td class="py-2 font-mono">209 input-check cases</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3 font-medium">8. 5-seed reproducible benchmark</td>
+                <td class="py-2 pr-3"><code>benchmarks/multimodal/lossy_multimodal_vs_symmetric_and_linear_split.py</code> against <code>VICRegLoss</code> and <code>VCRegLoss</code>.</td>
+                <td class="py-2 font-mono">Seeds 11,23,37,53,71</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+          5-Seed stable-pretraining Benchmark (Seeds 11, 23, 37, 53, 71 — 35% Asymmetric Dropouts + NaN Blackouts)
+        </h3>
+        <div id="spt-bars" class="space-y-2.5 text-xs"></div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">Ready-to-use Fork Push Commands (Run Only When Ready to Submit PR)</span>
+          <button type="button" data-copy="cmd-spt" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy</button>
+        </div>
+        <pre id="cmd-spt" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto">cd c:\JEPA_Colab_Engineering\stable-pretraining
+gh repo fork galilai-group/stable-pretraining --remote --remote-name fork
+git push -u fork feat/lossy-multimodal-jepa-loss</pre>
+      </div>
+    </section>
+
+    <section id="panel-track2" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold">WayneJin0918/LatentLab — 4-Lock "JEPA-Breaker" v28 Benchmark (5 Seeds)</h2>
+          <span class="text-xs font-mono px-2 py-0.5 rounded border border-[var(--border)]">CollapseGuard: Healthy</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-left text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3">Method (Equal D=12 Budget, 160 Updates)</th>
+                <th class="py-2 pr-3 text-right">Private Force <i>R</i><sup>2</sup></th>
+                <th class="py-2 pr-3 text-right">Positive Causal Jacobian</th>
+                <th class="py-2 pr-3 text-right">Zero-Cmd Gripper Drift</th>
+                <th class="py-2 text-right">Step Time</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--card-border)] font-mono">
+              <tr>
+                <td class="py-2 pr-3 font-semibold">lossy_multimodal_deconfounded (Ours)</td>
+                <td class="py-2 pr-3 text-right font-semibold">0.8848 &plusmn; 0.0653</td>
+                <td class="py-2 pr-3 text-right font-semibold">100.0% &plusmn; 0.0%</td>
+                <td class="py-2 pr-3 text-right font-semibold">0.0000 &plusmn; 0.0000</td>
+                <td class="py-2 text-right">7.89 ms</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3">linear_split_naive_level</td>
+                <td class="py-2 pr-3 text-right">0.8461 &plusmn; 0.0119</td>
+                <td class="py-2 pr-3 text-right">6.7% &plusmn; 14.9%</td>
+                <td class="py-2 pr-3 text-right">0.1336 &plusmn; 0.0302</td>
+                <td class="py-2 text-right">3.52 ms</td>
+              </tr>
+              <tr>
+                <td class="py-2 pr-3">symmetric_jepa_naive_level</td>
+                <td class="py-2 pr-3 text-right">0.0912 &plusmn; 0.0256</td>
+                <td class="py-2 pr-3 text-right">0.0% &plusmn; 0.0%</td>
+                <td class="py-2 pr-3 text-right">0.1161 &plusmn; 0.0418</td>
+                <td class="py-2 text-right">1.90 ms</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">Ready-to-use Fork Push Commands (Run Only When Ready to Submit PR)</span>
+          <button type="button" data-copy="cmd-ll" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy</button>
+        </div>
+        <pre id="cmd-ll" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto">cd c:\JEPA_Colab_Engineering\LatentLab
+gh repo fork WayneJin0918/LatentLab --remote --remote-name fork
+git push -u fork feat/lossy-multimodal-and-collinearity-breaker</pre>
+      </div>
+    </section>
+
+    <section id="panel-track3" class="tab-panel hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-semibold">Publication &amp; Release Artifacts in <code>jepa-lossy-multimodal v0.5.1</code></h2>
+        <ul class="space-y-2 text-xs">
+          <li class="p-2.5 rounded-lg border border-[var(--card-border)] flex flex-wrap justify-between gap-2">
+            <span><b>Camera-Ready 2-Column PDF:</b> <code>paper/jepa_lossy_multimodal_paper.pdf</code></span>
+            <span class="font-mono text-[var(--muted-foreground)]">5 pages, 640 KB, 4 tables, 2 figures, 13 refs</span>
+          </li>
+          <li class="p-2.5 rounded-lg border border-[var(--card-border)] flex flex-wrap justify-between gap-2">
+            <span><b>arXiv Submission Tarball:</b> <code>paper/arxiv_submission.tar.gz</code></span>
+            <span class="font-mono text-[var(--muted-foreground)]">main.tex + references.bib + figures/*.png (232 KB)</span>
+          </li>
+          <li class="p-2.5 rounded-lg border border-[var(--card-border)] flex flex-wrap justify-between gap-2">
+            <span><b>Zenodo DOI &amp; GitHub Citation Metadata:</b> <code>.zenodo.json</code> + <code>CITATION.cff</code></span>
+            <span class="font-mono text-[var(--muted-foreground)]">Auto-mints Zenodo DOI on GitHub Release</span>
+          </li>
+          <li class="p-2.5 rounded-lg border border-[var(--card-border)] flex flex-wrap justify-between gap-2">
+            <span><b>PEP 517 PyPI Distribution:</b> <code>dist/jepa_lossy_multimodal-0.5.1-py3-none-any.whl</code> + <code>.tar.gz</code></span>
+            <span class="font-mono text-[var(--muted-foreground)]">Built cleanly with uv 0.6.6</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold">BibTeX Citation Record (Synced with <code>stable-pretraining/docs/source/references.bib</code>)</span>
+          <button type="button" data-copy="bib-entry" class="copy-btn px-2.5 py-1 rounded border border-[var(--border)] text-xs font-mono">Copy</button>
+        </div>
+        <pre id="bib-entry" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto">@article{boissiere2027lossymultimodal,
+  title={Intersection-Complement Multimodal {JEPA} Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints},
+  author={Boissiere, Manuel},
+  journal={Zenodo / arXiv Technical Report (jepa-lossy-multimodal v0.5.1)},
+  url={https://github.com/TPFLegionaire/jepa-lossy-multimodal},
+  year={2027}
+}</pre>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      var SPT_DATA = [
+        { label: "LossyMultimodalJEPALoss (Ours)", pose: 0.9896, force: 0.9092, leak: 0.0843 },
+        { label: "Linear Cov=0 Split + VCRegLoss", pose: 0.5709, force: 0.8155, leak: 0.1798 },
+        { label: "Symmetric VICRegLoss", pose: 0.9194, force: 0.4806, leak: 0.1583 }
+      ];
+
+      function renderBars() {
+        var host = document.getElementById("spt-bars");
+        if (!host) return;
+        var html = "";
+        for (var i = 0; i < SPT_DATA.length; i++) {
+          var row = SPT_DATA[i];
+          var pW = Math.max(2, Math.round(row.pose * 100));
+          var fW = Math.max(2, Math.round(row.force * 100));
+          html += '<div class="p-2.5 rounded-lg border border-[var(--card-border)] space-y-1.5">' +
+            '<div class="flex flex-wrap justify-between gap-2 font-medium">' +
+              '<span>' + row.label + '</span>' +
+              '<span class="font-mono text-[var(--muted-foreground)]">Gravity Leak R2: ' + row.leak.toFixed(4) + '</span>' +
+            '</div>' +
+            '<div class="space-y-1 font-mono">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="w-28 text-[var(--muted-foreground)]">Shared Pose R2</span>' +
+                '<div class="flex-1 h-2.5 rounded bg-[var(--secondary)] overflow-hidden">' +
+                  '<div class="h-2.5 rounded bg-[var(--primary)]" style="width:' + pW + '%"></div>' +
+                '</div>' +
+                '<span class="w-14 text-right">' + row.pose.toFixed(4) + '</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="w-28 text-[var(--muted-foreground)]">Priv. Force R2</span>' +
+                '<div class="flex-1 h-2.5 rounded bg-[var(--secondary)] overflow-hidden">' +
+                  '<div class="h-2.5 rounded bg-[var(--primary)]" style="width:' + fW + '%"></div>' +
+                '</div>' +
+                '<span class="w-14 text-right">' + row.force.toFixed(4) + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }
+        host.innerHTML = html;
+      }
+
+      function activateTab(tabId) {
+        var panels = document.querySelectorAll(".tab-panel");
+        for (var i = 0; i < panels.length; i++) {
+          if (panels[i].id === "panel-" + tabId) {
+            panels[i].classList.remove("hidden");
+          } else {
+            panels[i].classList.add("hidden");
+          }
+        }
+        var btns = document.querySelectorAll(".tab-btn");
+        for (var j = 0; j < btns.length; j++) {
+          var active = btns[j].getAttribute("data-tab") === tabId;
+          btns[j].className = active
+            ? "tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+            : "tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]";
+        }
+        var sel = document.getElementById("track-select");
+        if (sel && sel.value !== tabId) {
+          sel.value = tabId;
+        }
+      }
+
+      var tabBtns = document.querySelectorAll(".tab-btn");
+      for (var k = 0; k < tabBtns.length; k++) {
+        tabBtns[k].addEventListener("click", function () {
+          activateTab(this.getAttribute("data-tab"));
+        });
+      }
+
+      var selectEl = document.getElementById("track-select");
+      if (selectEl) {
+        selectEl.addEventListener("change", function () { activateTab(this.value); });
+        selectEl.addEventListener("input", function () { activateTab(this.value); });
+      }
+
+      var copyBtns = document.querySelectorAll(".copy-btn");
+      for (var m = 0; m < copyBtns.length; m++) {
+        copyBtns[m].addEventListener("click", function () {
+          var btn = this;
+          var target = document.getElementById(btn.getAttribute("data-copy"));
+          if (!target) return;
+          var txt = target.textContent || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () {
+              btn.textContent = "Copied";
+              setTimeout(function () { btn.textContent = "Copy"; }, 1400);
+            }).catch(function () {});
+          }
+        });
+      }
+
+      renderBars();
+    })();
+  </script>
+</body>
+</html>

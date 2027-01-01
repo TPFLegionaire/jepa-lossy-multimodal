@@ -97,7 +97,7 @@ class PrecisionGatedResidualSpikeForecaster(nn.Module):
         )
         self.register_buffer("_w_delta", torch.zeros((self.in_dim + 1, 1), dtype=torch.float64))
         self.register_buffer("_alpha_bus", torch.tensor(0.5, dtype=torch.float32))
-        self._is_fitted: bool = False
+        self.register_buffer("_fitted", torch.zeros((), dtype=torch.bool))
 
     @property
     def alpha_bus(self) -> float:
@@ -105,7 +105,7 @@ class PrecisionGatedResidualSpikeForecaster(nn.Module):
 
     @property
     def is_fitted(self) -> bool:
-        return self._is_fitted
+        return bool(self._fitted)
 
     def fit(
         self,
@@ -186,7 +186,7 @@ class PrecisionGatedResidualSpikeForecaster(nn.Module):
 
             self._w_delta.copy_(w_delta)
             self._alpha_bus.fill_(alpha)
-            self._is_fitted = True
+            self._fitted.fill_(True)
 
         return {
             "mse_live_loocv": mse_live_oof,
@@ -211,7 +211,7 @@ class PrecisionGatedResidualSpikeForecaster(nn.Module):
         x_in = torch.cat([z_next_pred.to(torch.float32), action.to(torch.float32)], dim=-1)
         f_jepa = self.jepa_boundary_head(x_in)
 
-        if f_obs_t is None or (not self._is_fitted):
+        if f_obs_t is None or (not bool(self._fitted)):
             return f_jepa.to(dtype=orig_dtype)
 
         gb = (
