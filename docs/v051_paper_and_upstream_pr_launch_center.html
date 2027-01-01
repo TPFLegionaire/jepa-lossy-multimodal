@@ -68,7 +68,7 @@
             <span>feat/lossy-multimodal-jepa-loss</span>
           </div>
           <div class="text-base font-semibold">galilai-group/stable-pretraining</div>
-          <div class="text-2xl font-mono font-bold">182 LOC</div>
+          <div class="text-2xl font-mono font-bold">189 LOC</div>
           <p class="text-xs text-[var(--muted-foreground)]">
             <code>LossyMultimodalJEPALoss</code> (including docstrings): 1 single fused DDP <code>all_gather</code>, zero <code>.item()</code> host syncs, <code>O(1)</code> <code>1/D</code> covariance scaling, <code>O(S)</code>-invariant quadratic-trigonometric basis, and <code>register_buffer</code> checkpoint roundtrip.
           </p>
@@ -80,9 +80,9 @@
             <span>commit c27a65d</span>
           </div>
           <div class="text-base font-semibold">WayneJin0918/LatentLab</div>
-          <div class="text-2xl font-mono font-bold">238 LOC</div>
+          <div class="text-2xl font-mono font-bold">244 LOC</div>
           <p class="text-xs text-[var(--muted-foreground)]">
-            <code>lossy_multimodal_jepa.py</code> + 5-seed 4-Lock diagnostic <code>v28</code>: private contact force <i>R</i><sup>2</sup> rises from <code>0.0912</code> (symmetric JEPA) to <code>0.8848</code>, causal action Jacobian sign flips from <code>0.0%</code> to <code>100.0%</code> positive, and zero-command gripper drift drops to <code>0.0000</code>.
+            <code>lossy_multimodal_jepa.py</code> + 5-seed 4-Lock diagnostic <code>v28</code>: private contact force <i>R</i><sup>2</sup> rises from <code>0.0912</code> (symmetric JEPA) to <code>0.8834</code>, free-air gravity leakage drops in half (<code>0.0885</code> vs <code>0.1758</code>), causal action Jacobian sign flips from <code>0.0%</code> to <code>100.0%</code> positive, and zero-command gripper drift drops to <code>0.0000</code>.
           </p>
         </div>
 
@@ -223,10 +223,10 @@ git push -u fork feat/lossy-multimodal-jepa-loss</pre>
             <tbody class="divide-y divide-[var(--card-border)] font-mono">
               <tr>
                 <td class="py-2 pr-3 font-semibold">lossy_multimodal_deconfounded (Ours)</td>
-                <td class="py-2 pr-3 text-right font-semibold">0.8848 &plusmn; 0.0653</td>
+                <td class="py-2 pr-3 text-right font-semibold">0.8834 &plusmn; 0.0729</td>
                 <td class="py-2 pr-3 text-right font-semibold">100.0% &plusmn; 0.0%</td>
                 <td class="py-2 pr-3 text-right font-semibold">0.0000 &plusmn; 0.0000</td>
-                <td class="py-2 text-right">7.89 ms</td>
+                <td class="py-2 text-right">14.82 ms</td>
               </tr>
               <tr>
                 <td class="py-2 pr-3">linear_split_naive_level</td>
@@ -302,7 +302,7 @@ git push -u fork feat/lossy-multimodal-and-collinearity-breaker</pre>
     (function () {
       var SPT_DATA = [
         { label: "LossyMultimodalJEPALoss (Ours)", pose: 0.9896, force: 0.9092, leak: 0.0843 },
-        { label: "Linear Cov=0 Split + VCRegLoss", pose: 0.5709, force: 0.8155, leak: 0.1798 },
+        { label: "Linear Cov=0 Split + VCRegLoss (orth=4.0 parity)", pose: 0.7035, force: 0.8058, leak: 0.1678 },
         { label: "Symmetric VICRegLoss", pose: 0.9194, force: 0.4806, leak: 0.1583 }
       ];
 

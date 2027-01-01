@@ -55,16 +55,16 @@ In distributed data-parallel (DDP) training~\cite{balestriero2025spt}, we pack $
     \tilde{g}_A & \text{otherwise,}
   \end{cases}
 \end{equation}
-and set $z_{\mathrm{sh}} = (\hat{g}_A z_{A,\mathrm{sh}} + \tilde{g}_B z_{B,\mathrm{sh}}) / \max(\hat{g}_A + \tilde{g}_B, \epsilon)$. Inliers below $\tau$ incur zero bias ($w_{\mathrm{hub}} = 1$), while alive-frame visual self-occlusion outliers have bounded influence $\le \tau$. Shared alignment minimizes paired weighted mean-squared error over jointly alive samples:
+and set $z_{\mathrm{sh}} = (\hat{g}_A z_{A,\mathrm{sh}} + \tilde{g}_B z_{B,\mathrm{sh}}) / \max(\hat{g}_A + \tilde{g}_B, \epsilon)$, where $\sigma_{\mathrm{ema}}$ is initialized to $1$ and updated without gradients during training over jointly alive rows via $\sigma_{\mathrm{ema}} \leftarrow 0.95\,\sigma_{\mathrm{ema}} + 0.05\max(\bar{r}, 10^{-3})$ with $\bar{r}$ denoting mean innovation norm $\|z_{A,\mathrm{sh}} - z_{B,\mathrm{sh}}\|_2$. Inliers below $\tau$ incur zero bias ($w_{\mathrm{hub}} = 1$), while alive-frame visual self-occlusion outliers have bounded influence $\le \tau$. Shared alignment minimizes paired weighted mean-squared error over jointly alive samples:
 \begin{equation}
   \mathcal{L}_{\mathrm{align}} = \frac{\sum_{i=1}^{N} \tilde{g}_{A,i} \tilde{g}_{B,i} \|z_{A,\mathrm{sh},i} - z_{B,\mathrm{sh},i}\|_2^2}{\max\!\left(S \sum_{i=1}^{N} \tilde{g}_{A,i} \tilde{g}_{B,i},\, 1\right)}.
 \end{equation}
 
 \subsection{Free-air calibrated nonlinear ridge residualization and payload tare}
 
-To remove curved shared kinematics from private channels without host-CPU synchronizations, we detach $z_{\mathrm{sh}}$, apply bounded saturation $\bar{z} = 3 \tanh(z_{\mathrm{sh}} / 3)$, and form the bounded quadratic and trigonometric basis
+To remove curved shared kinematics from private channels under arbitrary orthogonal rotations of $z_{\mathrm{sh}}$ without host-CPU synchronizations, we detach $z_{\mathrm{sh}}$, apply bounded saturation $\bar{z} = 3 \tanh(z_{\mathrm{sh}} / 3)$, set $M = \min(S, 8)$ with pairwise bilinear products $\bar{z}_{\mathrm{pair}} = (\bar{z}_i \bar{z}_j)_{1 \le i < j \le M}$, and form the bounded quadratic and trigonometric basis
 \begin{equation}
-  \Phi(\bar{z}) = \left[\mathbf{1},\; \bar{z},\; \bar{z}^2 - 1,\; \cos\!\left(\tfrac{\pi}{2}\bar{z}\right),\; \sin\!\left(\tfrac{\pi}{2}\bar{z}\right)\right] \in \mathbb{R}^{N \times (1 + 4S)}.
+  \Phi(\bar{z}) = \left[\mathbf{1},\; \bar{z},\; \bar{z}^2 - 1,\; \bar{z}_{\mathrm{pair}},\; \cos\!\left(\tfrac{\pi}{2}\bar{z}\right),\; \sin\!\left(\tfrac{\pi}{2}\bar{z}\right)\right] \in \mathbb{R}^{N \times (1 + 4S + \binom{M}{2})}.
 \end{equation}
 For each modality $m \in \{A, B\}$, let $w_{\mathrm{cal},m} = \tilde{g}_m c_m$. Using the pure tensor predicate $u_m = \mathbb{I}[\sum_i w_{\mathrm{cal},m,i} \ge 2]$, the fitting weights $w_{\mathrm{fit},m} = u_m w_{\mathrm{cal},m} + (1 - u_m)\tilde{g}_m$ restrict basis estimation to alive free-air calibration samples whenever at least two exist:
 \begin{equation}
@@ -72,11 +72,11 @@ For each modality $m \in \{A, B\}$, let $w_{\mathrm{cal},m} = \tilde{g}_m c_m$. 
 \end{equation}
 where $\tilde{I} = \mathrm{diag}(10^{-8}, 1, \dots, 1)$ leaves the intercept unpenalized and $N_{\mathrm{eff}} = \max(\sum_i w_{\mathrm{fit},m,i}, 1)$. The residualized private representation is $z_{\mathrm{priv},m} = \tilde{g}_m (r_m - \Phi W_m^*)$.
 
-We regularize $z_{\mathrm{sh}}$ (under $\max(\tilde{g}_A, \tilde{g}_B)$) and each $z_{\mathrm{priv},m}$ (under $\tilde{g}_m$) with variance-covariance regularization~\cite{bardes2022vicreg} scaled as $\mathcal{O}(1)$ in latent dimension $D$:
+We regularize $z_{\mathrm{sh}}$ (under $\max(\tilde{g}_A, \tilde{g}_B)$) and each $z_{\mathrm{priv},m}$ (under $\tilde{g}_m$) with Bessel-corrected ($\max(N_{\mathrm{eff}} - 1, 1)$ denominator) variance-covariance regularization~\cite{bardes2022vicreg} scaled as $\mathcal{O}(1)$ in latent dimension $D$:
 \begin{equation}
   \mathcal{L}_{\mathrm{vcreg}}(Z, g) = \frac{\alpha_{\mathrm{std}}}{2 D} \sum_{d=1}^{D} \max\!\left(0, 1 - \sqrt{\mathrm{Var}_g(Z_{:,d}) + \epsilon}\right) + \frac{\alpha_{\mathrm{cov}}}{D} \sum_{j \ne k} \mathrm{Cov}_g(Z_{:,j}, Z_{:,k})^2.
 \end{equation}
-Dividing the off-diagonal covariance sum by $D$ rather than $D^2$ keeps per-dimension decorrelation strength constant as $D$ scales to $D \ge 192$. Adding unit-normalized cross-covariance penalty $\mathcal{L}_{\mathrm{orth},m}$ yields the total loss $\mathcal{L} = \alpha_{\mathrm{align}}\mathcal{L}_{\mathrm{align}} + \mathcal{L}_{\mathrm{vcreg}} + \alpha_{\mathrm{orth}}(\mathcal{L}_{\mathrm{orth},A} + \mathcal{L}_{\mathrm{orth},B})$.
+Dividing the off-diagonal covariance sum by $D$ rather than $D^2$ keeps per-dimension decorrelation strength constant as $D$ scales to $D \ge 192$. Letting $\tilde{\Phi}_{:,1:}$ denote the $w_{\mathrm{fit},m}$-centered, unit-variance-normalized non-intercept basis columns and $\tilde{z}_{\mathrm{priv},m}$ denote the $w_{\mathrm{fit},m}$-centered private features, the residual cross-covariance penalty $\mathcal{L}_{\mathrm{orth},m} = \frac{1}{P_m} \|\frac{1}{N_{\mathrm{eff}}} \tilde{\Phi}_{:,1:}^\top \tilde{z}_{\mathrm{priv},m}\|_F^2$ yields the total loss $\mathcal{L} = \alpha_{\mathrm{align}}\mathcal{L}_{\mathrm{align}} + \mathcal{L}_{\mathrm{vcreg}} + \alpha_{\mathrm{orth}}(\mathcal{L}_{\mathrm{orth},A} + \mathcal{L}_{\mathrm{orth},B})$.
 
 When the robot grasps an unknown payload during deployment, a zero-gradient 10-step free-air post-lift tare solves for an overdetermined mass-ratio scaling of the empty-gripper gravity map $W_{B,0}^*$ plus a ridge-regularized bounded trigonometric $SO(3)$ residual, excluding unbounded polynomial terms so hover-height taring extrapolates safely down to table contact.
 
@@ -218,8 +218,8 @@ InfoNCE + Linear Split & $2.746 \pm 0.412$ & $-0.184 \pm 0.351$ & $3.104 \pm 0.4
 
 To support foundation-model pretraining and world-model benchmarking without robotics-specific dependencies, the core loss and deconfounding operators distill into two compact pure-PyTorch modules:
 \begin{enumerate}
-  \item \textbf{\texttt{LossyMultimodalJEPALoss} for \texttt{stable-pretraining}~\cite{balestriero2025spt}.} Implemented in 182 lines (including docstrings) with one fused distributed \texttt{all\_gather} collective, zero host-CPU \texttt{.item()} synchronizations, $\mathcal{O}(1)$ covariance scaling verified against collapse at $D = 192$, and \texttt{register\_buffer} checkpoint parity.
-  \item \textbf{Closed-loop collinearity diagnostic (\texttt{v28}) for \texttt{LatentLab}.} Across five CPU seeds ($D = 12$, 160 updates), \texttt{lossy\_multimodal\_deconfounded} lifts private contact force $R^2$ from $0.0912 \pm 0.0256$ (symmetric JEPA) to $0.8848 \pm 0.0653$, restores positive causal physical action Jacobians from $0.0\% \pm 0.0\%$ (naive level regression) to $100.0\% \pm 0.0\%$, and cuts zero-command gripper drift from $0.1161$ to exact $0.0000$.
+  \item \textbf{\texttt{LossyMultimodalJEPALoss} for \texttt{stable-pretraining}~\cite{balestriero2025spt}.} Implemented as a self-contained 189-line class (including docstrings) inside \texttt{stable\_pretraining.losses.multimodal} alongside \texttt{CLIPLoss} and \texttt{SigLIPLoss}, using one fused distributed \texttt{all\_gather} collective, zero host-CPU \texttt{.item()} synchronizations on CUDA/CPU, $\mathcal{O}(1)$ covariance scaling verified against collapse at $D = 192$, and \texttt{register\_buffer} checkpoint parity.
+  \item \textbf{Closed-loop collinearity diagnostic (\texttt{v28}) for \texttt{LatentLab}.} Across five CPU seeds ($D = 12$, 160 updates), \texttt{lossy\_multimodal\_deconfounded} lifts private contact force $R^2$ from $0.0912 \pm 0.0256$ (symmetric JEPA) to $0.8834 \pm 0.0729$, cuts free-air curved gravity leakage in half relative to linear covariance splitting ($0.0885 \pm 0.0584$ vs.\ $0.1758 \pm 0.0345$), restores positive causal physical action Jacobians from $0.0\% \pm 0.0\%$ (naive level regression) to $100.0\% \pm 0.0\%$, and cuts zero-command gripper drift from $0.1161$ to exact $0.0000$.
 \end{enumerate}
 
 \textbf{Limitations.} Real-hardware Open X-Embodiment experiments validate offline sensor fusion, multi-episode payload taring, and 1-step $(50, 6)$ contact-spike forecasting on recorded physical trajectories; closed-loop 200~Hz admittance braking is validated in 1000~Hz MuJoCo~4.2.0 rigid-body physics and requires live torque-controlled hardware testing before deployment on physical cells. In addition, free-air basis calibration requires an identifiable non-contact reference window (such as pre-contact motion or a 10-step post-lift pause).
