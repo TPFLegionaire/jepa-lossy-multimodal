@@ -1,0 +1,64 @@
+{
+  "version": "0.5.0",
+  "experiment": "v050_exp02c",
+  "seed": 37,
+  "saved_at_unix": 1798774585.676,
+  "elapsed_sec": 56.17,
+  "alpha_bus": 0.2566,
+  "methods": {
+    "reactive_step_t_hold": {
+      "next_substep_peak_force_rmse_n": 1.1911965608596802,
+      "healthy_bus_peak_force_rmse_n": 0.7361868619918823,
+      "bus_drop_peak_force_rmse_n": 2.0305087566375732,
+      "next_substep_peak_force_r2": 0.7813800714259038,
+      "upcoming_spike_auroc": 0.9558221872541306,
+      "onset_prebrake_recall_pct": 50.0,
+      "non_spike_false_brake_pct": 4.193548387096775
+    },
+    "symmetric_cross_modal_jepa": {
+      "next_substep_peak_force_rmse_n": 2.059344530105591,
+      "healthy_bus_peak_force_rmse_n": 2.158057928085327,
+      "bus_drop_peak_force_rmse_n": 1.7196707725524902,
+      "next_substep_peak_force_r2": 0.34659734378396156,
+      "upcoming_spike_auroc": 0.7860739575137687,
+      "onset_prebrake_recall_pct": 0.0,
+      "non_spike_false_brake_pct": 1.935483870967742
+    },
+    "unaligned_concat_jepa": {
+      "next_substep_peak_force_rmse_n": 1.4451720714569092,
+      "healthy_bus_peak_force_rmse_n": 0.7338089346885681,
+      "bus_drop_peak_force_rmse_n": 2.620655059814453,
+      "next_substep_peak_force_r2": 0.6782178604133575,
+      "upcoming_spike_auroc": 0.8768292682926829,
+      "onset_prebrake_recall_pct": 21.428571428571427,
+      "non_spike_false_brake_pct": 1.2903225806451613
+    },
+    "infonce_linear_split": {
+      "next_substep_peak_force_rmse_n": 3.3195090293884277,
+      "healthy_bus_peak_force_rmse_n": 3.2847182750701904,
+      "bus_drop_peak_force_rmse_n": 3.424556016921997,
+      "next_substep_peak_force_r2": -0.6977374239085778,
+      "upcoming_spike_auroc": 0.437411487018096,
+      "onset_prebrake_recall_pct": 57.14285714285714,
+      "non_spike_false_brake_pct": 52.25806451612903
+    },
+    "v040_jepa_predict_next": {
+      "next_substep_peak_force_rmse_n": 1.2404123544692993,
+      "healthy_bus_peak_force_rmse_n": 1.028361439704895,
+      "bus_drop_peak_force_rmse_n": 1.738390326499939,
+      "next_substep_peak_force_r2": 0.7629418039653866,
+      "upcoming_spike_auroc": 0.9604642014162077,
+      "onset_prebrake_recall_pct": 35.714285714285715,
+      "non_spike_false_brake_pct": 4.838709677419355
+    },
+    "v050_jepa_precision_residual": {
+      "next_substep_peak_force_rmse_n": 1.151740312576294,
+      "healthy_bus_peak_force_rmse_n": 0.9013444185256958,
+      "bus_drop_peak_force_rmse_n": 1.7063409090042114,
+      "next_substep_peak_force_r2": 0.795622984786267,
+      "upcoming_spike_auroc": 0.9653029110936271,
+      "onset_prebrake_recall_pct": 35.714285714285715,
+      "non_spike_false_brake_pct": 4.516129032258064
+    }
+  }
+}

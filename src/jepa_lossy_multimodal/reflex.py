@@ -60,6 +60,8 @@ class ForceAdmittanceReflexGuard:
         precontact_touch_vel_mps: float = 0.015,
         precontact_vel_brake_gain: float = 7.5,
         uncertainty_margin_gain: float = 0.025,
+        stalled_precontact_creep_cmd: float = 0.0,
+        inertial_mask_cap_n: float = float("inf"),
     ) -> None:
         if force_limit_n <= 0.0:
             raise ValueError("force_limit_n must be > 0.")
@@ -89,6 +91,8 @@ class ForceAdmittanceReflexGuard:
         self.precontact_touch_vel_mps = float(precontact_touch_vel_mps)
         self.precontact_vel_brake_gain = float(precontact_vel_brake_gain)
         self.uncertainty_margin_gain = float(uncertainty_margin_gain)
+        self.stalled_precontact_creep_cmd = float(max(0.0, stalled_precontact_creep_cmd))
+        self.inertial_mask_cap_n = float(max(0.0, inertial_mask_cap_n))
 
         self._prev_force_norm: torch.Tensor | None = None
         self._world_force_tare: torch.Tensor | None = None
@@ -168,10 +172,18 @@ class ForceAdmittanceReflexGuard:
         if (not already_tared) and (self._world_force_tare is not None):
             f_raw = f_raw - self._world_force_tare.to(device=dev, dtype=torch.float32).unsqueeze(0)
 
-        # Reject mid-air D'Alembert payload inertial acceleration spikes (-m_payload * a_eef) outside contact zone
+        # Reject sub-threshold mid-air D'Alembert payload inertial acceleration ripples (-m_payload * a_eef)
+        # outside visual contact proximity, while NEVER blinding the 200 Hz guard to real contact (> inertial_mask_cap_n)
+        # if visual belief lagged during a camera blackout!
         if in_contact_proximity is not None:
             prox_m = torch.as_tensor(in_contact_proximity, device=dev, dtype=torch.bool).reshape(-1, 1).expand(bsz, 1)
-            f_raw = torch.where(prox_m, f_raw, torch.zeros_like(f_raw))
+            f_pre_norm = torch.linalg.vector_norm(
+                torch.where(torch.isfinite(f_raw).all(dim=-1, keepdim=True), f_raw, torch.zeros_like(f_raw)),
+                dim=-1,
+                keepdim=True,
+            )
+            keep_force = prox_m | (f_pre_norm > self.inertial_mask_cap_n)
+            f_raw = torch.where(keep_force, f_raw, torch.zeros_like(f_raw))
 
         finite_f = torch.isfinite(f_raw).all(dim=-1, keepdim=True)
         f_safe = torch.where(finite_f, f_raw, torch.zeros_like(f_raw))
@@ -179,6 +191,7 @@ class ForceAdmittanceReflexGuard:
         u_pos = act_2d[:, :3]
         u_rest = act_2d[:, 3:]
         u_max = self.max_translation_cmd
+        f_norm_raw = torch.linalg.vector_norm(f_safe, dim=-1, keepdim=True)
 
         # Layer 1: JEPA-Predictive Pre-Contact Velocity & Command Cushion (C^0 continuous overdamped landing)
         pre_active = torch.zeros((bsz,), device=dev, dtype=torch.bool)
@@ -197,19 +210,33 @@ class ForceAdmittanceReflexGuard:
             u_in_pre = (-torch.sum(u_pos * n_surf, dim=-1, keepdim=True)).clamp(min=0.0)
             u_tang_pre = u_pos + u_in_pre * n_surf
 
-            u_cap = self.precontact_touch_cmd + (u_max - self.precontact_touch_cmd) * beta.pow(1.35)
-            u_in_clamped = torch.minimum(u_in_pre, u_cap)
-
+            u_touch_eff = torch.full_like(u_in_pre, self.precontact_touch_cmd)
             if eef_velocity is not None:
                 v_t = torch.as_tensor(eef_velocity, device=dev, dtype=torch.float32)
                 if v_t.ndim == 1:
                     v_t = v_t.unsqueeze(0).expand(bsz, 3)
                 v_into = (-torch.sum(v_t * n_surf, dim=-1, keepdim=True)).clamp(min=0.0)
+                if self.stalled_precontact_creep_cmd > self.precontact_touch_cmd:
+                    # Overcome OSC spring air-gap above lowered surfaces when free-air inward velocity stalls,
+                    # while immediately releasing back to precontact_touch_cmd + active velocity braking once moving
+                    v_ref = max(1e-5, 0.65 * self.precontact_touch_vel_mps)
+                    stall_frac = (1.0 - (v_into / v_ref)).clamp(0.0, 1.0)
+                    still_air = (f_norm_raw <= self.contact_noise_floor_n).to(dtype=torch.float32)
+                    u_touch_eff = u_touch_eff + still_air * stall_frac * (
+                        self.stalled_precontact_creep_cmd - self.precontact_touch_cmd
+                    )
                 v_allow = self.precontact_touch_vel_mps + 0.18 * beta.pow(1.15)
                 brake_push = self.precontact_vel_brake_gain * (v_into - v_allow).clamp(min=0.0)
             else:
                 brake_push = torch.zeros_like(u_in_pre)
 
+            u_cap = torch.maximum(
+                u_touch_eff,
+                self.precontact_touch_cmd + (u_max - self.precontact_touch_cmd) * beta.pow(1.35),
+            )
+            u_in_clamped = torch.minimum(u_in_pre, u_cap)
+
+            # Active outward reverse-thrust kinetic braking (up to +0.45 * u_max) engages whenever v_into > v_allow
             u_norm_cmd = (-u_in_clamped + brake_push).clamp(-u_max, 0.45 * u_max)
             in_brake_zone = (d_eff < d_brk) & (u_in_pre > 0.0)
             u_pos = torch.where(in_brake_zone, u_tang_pre + u_norm_cmd * n_surf, u_pos)

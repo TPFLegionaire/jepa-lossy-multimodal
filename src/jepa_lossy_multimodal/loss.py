@@ -1460,3 +1460,64 @@ class LossyMultimodalBeliefFusion:
         p_pa = ((1.0 - alpha) * self._prior_pa + alpha * raw_p_pa).clamp(-4.5, 4.5)
         p_pb = ((1.0 - alpha) * self._prior_pb + alpha * raw_p_pb).clamp(-4.5, 4.5)
         return p_sh, p_pa, p_pb, torch.cat([p_sh, p_pa, p_pb], dim=-1)
+
+    @torch.no_grad()
+    def rollout_horizon(
+        self,
+        action_seq: torch.Tensor,
+        *,
+        coast_blend: bool = False,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Roll the current fused posterior belief forward over `H` steps across `K` parallel candidate
+        action sequences `action_seq` (`[K, H, A]`) without mutating tracker state (`v0.5.0` latent MPC)."""
+        if self._prior_sh is None or self._prior_pa is None or self._prior_pb is None:
+            raise RuntimeError("Call step() at least once before rollout_horizon() so belief state is initialized.")
+        if action_seq.ndim != 3:
+            raise ValueError(f"action_seq must have shape [K, H, A], got {tuple(action_seq.shape)}.")
+
+        k_cand, horizon, act_dim = action_seq.shape
+        if act_dim != self.module.action_dim:
+            raise ValueError(f"action_seq last dim {act_dim} must match module.action_dim {self.module.action_dim}.")
+        if k_cand == 0 or horizon == 0:
+            z_e = self._prior_sh
+            return (
+                z_e.new_zeros((k_cand, horizon, self.module.shared_dim)),
+                z_e.new_zeros((k_cand, horizon, self.module.priv_dim_a)),
+                z_e.new_zeros((k_cand, horizon, self.module.priv_dim_b)),
+                z_e.new_zeros((k_cand, horizon, self.module.full_dim)),
+            )
+
+        b_prior = self._prior_sh.shape[0]
+        if b_prior == 1:
+            cur_sh = self._prior_sh.expand(k_cand, -1)
+            cur_pa = self._prior_pa.expand(k_cand, -1)
+            cur_pb = self._prior_pb.expand(k_cand, -1)
+        elif b_prior == k_cand:
+            cur_sh, cur_pa, cur_pb = self._prior_sh, self._prior_pa, self._prior_pb
+        else:
+            raise ValueError(f"Belief batch {b_prior} must be 1 or match candidate batch {k_cand}.")
+
+        alpha = self.private_coast_blend
+        sh_steps, pa_steps, pb_steps, full_steps = [], [], [], []
+        acts = action_seq.to(device=cur_sh.device, dtype=cur_sh.dtype)
+        for h_idx in range(horizon):
+            raw_sh, raw_pa, raw_pb, _ = self.module.predict_next(cur_sh, cur_pa, cur_pb, acts[:, h_idx, :])
+            if coast_blend:
+                cur_sh = (0.25 * cur_sh + 0.75 * raw_sh).clamp(-4.5, 4.5)
+                cur_pa = ((1.0 - alpha) * cur_pa + alpha * raw_pa).clamp(-4.5, 4.5)
+                cur_pb = ((1.0 - alpha) * cur_pb + alpha * raw_pb).clamp(-4.5, 4.5)
+            else:
+                cur_sh = raw_sh.clamp(-4.5, 4.5)
+                cur_pa = raw_pa.clamp(-4.5, 4.5)
+                cur_pb = raw_pb.clamp(-4.5, 4.5)
+            sh_steps.append(cur_sh)
+            pa_steps.append(cur_pa)
+            pb_steps.append(cur_pb)
+            full_steps.append(torch.cat([cur_sh, cur_pa, cur_pb], dim=-1))
+
+        return (
+            torch.stack(sh_steps, dim=1),
+            torch.stack(pa_steps, dim=1),
+            torch.stack(pb_steps, dim=1),
+            torch.stack(full_steps, dim=1),
+        )

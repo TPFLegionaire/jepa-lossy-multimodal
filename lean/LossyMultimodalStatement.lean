@@ -258,4 +258,71 @@ def LossyMultimodalV040Sim2RealSpec : Prop :=
     fNext ≠ 0 →
     0 < (uPred - fNext) * (uPred - fNext) + uPred * uPred)
 
+/-- Denominator-cleared (`(wLive + wJepa) * fHat`) precision-gated residual spike forecast (`v0.5.0`):
+    when `gB = 1`, fuses live-bus persistence + action-clearance innovation `fObs + deltaHat` (weight `wLive`)
+    with pure-JEPA contact-boundary forecast `fJepa` (weight `wJepa`); when `gB = 0` (`bus_drop`), masks out
+    `fObs` identically and reduces to `(wLive + wJepa) * fJepa`. -/
+def PrecisionGatedResidualNumerator (gB wLive wJepa fObs deltaHat fJepa : Int) : Int :=
+  gB * (wLive * (fObs + deltaHat) + wJepa * fJepa) + (1 - gB) * ((wLive + wJepa) * fJepa)
+
+/-- Single-step positional + collar-interference cost for insertion funnel planning (`v0.5.0`):
+    penalizes squared distance to bore `(0, 0)` with weight `wPos` plus lateral misalignment `x`
+    multiplied by descent depth below `zCollar` (`z ≤ zCollar`, `0 ≤ x`) with weight `wCollar`. -/
+def CollarFunnelStepCost (x z zCollar wPos wCollar : Int) : Int :=
+  wPos * (x * x + z * z) + wCollar * x * (zCollar - z)
+
+/-- Two-step cumulative horizon cost across `(x1, z1) -> (x2, z2)` for `LatentWorldModelMPPIPlanner` (`v0.5.0`). -/
+def TwoStepCollarFunnelCost (x1 z1 x2 z2 zCollar wPos wCollar : Int) : Int :=
+  CollarFunnelStepCost x1 z1 zCollar wPos wCollar + CollarFunnelStepCost x2 z2 zCollar wPos wCollar
+
+/-- Master formal verification predicate for `jepa-lossy-multimodal` v0.5.0 precision-gated residual spike
+    forecasting and multi-step collar-funnel latent world-model MPC:
+    (10a) Dead-Bus Corruption Invariance (`gB = 0`): arbitrary corrupted/dropped wrist F/T values `xi1, xi2`
+          have exact `0` influence on `PrecisionGatedResidualNumerator 0 ...`, which reduces identically to
+          the pure JEPA world-model forecast `(wLive + wJepa) * fJepa`.
+    (10b) Healthy-Bus (`gB = 1`) Residual Persistence + Innovation Dominance: when true next-step peak force
+          is `fTrueNext = fBase + deltaImpact` (`fBase ≠ 0` active preload offset, `deltaImpact ≠ 0` upcoming
+          action-induced impact), reactive `F_t` hold incurs positive error `deltaImpact^2 > 0`, pure compressed
+          bottleneck forecast `fJepa = deltaImpact` incurs positive error `fBase^2 > 0`, live residual innovation
+          `fBase + deltaImpact` achieves `0` error, and for all positive Kalman precisions `0 < wLive, 0 < wJepa`
+          the precision-fused forecast strictly reduces squared error below the pure bottleneck forecast.
+    (10c) Multi-Step (`H = 2`) Collar-Funnel MPC Strictly Dominates Myopic `H = 1` Descent: starting misaligned
+          above a socket collar (`0 < x0`, `0 < zCollar`), staged `H = 2` XY-above-collar alignment followed by
+          vertical bore insertion `(0, zCollar) -> (0, 0)` achieves strictly lower 2-step cost than both
+          collar-arrested myopic plunge `(x0, zCollar) -> (x0, zCollar)` (for all `0 < wPos`) and soft premature
+          collar descent `(x0, 0) -> (0, 0)` whenever `wPos * zCollar ≤ wCollar * x0`, with exact `0` terminal error. -/
+def LossyMultimodalV050ResidualAndMpcSpec : Prop :=
+  -- (10a) Exact zero sensitivity to dead/corrupted wrist force bus when `gB = 0`
+  (∀ xi1 xi2 wLive wJepa deltaHat fJepa : Int,
+    PrecisionGatedResidualNumerator 0 wLive wJepa xi1 deltaHat fJepa =
+      PrecisionGatedResidualNumerator 0 wLive wJepa xi2 deltaHat fJepa ∧
+    PrecisionGatedResidualNumerator 0 wLive wJepa xi1 deltaHat fJepa =
+      (wLive + wJepa) * fJepa) ∧
+  -- (10b) Healthy-bus (`gB = 1`) precision-gated residual forecast strictly beats pure bottleneck bias & reactive hold
+  (∀ fBase deltaImpact wLive wJepa : Int,
+    fBase ≠ 0 →
+    deltaImpact ≠ 0 →
+    0 < wLive →
+    0 < wJepa →
+    let fTrueNext := fBase + deltaImpact
+    let errReact := ReactiveHoldNextForcePred fBase - fTrueNext
+    let errPureScaled := (wLive + wJepa) * (deltaImpact - fTrueNext)
+    let errFusedScaled := PrecisionGatedResidualNumerator 1 wLive wJepa fBase deltaImpact deltaImpact -
+                          (wLive + wJepa) * fTrueNext
+    0 < errReact * errReact ∧
+    0 < (deltaImpact - fTrueNext) * (deltaImpact - fTrueNext) ∧
+    (fBase + deltaImpact) - fTrueNext = 0 ∧
+    errFusedScaled * errFusedScaled < errPureScaled * errPureScaled) ∧
+  -- (10c) Multi-step (`H = 2`) collar-funnel staging strictly beats myopic `H = 1` collar plunge
+  (∀ x0 zCollar wPos wCollar : Int,
+    0 < x0 →
+    0 < zCollar →
+    0 < wPos →
+    0 ≤ wCollar →
+    let stagedCost := TwoStepCollarFunnelCost 0 zCollar 0 0 zCollar wPos wCollar
+    let jammedMyopicCost := TwoStepCollarFunnelCost x0 zCollar x0 zCollar zCollar wPos wCollar
+    let prematurePlungeCost := TwoStepCollarFunnelCost x0 0 0 0 zCollar wPos wCollar
+    stagedCost < jammedMyopicCost ∧
+    (wPos * zCollar ≤ wCollar * x0 → stagedCost < prematurePlungeCost))
+
 end LossyMultimodalJEPA
