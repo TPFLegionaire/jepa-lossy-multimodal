@@ -2277,6 +2277,105 @@ def test_v051_residual_forecaster_state_dict_checkpoint_roundtrip() -> None:
     assert torch.allclose(p1, p2, atol=1e-7, rtol=0)
 
 
+def test_v060_compact_lossy_multimodal_jepa_loss_all_five_review_invariants(monkeypatch) -> None:
+    """Verifies all five v0.6.0 invariants on `LossyMultimodalJEPALoss`:
+    1. High-dimensional (`shared_dim=64, B=128`) independent private signal preserves >95% variance across 200 steps.
+    2. Pointwise sample-independent private latents and native `batch_size = 1` inference (`0.0` neighbor coupling).
+    3. Symmetric manifold-center `huber_clip` attenuates outliers in either Modality A or Modality B identically.
+    4. Alive-gate (`gate == 1`) `NaN` fails loud (`isnan(loss)`), while dead-gate (`gate == 0`) `NaN` yields exact 0 grad.
+    5. Unlabeled (`calib_mask=None`) training recovers private factors without test labels, `eval()` rejects `calib_mask`,
+       and single-collective DDP `all_gather` matches single-process loss, latents, gradients, and EMA buffers.
+    """
+    import jepa_lossy_multimodal.loss as loss_mod
+    from jepa_lossy_multimodal import LossyMultimodalJEPALoss
+
+    # 1 & 2: shared_dim=64, B=128 independent private variance (>95%) + B=1 exact pointwise parity
+    torch.manual_seed(11)
+    loss_64 = LossyMultimodalJEPALoss(shared_dim=64, priv_dim_a=32, priv_dim_b=32, gather_distributed=False)
+    for _ in range(200):
+        s_b = torch.randn(128, 64)
+        pa_b = torch.randn(128, 32)
+        pb_b = torch.randn(128, 32)
+        loss_64(torch.cat((s_b, pa_b), -1), torch.cat((s_b, pb_b), -1))
+    loss_64.eval()
+    s_ev, pa_ev, pb_ev = torch.randn(128, 64), torch.randn(128, 32), torch.randn(128, 32)
+    za_ev, zb_ev = torch.cat((s_ev, pa_ev), -1), torch.cat((s_ev, pb_ev), -1)
+    _, sh_128, pa_128, pb_128 = loss_64(za_ev, zb_ev, return_latents=True)
+    var_ratio = float((pb_128.var(dim=0).mean() / pb_ev.var(dim=0).mean()).item())
+    assert var_ratio > 0.95, f"Expected >95% independent private variance preserved, got {var_ratio:.4f}"
+
+    _, sh_1, pa_1, pb_1 = loss_64(za_ev[:1], zb_ev[:1], return_latents=True)
+    assert torch.allclose(sh_128[:1], sh_1, atol=1e-6, rtol=0)
+    assert torch.allclose(pa_128[:1], pa_1, atol=1e-6, rtol=0)
+    assert torch.allclose(pb_128[:1], pb_1, atol=1e-6, rtol=0)
+
+    # 3: Symmetric Huber outlier attenuation in Modality B and Modality A
+    loss_hub = LossyMultimodalJEPALoss(shared_dim=4, priv_dim_a=4, huber_clip=2.0, gather_distributed=False)
+    loss_hub.eval()
+    clean_sh = torch.zeros(4, 4)
+    spike_sh = torch.zeros(4, 4)
+    spike_sh[0] = 50.0
+    fused_b_spike = loss_hub.fuse_step(clean_sh, spike_sh, torch.ones(4), torch.ones(4))
+    fused_a_spike = loss_hub.fuse_step(spike_sh, clean_sh, torch.ones(4), torch.ones(4))
+    assert torch.allclose(fused_a_spike, fused_b_spike, atol=1e-6, rtol=0)
+    assert float(fused_b_spike[0, 0].item()) < 5.0  # far closer to 0.0 than plain mean 25.0
+
+    # 4: Alive-gate NaN fails loud; dead-gate NaN gives finite loss and exact 0.0 gradient
+    loss_nan = LossyMultimodalJEPALoss(shared_dim=4, priv_dim_a=4, gather_distributed=False)
+    z_alive_nan = torch.full((8, 8), float("nan"), requires_grad=True)
+    z_ok = torch.randn(8, 8, requires_grad=True)
+    out_alive_nan = loss_nan(z_alive_nan, z_ok, gate_a=torch.ones(8), gate_b=torch.ones(8))
+    assert torch.isnan(out_alive_nan), "Diverging NaN encoder with gate=1 must propagate NaN loudly"
+
+    z_dead_raw = torch.randn(8, 8)
+    z_dead_raw[:3] = float("nan")
+    z_dead = z_dead_raw.requires_grad_(True)
+    g_dead = (torch.arange(8) >= 3).float()
+    out_dead = loss_nan(z_dead, z_ok.detach(), gate_a=g_dead, gate_b=torch.ones(8))
+    out_dead.backward()
+    assert torch.isfinite(out_dead)
+    assert z_dead.grad is not None and float(z_dead.grad[:3].abs().max().item()) == 0.0
+
+    # 5a: eval() strictly forbids calib_mask_a/b
+    loss_nan.eval()
+    try:
+        loss_nan(torch.randn(4, 8), torch.randn(4, 8), calib_mask_b=torch.ones(4))
+        raise AssertionError("eval() must forbid calib_mask_b")
+    except ValueError:
+        pass
+
+    # 5b: Single-collective DDP parity (loss, latents, gradients, and EMA buffers match global batch)
+    torch.manual_seed(71)
+    za_g = torch.randn(16, 10, requires_grad=True)
+    zb_g = torch.randn(16, 10, requires_grad=True)
+    single_fn = LossyMultimodalJEPALoss(shared_dim=4, priv_dim_a=6, huber_clip=2.0, gather_distributed=False)
+    l_glob, sh_g, pa_g, pb_g = single_fn(za_g, zb_g, return_latents=True)
+    l_glob.backward()
+
+    ones_r1 = torch.ones((8, 1))
+    zeros_r1 = torch.zeros((8, 1))
+    packed_r1 = torch.cat(
+        (za_g.detach()[8:], zb_g.detach()[8:], ones_r1, ones_r1, ones_r1, ones_r1, zeros_r1, zeros_r1),
+        dim=-1,
+    )
+    za_r0 = za_g.detach()[:8].clone().requires_grad_(True)
+    zb_r0 = zb_g.detach()[:8].clone().requires_grad_(True)
+    calls = []
+    monkeypatch.setattr(loss_mod, "_ddp_all_gather", lambda t: calls.append(1) or [t, packed_r1])
+    monkeypatch.setattr(loss_mod, "_ddp_get_rank", lambda: 0)
+    ddp_fn = LossyMultimodalJEPALoss(shared_dim=4, priv_dim_a=6, huber_clip=2.0, gather_distributed=True)
+    l_r0, sh_r0, pa_r0, pb_r0 = ddp_fn(za_r0, zb_r0, return_latents=True)
+    l_r0.backward()
+    assert len(calls) == 1
+    assert torch.allclose(l_glob.detach(), l_r0.detach(), atol=1e-6, rtol=0)
+    assert torch.allclose(sh_g.detach()[:8], sh_r0.detach(), atol=1e-6, rtol=0)
+    assert torch.allclose(pb_g.detach()[:8], pb_r0.detach(), atol=1e-6, rtol=0)
+    assert torch.allclose(single_fn._w_nuis_b, ddp_fn._w_nuis_b, atol=1e-6, rtol=0)
+    assert za_g.grad is not None and za_r0.grad is not None
+    assert torch.allclose(za_g.grad[:8], za_r0.grad, atol=1e-5, rtol=1e-4)
+
+
+
 
 
 

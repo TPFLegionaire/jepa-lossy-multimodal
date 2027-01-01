@@ -1,11 +1,11 @@
 \documentclass[10pt,twocolumn]{article}
-\usepackage[margin=0.78in]{geometry}
+\usepackage[margin=0.76in]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{hyperref}
 \usepackage{microtype}
 \usepackage{cite}
+\usepackage{hyperref}
 
 \hypersetup{
   colorlinks=true,
@@ -20,99 +20,101 @@
   Manuel Boissiere\\
   \texttt{https://github.com/TPFLegionaire/jepa-lossy-multimodal} $\cdot$ \texttt{DOI:\,10.5281/zenodo.25870856}
 }
-\date{January 2027 (Version 0.5.1 Preprint)}
+\date{January 2027 (Version 0.6.0)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Symmetric cross-modal Joint-Embedding Predictive Architectures (JEPAs) collapse modality-specific physical variables that only one sensor observes. Separating modalities into unaligned encoders preserves private signals on clean inputs, yet fails under asymmetric sensor dropouts, curved shared-to-private gravity leakage, and closed-loop demonstration collinearity. We introduce a precision-gated intersection-complement multimodal JEPA factorization that partitions paired sensor representations into an aligned shared subspace and residualized modality-private complements. The loss masks dead sensor rows prior to floating-point arithmetic with exact zero gradient leakage, clips alive-frame visual self-occlusion outliers through rotation-invariant radial Huber weighting, and subtracts a closed-form bounded polynomial and trigonometric ridge projection of detached shared coordinates fitted on free-air calibration frames. For closed-loop action-conditioned planning, we pair homogeneous translational increment deconfounding and leave-one-out cross-validated (LOOCV) Kalman precision-gated residual contact-spike forecasting with batched five-step Model Predictive Path Integral (MPPI) rollouts above a passive 200~Hz Colgate-Hogan force-admittance guard. Key algebraic invariants are proved in Lean~4.36.0 across four theorems with zero \texttt{sorry} axioms. Across five seeds in 1000~Hz MuJoCo~4.2.0 and real Kuka~IIWA and Franka~Panda trajectories from Open X-Embodiment, the method recovers external contact wrench ($R^2 = 0.8938 \pm 0.0211$), beats reactive force persistence on real 1000~Hz sub-step spike forecasting ($1.1397 \pm 0.0579$~N RMSE, $0.9628 \pm 0.0018$ AUROC), and raises zero-spike $\le 8$~N task completion to $46.67\% \pm 12.64\%$ with $96.67\%$ force-limit compliance.
+Symmetric cross-modal alignment objectives erase modality-unique physical factors that only one sensor observes, whereas separately trained unimodal Joint-Embedding Predictive Architectures (JEPAs) lose Platonic alignment under partial observability and asymmetric sensor dropouts. Existing shared-private factorizations such as Domain Separation Networks (DSN), FactorCL, and CoMM lack sensor-health gating against dead-packet corruptions and leak curved kinematic nuisance functions into private channels, while stateless per-batch ridge subtraction overfits independent private variance when shared dimension grows and couples test samples across a batch. We introduce two pure-PyTorch multimodal JEPA modules: (1)~\texttt{LossyMultimodalJEPALoss}, a compact label-free objective using dataset-wide exponential moving average (EMA) Gramian sufficient statistics, symmetric manifold-center Huber outlier attenuation, and single-collective distributed data-parallel (\texttt{all\_gather}) synchronization that preserves $>95\%$ of independent private variance at \texttt{shared\_dim = 64}, supports pointwise \texttt{batch\_size = 1} inference without evaluation labels, and propagates diverging alive-gate \texttt{NaN}s loudly while isolating dead-gate corruptions with exact zero gradient; and (2)~\texttt{LossyMultimodalGramLoss}, an action-conditioned world-model extension paired with homogeneous translational deconfounding, leave-one-out cross-validated (LOOCV) Kalman residual contact-spike forecasting, and five-step Model Predictive Path Integral (MPPI) planning above a passive 200~Hz Colgate-Hogan force-admittance guard. Core algebraic invariants are machine-checked in Lean~4.36.0 across four theorems with zero \texttt{sorry} axioms. Across five seeds on real Kuka~IIWA and Franka~Panda trajectories from Open X-Embodiment and 1000~Hz MuJoCo~4.2.0 physics, unlabeled \texttt{LossyMultimodalJEPALoss} lifts 40\%-dropout pose $R^2$ to $0.890$ and $0.799$ while recovering external contact wrench ($R^2 = 0.512$ and $0.698$ versus $0.240$ and $0.010$ for symmetric VICReg), and deconfounded $H=5$ latent MPPI raises zero-spike $\le 8$~N OOD completion by $+8.33$ paired percentage points (95\% CI $[+1.02, +15.65]$) with $96.67\%$ force compliance.
 \end{abstract}
 
-\section{Problem formulation and failure modes}
+\section{Problem formulation and related work}
 
-Self-supervised Joint-Embedding Predictive Architectures learn representations by predicting target embeddings without pixel reconstruction or negative pairs~\cite{assran2023ijepa,bardes2022vicreg,balestriero2025lejepa,kuhn2026levljepa}. In multimodal settings where view $A$ (for example, an overhead or wrist camera encoded with DINOv2~\cite{oquab2024dinov2}) and view $B$ (for example, a six-axis wrist force-torque sensor) observe overlapping but non-identical physical factors, Balestriero and LeCun recently showed in an October 2026 arXiv preprint~\cite{balestriero2026platonic} that symmetric cross-modal alignment erases unshared modality-specific factors from both representations. When camera frames do not observe external contact wrench $f_{\mathrm{ext}}$, minimizing $\|z_A - z_B\|_2^2$ drives force sensitivity in $z_B$ toward zero.
+Self-supervised Joint-Embedding Predictive Architectures learn representations in latent space without pixel reconstruction or contrastive negative pairs~\cite{assran2023ijepa,bardes2022vicreg,balestriero2025lejepa,kuhn2026levljepa}. Recently, Balestriero and LeCun~\cite{balestriero2026platonic} analyzed unimodal JEPAs trained \emph{independently} on different views and proved convergence toward a shared Platonic representation as observation noise vanishes, while explicitly noting lossy, partially-observing modalities as an open limitation. Conversely, when two asymmetric sensors---such as an overhead or wrist camera ($A$, encoded with DINOv2~\cite{oquab2024dinov2}) and a six-axis wrist force-torque bus ($B$)---are trained jointly with a symmetric cross-modal alignment penalty $\|z_A - z_B\|_2^2$, modality-unique physical factors such as external contact wrench $f_{\mathrm{ext}}$ that camera frames cannot observe are driven toward zero (Theorem~1a;~\cite{liang2023factorized,dufumier2025what}).
 
-Naive alternatives fail on real robotic hardware for four distinct reasons:
+\textbf{Shared and private multimodal learning.} Prior work has studied separating shared from modality-specific information under clean, synchronized inputs:
+\begin{itemize}
+  \item \textbf{Domain Separation Networks (DSN)}~\cite{bousmalis2016domain} partition representations into shared and private subspaces using linear orthogonality $\|Z_{\mathrm{sh}}^\top Z_{\mathrm{priv}}\|_F^2$ paired with reconstruction decoders. However, DSN lacks live sensor-health gating under asymmetric dropouts and permits nonlinear shared functions (such as wrist gravity $\cos(q)$ or $q^2 - 1$ satisfying $\mathbb{E}[q(q^2 - 1)] = 0$) to leak into private channels, or shifts shared kinematics into private channels when shared encoders underfit.
+  \item \textbf{FactorCL}~\cite{liang2023factorized} goes beyond multi-view redundancy by pairing cross-modal shared InfoNCE with intra-modal unique InfoNCE and shared-unique mutual-information upper bounds. \textbf{CoMM}~\cite{dufumier2025what} aligns a multimodal fusion network against masked unimodal projections and augmented views to capture redundant, unique, and synergistic features in one space. Both rely on contrastive negative batches, lack dead-packet \texttt{NaN} isolation ($g_m = 0$) and alive-frame outlier attenuation ($g_m = 1$), and do not disentangle curved kinematic gravity from private contact wrench for force-constrained control.
+\end{itemize}
+
+\textbf{Four additional deployment failure modes.} In robotic visuotactile pretraining and control, naive split architectures encounter four concrete failures:
 \begin{enumerate}
-  \item \textbf{Asymmetric sensor dropouts and alive-frame self-occlusion.} Concatenating two separate unimodal JEPAs $[z_A, z_B]$ retains $f_{\mathrm{ext}}$ when both sensors are healthy, yet loses half of its shared pose weight when a camera blacks out or a force-torque packet drops. During close-up manipulation, the robot forearm and gripper also occlude the contact site on alive camera frames where health gates remain equal to one.
-  \item \textbf{Nonlinear shared-to-private gravity leakage.} Standard linear split objectives enforce $\mathrm{Cov}(z_{\mathrm{sh}}, z_{\mathrm{priv},B}) = 0$. Because wrist gravity loads follow curved kinematic transformations such as $\cos(q)$ and $q^2 - 1$, zero linear covariance leaves nonlinear pose-dependent gravity entangled inside $z_{\mathrm{priv},B}$ ($\mathbb{E}[q (q^2 - 1)] = 0$ for symmetric $q$). Conversely, fitting nonlinear subtraction across all frames erases tabletop contact forces coupled to vertical height $z < z_{\mathrm{table}}$. After grasping an unknown payload $m_p \in [0.25, 2.50]$~kg, static empty-gripper calibration also leaves a persistent gravity offset, while online stochastic gradient test-time training (SGD TTT) adapts away sustained contact forces.
-  \item \textbf{Closed-loop demonstration collinearity.} Training data collected under a stabilizing feedback controller $u_t = -K_p(p_t - p^*) + \xi_t$ makes $u_t$ strongly collinear with state $p_t$. Under encoder observation noise $z_t = p_t + \eta_t$ and L2 regularization, fitting a joint level transition model $z_{t+1} = A z_t + B u_t$ inverts the sign of the action Jacobian ($\mathrm{diag}(B) < 0$), causing model-based planners to command actions away from the goal. Appending a constant closed-gripper channel ($u_6 = 1$) further induces nonzero drift at zero translational command.
-  \item \textbf{Sub-step contact spikes and bottleneck bias.} A 20~Hz policy step spans fifty 1000~Hz force-torque substeps~\cite{lee2019visiontouch}. Step-averaged force hides sub-step impact peaks above the 8~N safety threshold studied in the Ma and Peng 2026 arXiv preprint~\cite{ma2026visuotactile}. Pure latent bottleneck predictors anticipate upcoming contact during bus dropouts, yet exhibit a small resting-force bias relative to live wrist measurements $F_t$ when the force bus is healthy.
+  \item \textbf{Batch-ridge overfitting and sample coupling.} Solving closed-form nonlinear ridge subtraction per mini-batch spans the batch sample space when basis width approaches batch size (retaining $<2\%$ of independent private variance at \texttt{shared\_dim = 64, B = 128}), makes evaluation latents depend on batch neighbors, fails at \texttt{batch\_size = 1}, and risks erasing spatially localized contact zones if nonlinear basis subtraction is applied without calibration masks.
+  \item \textbf{Asymmetric dropouts and one-sided outlier bias.} Concatenating separate encoders $[z_A, z_B]$ loses half of its shared readout weight during single-sensor blackouts. During close-up contact, forearm and wrist self-occlusion corrupt alive camera frames ($g_A = 1$), while one-sided innovation clipping that only down-weights modality $A$ pulls fused estimates onto modality-$B$ spikes worse than an unweighted mean.
+  \item \textbf{Closed-loop demonstration collinearity.} Data collected under feedback $u_t = -K_p(p_t - p^*) + \xi_t$ makes $u_t$ collinear with noisy $z_t = p_t + \eta_t$, inverting naive level transition Jacobians ($\mathrm{diag}(B) < 0$), while constant closed-gripper inputs ($u_6 = 1$) induce nonzero zero-command drift.
+  \item \textbf{Sub-step contact spikes and unknown payload shifts.} A 20~Hz policy step spans fifty 1000~Hz force substeps~\cite{lee2019visiontouch}, hiding $>8$~N intra-step peaks~\cite{ma2026visuotactile}. Grasping an unknown payload ($0.25$--$2.50$~kg) shifts wrist gravity, where online SGD test-time training (TTT) adapts away sustained contact forces.
 \end{enumerate}
 
-\section{Intersection-complement multimodal objective}
+\section{Methodology}
 
-\subsection{Single-collective gated alignment and radial Huber fusion}
+\subsection{Compact SSL objective: \texttt{LossyMultimodalJEPALoss}}
 
-Let paired batch embeddings have shapes $z_A \in \mathbb{R}^{B \times (S + P_A)}$ and $z_B \in \mathbb{R}^{B \times (S + P_B)}$ with shared width $S \ge 1$, accompanied by sensor health gates $g_A, g_B \in [0, 1]^B$ and optional calibration masks $c_A, c_B \in [0, 1]^B$. Before floating-point conversion or linear algebra, we define effective validity masks $v_m = \mathbb{I}[g_m > 0 \land \mathrm{isfinite}(z_m)]$ for $m \in \{A, B\}$ and replace invalid rows via $\tilde{z}_m = \mathrm{where}(v_m, z_m, 0)$ and $\tilde{g}_m = \mathrm{where}(v_m, g_m, 0)$. Because PyTorch routes zero gradient through unselected branches of $\mathrm{where}$, dead sensor rows poisoned with \texttt{NaN} or \texttt{Inf} receive exact zero gradient and produce zero perturbation in forward outputs.
+Let paired embeddings have shapes $z_A \in \mathbb{R}^{B \times (S + P_A)}$ and $z_B \in \mathbb{R}^{B \times (S + P_B)}$ ($S \ge 1, B \ge 1$) with sensor-health gates $g_A, g_B \in [0, 1]^B$. Crucially, we mask \emph{only} explicitly gated-off rows via $\tilde{z}_m = \mathrm{where}(g_m > 0, z_m, 0)$ for $m \in \{A, B\}$. Because PyTorch routes exact zero gradient through unselected branches of $\mathrm{where}$, dead sensor packets ($g_m = 0$) containing \texttt{NaN} or \texttt{Inf} contribute zero forward value and exact zero gradient, whereas a diverging encoder outputting \texttt{NaN} on an alive row ($g_m > 0$) propagates \texttt{NaN} loudly rather than failing silently.
 
-In distributed data-parallel (DDP) training~\cite{balestriero2025spt}, we pack $[\tilde{z}_A, \tilde{z}_B, \tilde{g}_A, \tilde{g}_B, c_A, c_B]$ along the feature axis and execute a single autograd-aware \texttt{all\_gather} collective across ranks. Writing $z_{m,\mathrm{sh}} = \tilde{z}_{m, :, :S}$ and $r_m = \tilde{z}_{m, :, S:}$, we fuse shared coordinates with optional radial Huber clipping threshold $\tau = \kappa \sigma_{\mathrm{ema}}$:
+Under distributed data-parallel (DDP) training~\cite{balestriero2025spt}, local tensors and masks are packed along the feature dimension and gathered in a single differentiable \texttt{all\_gather} collective with zero CUDA-to-CPU \texttt{.item()} synchronizations. Writing $z_{m,\mathrm{sh}} = \tilde{z}_{m,:,:S}$ and $r_m = \tilde{z}_{m,:,S:}$, we maintain EMA manifold-center and normalized-radius buffers $(\mu_{\mathrm{sh}} \in \mathbb{R}^S, \sigma_{\mathrm{rad}} > 0)$. When symmetric outlier clipping $\kappa > 0$ is enabled on jointly alive rows ($g_A > 0 \land g_B > 0$), both modalities are weighted symmetrically by distance from $\mu_{\mathrm{sh}}$:
 \begin{equation}
-  w_{\mathrm{hub}} = \min\!\left(1, \frac{\tau}{\|z_{A,\mathrm{sh}} - z_{B,\mathrm{sh}}\|_2}\right), \quad
-  \hat{g}_A = \begin{cases}
-    \tilde{g}_A w_{\mathrm{hub}} & \text{if } \tilde{g}_A > 0 \land \tilde{g}_B > 0,\\
-    \tilde{g}_A & \text{otherwise,}
-  \end{cases}
+  \rho_m = \frac{\|z_{m,\mathrm{sh}} - \mu_{\mathrm{sh}}\|_2}{\sqrt{S}}, \quad
+  w_m = \min\!\left(1, \frac{\kappa \sigma_{\mathrm{rad}}}{\max(\rho_m, \epsilon)}\right), \quad
+  \hat{g}_m = g_m w_m,
 \end{equation}
-and set $z_{\mathrm{sh}} = (\hat{g}_A z_{A,\mathrm{sh}} + \tilde{g}_B z_{B,\mathrm{sh}}) / \max(\hat{g}_A + \tilde{g}_B, \epsilon)$, where $\sigma_{\mathrm{ema}}$ is initialized to $1$ and updated without gradients during training over jointly alive rows via $\sigma_{\mathrm{ema}} \leftarrow 0.95\,\sigma_{\mathrm{ema}} + 0.05\max(\bar{r}, 10^{-3})$ with $\bar{r}$ denoting mean innovation norm $\|z_{A,\mathrm{sh}} - z_{B,\mathrm{sh}}\|_2$. Inliers below $\tau$ incur zero bias ($w_{\mathrm{hub}} = 1$), while alive-frame visual self-occlusion outliers have bounded influence $\le \tau$. Shared alignment minimizes paired weighted mean-squared error over jointly alive samples:
+yielding $z_{\mathrm{sh}} = (\hat{g}_A z_{A,\mathrm{sh}} + \hat{g}_B z_{B,\mathrm{sh}}) / \max(\hat{g}_A + \hat{g}_B, \epsilon)$. Unlike pairwise one-sided clipping, Eq.~(1) is invariant to swapping $(A, B)$ and attenuates spikes in \emph{either} modality closer to $\mu_{\mathrm{sh}}$ than a plain mean while leaving inliers ($\rho_m \le \kappa \sigma_{\mathrm{rad}}$) unbiased. Shared alignment minimizes
 \begin{equation}
-  \mathcal{L}_{\mathrm{align}} = \frac{\sum_{i=1}^{N} \tilde{g}_{A,i} \tilde{g}_{B,i} \|z_{A,\mathrm{sh},i} - z_{B,\mathrm{sh},i}\|_2^2}{\max\!\left(S \sum_{i=1}^{N} \tilde{g}_{A,i} \tilde{g}_{B,i},\, 1\right)}.
+  \mathcal{L}_{\mathrm{align}} = \frac{\sum_{i=1}^{N} g_{A,i} g_{B,i} \|z_{A,\mathrm{sh},i} - z_{B,\mathrm{sh},i}\|_2^2}{\max\!\left(S \sum_{i=1}^{N} g_{A,i} g_{B,i},\, 1\right)}.
 \end{equation}
 
-\subsection{Free-air calibrated nonlinear ridge residualization and payload tare}
-
-To remove curved shared kinematics from private channels under arbitrary orthogonal rotations of $z_{\mathrm{sh}}$ without host-CPU synchronizations, we detach $z_{\mathrm{sh}}$, apply bounded saturation $\bar{z} = 3 \tanh(z_{\mathrm{sh}} / 3)$, set $M = \min(S, 8)$ with pairwise bilinear products $\bar{z}_{\mathrm{pair}} = (\bar{z}_i \bar{z}_j)_{1 \le i < j \le M}$, and form the bounded quadratic and trigonometric basis
+\textbf{Dataset-wide EMA Gramian sufficient-statistic residualization.} Let $\bar{z} = 2.5 \tanh(\mathrm{sg}(z_{\mathrm{sh}}) / 2.5)$, $M = \min(S, 6)$, $\bar{z}_{\mathrm{pair}} = (\bar{z}_i \bar{z}_j)_{1 \le i < j \le M}$, and define the bounded basis
 \begin{equation}
-  \Phi(\bar{z}) = \left[\mathbf{1},\; \bar{z},\; \bar{z}^2 - 1,\; \bar{z}_{\mathrm{pair}},\; \cos\!\left(\tfrac{\pi}{2}\bar{z}\right),\; \sin\!\left(\tfrac{\pi}{2}\bar{z}\right)\right] \in \mathbb{R}^{N \times (1 + 4S + \binom{M}{2})}.
+  \Phi(\bar{z}) = \left[\mathbf{1},\; \bar{z},\; \cos\!\left(\tfrac{\pi}{2}\bar{z}\right),\; \sin\!\left(\tfrac{\pi}{2}\bar{z}\right),\; \bar{z}_{\mathrm{pair}}\right] \in \mathbb{R}^{N \times K},
 \end{equation}
-For each modality $m \in \{A, B\}$, let $w_{\mathrm{cal},m} = \tilde{g}_m c_m$. Using the pure tensor predicate $u_m = \mathbb{I}[\sum_i w_{\mathrm{cal},m,i} \ge 2]$, the fitting weights $w_{\mathrm{fit},m} = u_m w_{\mathrm{cal},m} + (1 - u_m)\tilde{g}_m$ restrict basis estimation to alive free-air calibration samples whenever at least two exist:
+with $K = 1 + 3S + \binom{M}{2}$ (omitting $z^2 - 1$, which is $0.992$-collinear with $\mathbf{1}$ and $\cos(\frac{\pi}{2}\bar{z})$ on $[-1.5, 1.5]$). By default (\textbf{unlabeled SSL}, \texttt{calib\_mask = None}), only the affine columns $K_{\mathrm{lin}} = 1 + S$ ($[\mathbf{1}, \bar{z}]$) are active via a static column mask $m_{\mathrm{col}} \in \{0, 1\}^K$, preventing nonlinear basis functions from fitting and subtracting localized contact zones without labels (while MLP encoders linearize smooth joint harmonics into $z_{\mathrm{sh}}$). Only when optional training-time non-contact masks $c_m \in [0, 1]^B$ are supplied during \texttt{train()} does $m_{\mathrm{col}}$ unlock all $K$ bounded Fourier-bilinear columns; passing \texttt{calib\_mask} during \texttt{eval()} raises a \texttt{ValueError} to forbid test-time label leakage.
+
+Instead of solving ridge regression per batch, we store persistent buffers $(G_m \in \mathbb{R}^{K \times K}, R_m \in \mathbb{R}^{K \times P_m}, W_m \in \mathbb{R}^{K \times P_m})$ initialized to $(I_K, 0, 0)$. On every forward pass ($B \ge 1$), private latents evaluate \emph{causally and pointwise} against stored $W_m$:
 \begin{equation}
-  W_m^* = \left(\Phi^\top \mathrm{diag}(w_{\mathrm{fit},m}) \Phi + \lambda N_{\mathrm{eff}} \tilde{I}\right)^{-1} \Phi^\top \mathrm{diag}(w_{\mathrm{fit},m}) r_m,
+  z_{\mathrm{priv},m} = g_m \left(r_m - (\Phi \odot m_{\mathrm{col}}^\top) W_m\right).
 \end{equation}
-where $\tilde{I} = \mathrm{diag}(10^{-8}, 1, \dots, 1)$ leaves the intercept unpenalized and $N_{\mathrm{eff}} = \max(\sum_i w_{\mathrm{fit},m,i}, 1)$. The residualized private representation is $z_{\mathrm{priv},m} = \tilde{g}_m (r_m - \Phi W_m^*)$.
-
-We regularize $z_{\mathrm{sh}}$ (under $\max(\tilde{g}_A, \tilde{g}_B)$) and each $z_{\mathrm{priv},m}$ (under $\tilde{g}_m$) with Bessel-corrected ($\max(N_{\mathrm{eff}} - 1, 1)$ denominator) variance-covariance regularization~\cite{bardes2022vicreg} scaled as $\mathcal{O}(1)$ in latent dimension $D$:
+During \texttt{train()} when $N_{\mathrm{eff}} = \sum_i w_{\mathrm{fit},m,i} \ge 2$ ($w_{\mathrm{fit},m} = g_m c_m$ if calibrated else $g_m$), we update $(G_m, R_m)$ without gradients via EMA rate $\gamma \in (0, 1]$ and refresh $W_m$:
 \begin{equation}
-  \mathcal{L}_{\mathrm{vcreg}}(Z, g) = \frac{\alpha_{\mathrm{std}}}{2 D} \sum_{d=1}^{D} \max\!\left(0, 1 - \sqrt{\mathrm{Var}_g(Z_{:,d}) + \epsilon}\right) + \frac{\alpha_{\mathrm{cov}}}{D} \sum_{j \ne k} \mathrm{Cov}_g(Z_{:,j}, Z_{:,k})^2.
+  G_m \leftarrow (1 - \gamma) G_m + \gamma \frac{\Phi_w^\top \Phi_w}{N_{\mathrm{eff}}}, \quad
+  R_m \leftarrow (1 - \gamma) R_m + \gamma \frac{\Phi_w^\top r_{m,w}}{N_{\mathrm{eff}}}, \quad
+  W_m \leftarrow (G_{m,\mathrm{act}} + \lambda \tilde{I})^{-1} R_{m,\mathrm{act}}.
 \end{equation}
-Dividing the off-diagonal covariance sum by $D$ rather than $D^2$ keeps per-dimension decorrelation strength constant as $D$ scales to $D \ge 192$. Letting $\tilde{\Phi}_{:,1:}$ denote the $w_{\mathrm{fit},m}$-centered, unit-variance-normalized non-intercept basis columns and $\tilde{z}_{\mathrm{priv},m}$ denote the $w_{\mathrm{fit},m}$-centered private features, the residual cross-covariance penalty $\mathcal{L}_{\mathrm{orth},m} = \frac{1}{P_m} \|\frac{1}{N_{\mathrm{eff}}} \tilde{\Phi}_{:,1:}^\top \tilde{z}_{\mathrm{priv},m}\|_F^2$ yields the total loss $\mathcal{L} = \alpha_{\mathrm{align}}\mathcal{L}_{\mathrm{align}} + \mathcal{L}_{\mathrm{vcreg}} + \alpha_{\mathrm{orth}}(\mathcal{L}_{\mathrm{orth},A} + \mathcal{L}_{\mathrm{orth},B})$.
+Because $(G_m, R_m)$ accumulate effective sample size $\frac{2-\gamma}{\gamma} B \gg K$ with Tychonoff penalty $\lambda$, independent private signal $r_m \perp z_{\mathrm{sh}}$ retains $>95\%$ of its variance even at $S = 64, B = 128$ (versus $1.84\%$ under per-batch ridge), and \texttt{eval()} freezes $W_m$ so \texttt{batch\_size = 1} matches batched inference to machine precision.
 
-When the robot grasps an unknown payload during deployment, a zero-gradient 10-step free-air post-lift tare solves for an overdetermined mass-ratio scaling of the empty-gripper gravity map $W_{B,0}^*$ plus a ridge-regularized bounded trigonometric $SO(3)$ residual, excluding unbounded polynomial terms so hover-height taring extrapolates safely down to table contact.
+We regularize $z_{\mathrm{sh}}$ and $z_{\mathrm{priv},m}$ with Bessel-corrected $\mathcal{O}(1)$-scaled variance-covariance regularization~\cite{bardes2022vicreg} ($\mathcal{L}_{\mathrm{vcreg}}$, dividing off-diagonal covariance sums by $D$) plus an $\mathcal{O}(1)$ cross-correlation penalty $\mathcal{L}_{\mathrm{orth},m} = \frac{1}{K_{\mathrm{act}}' P_m} \|\frac{1}{N_{\mathrm{eff}}} \tilde{\Phi}_{:,1:}^\top \tilde{z}_{\mathrm{priv},m}\|_F^2$, giving $\mathcal{L} = \alpha_{\mathrm{align}}\mathcal{L}_{\mathrm{align}} + \mathcal{L}_{\mathrm{vcreg}} + \alpha_{\mathrm{orth}}(\mathcal{L}_{\mathrm{orth},A} + \mathcal{L}_{\mathrm{orth},B})$.
 
-\subsection{Deconfounded world-model MPPI, residual spike forecasting, and 200~Hz guard}
+\subsection{Action-conditioned world model, payload tare, and 200~Hz guard}
 
-To eliminate closed-loop collinearity sign inversion without breaking stationary equilibria, we fit the shared action increment directly on state differences $\Delta z_{\mathrm{sh},t} = z_{\mathrm{sh},t+1} - z_{\mathrm{sh},t}$ over the $k = 3$ active translational action channels with zero intercept:
+For closed-loop manipulation, \texttt{LossyMultimodalGramLoss} augments the intersection-complement split with cross-modal shared translators, pose-excluded bidirectional Koopman dynamics, Hilbert-Schmidt Independence Criterion (HSIC) regularization, and a zero-gradient 10-step post-lift free-air payload tare that scales empty-gripper gravity $W_{B,0}^*$ by an overdetermined mass ratio plus a bounded trigonometric $SO(3)$ residual.
+
+To prevent closed-loop feedback collinearity from inverting world-model action Jacobians while preserving zero-command equilibria, we fit translational shared increments homogeneously over active translational channels $k = 3$:
 \begin{equation}
-  B_{\mathrm{tr}}^* = \left(U_{:,:k}^\top U_{:,:k} + \lambda_u N I_k\right)^{-1} U_{:,:k}^\top \Delta Z_{\mathrm{sh}},
+  B_{\mathrm{tr}}^* = \left(U_{:,:k}^\top U_{:,:k} + \lambda_u N I_k\right)^{-1} U_{:,:k}^\top \Delta Z_{\mathrm{sh}}, \quad \Delta \hat{z}_{\mathrm{sh}}(0, \dots, 0, u_{\mathrm{grip}}) \equiv 0.
 \end{equation}
-padding rotational and constant gripper columns with zeros so $\Delta \hat{z}_{\mathrm{sh}}(0, \dots, 0, u_{\mathrm{grip}}) \equiv 0$.
-
-For 1-step sub-step peak contact force forecasting $F_{t+1}^{\mathrm{peak}} = \max_{\tau \in [1, 50]} \|F_{t,\tau}\|_2$, let $x_t = [\hat{z}_{t+1}, u_t]$. We combine an out-of-fold calibrated non-negative \texttt{Softplus} MLP boundary head $h_{\mathrm{jepa}}(x_t)$ (validation MSE $\sigma_{\mathrm{jepa}}^2$) with a closed-form ridge innovation $\hat{\Delta}_{\mathrm{ridge}}(x_t)$ anchored on live wrist force $F_t$ whose leave-one-out MSE $\sigma_{\mathrm{live}}^2$ is computed in closed form from the hat-matrix diagonal $H_{ii} = \tilde{x}_i^\top (\tilde{X}^\top \tilde{X} + N\lambda_r \tilde{I})^{-1}\tilde{x}_i$:
+For 1-step $(50, 6)$ sub-step peak force forecasting $F_{t+1}^{\mathrm{peak}} = \max_{\tau \in [1,50]} \|F_{t,\tau}\|_2$, \texttt{PrecisionGatedResidualSpikeForecaster} fuses an out-of-fold \texttt{Softplus} JEPA boundary head $h_{\mathrm{jepa}}(x_t)$ (validation MSE $\sigma_{\mathrm{jepa}}^2$) with a closed-form hat-matrix LOOCV ridge innovation $\hat{\Delta}_{\mathrm{ridge}}(x_t)$ anchored on live force $F_t$ (LOOCV MSE $\sigma_{\mathrm{live}}^2$):
 \begin{equation}
-  \hat{F}_{t+1}^{\mathrm{peak}} = \tilde{g}_{B,t}\!\left(\alpha_{\mathrm{bus}} \max(0, F_t + \hat{\Delta}_{\mathrm{ridge}}(x_t)) + (1 - \alpha_{\mathrm{bus}}) h_{\mathrm{jepa}}(x_t)\right) + (1 - \tilde{g}_{B,t}) h_{\mathrm{jepa}}(x_t),
+  \hat{F}_{t+1}^{\mathrm{peak}} = g_{B,t}\!\left(\alpha_{\mathrm{bus}} \max(0, F_t + \hat{\Delta}_{\mathrm{ridge}}(x_t)) + (1 - \alpha_{\mathrm{bus}}) h_{\mathrm{jepa}}(x_t)\right) + (1 - g_{B,t}) h_{\mathrm{jepa}}(x_t),
 \end{equation}
-with inverse-variance Kalman weight $\alpha_{\mathrm{bus}} = \mathrm{clip}(\sigma_{\mathrm{live}}^{-2} / (\sigma_{\mathrm{live}}^{-2} + \sigma_{\mathrm{jepa}}^{-2}), 0.05, 0.95)$.
-
-At 20~Hz, \texttt{LatentWorldModelMPPIPlanner} rolls $K = 64$ action sequences across horizon $H = 5$ (250~ms) on GPU~\cite{williams2017mppi}, minimizing target distance, pre-insertion collar-funnel staging, force-band tracking, and an uncertainty-inflated 8~N force barrier. Beneath the 20~Hz planner, a deterministic 200~Hz \texttt{ForceAdmittanceReflexGuard} applies a $C^0$ pre-contact kinetic velocity cushion followed by passive Colgate-Hogan compliant force admittance~\cite{colgate1988robust}, capping mid-air D'Alembert inertial masking at $2.4$~N so visual lag during camera blackouts never mutes real external collisions.
+with $\alpha_{\mathrm{bus}} = \mathrm{clip}(\sigma_{\mathrm{live}}^{-2} / (\sigma_{\mathrm{live}}^{-2} + \sigma_{\mathrm{jepa}}^{-2}), 0.05, 0.95)$. At 20~Hz, \texttt{LatentWorldModelMPPIPlanner} rolls $K = 64$ horizon-$5$ candidates on GPU~\cite{williams2017mppi} above a passive 200~Hz Colgate-Hogan \texttt{ForceAdmittanceReflexGuard}~\cite{colgate1988robust} with D'Alembert inertial masking capped at $2.4$~N.
 
 \section{Constructive Lean 4.36.0 formal verification}
 
-Four self-contained algebraic theorems in \texttt{lean/LossyMultimodalProof.lean} are verified by the Lean~4.36.0 kernel and audited for zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms (Table~\ref{tab:lean}). These proofs establish exact structural properties on algebraic witnesses and linear-quadratic contact models; non-convex neural network training dynamics and continuous rigid-body physics are evaluated empirically across five random seeds in Section~\ref{sec:experiments}.
+Four algebraic theorems in \texttt{lean/LossyMultimodalProof.lean} are verified by the Lean~4.36.0 kernel with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms (Table~\ref{tab:lean}), establishing exact structural witnesses while continuous neural training and rigid-body contact are evaluated across five seeds below.
 
 \begin{table}[t]
 \centering
 \caption{Constructive Lean~4.36.0 formal theorems (\texttt{0 sorry}, \texttt{0} custom axioms) and scope boundaries.}
 \label{tab:lean}
 \footnotesize
-\begin{tabular}{@{}p{1.25cm}p{3.65cm}p{2.7cm}@{}}
+\begin{tabular}{@{}p{1.2cm}p{3.7cm}p{2.7cm}@{}}
 \toprule
 \textbf{Theorem} & \textbf{Verified algebraic statement} & \textbf{Scope boundary} \\
 \midrule
-Thm.~1 (\texttt{v0.1}) & Symmetric alignment collapses unshared private risk; $q^2 - 1$ cheats linear $\mathrm{Cov}=0$; conditional residualization recovers private force; gated fusion has zero dead-frame sensitivity. & Discrete witnesses and exact quadratic moment algebra. \\
-Thm.~2 (\texttt{v0.3.1}) & Radial Huber clipping has zero inlier bias and bounded outlier pull; free-air post-lift tare preserves contact force where contact adaptation erases it; 200~Hz admittance + pre-contact velocity cap enforces $F_{\mathrm{next}} \le F_{\max}$ under $2\times$ OOD stiffness. & 1D/3D linear-spring contact model with bounded disturbance. \\
-Thm.~3 (\texttt{v0.4}) & 50-substep averaging masks $> F_{\max}$ intra-step spikes; reactive $F_t$ hold fails before first touch while action-conditioned \texttt{predict\_next()} anticipates contact entry. & Piecewise-linear sub-step penetration model. \\
-Thm.~4 (\texttt{v0.5}) & Gate-masked residual forecaster has exact zero dead-bus corruption sensitivity and lower error than both reactive persistence and biased bottleneck heads; $H \ge 2$ collar staging succeeds where $H = 1$ greedy plunge jams on collar walls. & Closed-form bias-innovation decomposition and planar collar geometry. \\
+Thm.~1 & Symmetric cross-modal risk erases unshared private signal; $q^2 - 1$ cheats linear $\mathrm{Cov}=0$; conditional residualization recovers private force; gated fusion has zero dead-frame leak. & Discrete witnesses and exact quadratic moment algebra. \\
+Thm.~2 & Radial Huber clipping has zero inlier bias and bounded outlier pull; free-air post-lift tare preserves contact force where contact adaptation erases it; 200~Hz admittance + velocity cap enforces $F_{\mathrm{next}} \le F_{\max}$ under $2\times$ OOD stiffness. & 1D/3D linear-spring contact model with bounded disturbance. \\
+Thm.~3 & 50-substep averaging hides $> F_{\max}$ intra-step spikes; reactive $F_t$ hold fails before first touch while action-conditioned \texttt{predict\_next()} anticipates contact entry. & Piecewise-linear sub-step penetration model. \\
+Thm.~4 & Gate-masked residual forecaster has zero dead-bus corruption sensitivity and lower error than reactive hold and biased bottleneck heads; $H \ge 2$ collar staging succeeds where $H = 1$ greedy plunge jams. & Bias-innovation algebra and planar collar geometry. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -120,91 +122,143 @@ Thm.~4 (\texttt{v0.5}) & Gate-masked residual forecaster has exact zero dead-bus
 \section{Empirical evaluation}
 \label{sec:experiments}
 
-All neural experiments use five fixed random seeds (\texttt{11, 23, 37, 53, 71}) at a matched total latent budget ($D = 24$: $S = 6$, $P_A = 9$, $P_B = 9$) and report mean $\pm$ sample standard deviation across seeds.
+All experiments use five fixed seeds (\texttt{11, 23, 37, 53, 71}), report mean $\pm$ sample standard deviation, and supplement key comparisons with paired five-seed Student-$t$ 95\% confidence intervals ($\mathrm{df} = 4$).
 
-\subsection{Two-by-two factorial ablation: calibration mask vs.\ backbone width}
+\subsection{Direct real-hardware evaluation of \texttt{LossyMultimodalJEPALoss} vs.\ DSN, FactorCL, and CoMM}
 
-Table~\ref{tab:factorial} decomposes the effect of free-air calibration (\texttt{calib\_mask\_b}) against doubling vision feature width from DINOv2-S/14 ($1{,}920$~dims) to DINOv2-B/14 ($3{,}840$~dims) across 20 runs in MuJoCo~4.2.0. Free-air calibration accounts for $+0.1255$ external contact wrench $R^2$ and cuts 40\% camera-blackout drift by 62\% (from $3.78\%$ to $1.42\%$), whereas doubling backbone width contributes $+0.0021$ net force $R^2$ and lowers 1{,}000-frame closed-loop rollout success by $8.33$ percentage points. Under the same protocol, symmetric cross-modal JEPA collapses external force $R^2$ to $-0.1387 \pm 0.0024$ and achieves $0.00\%$ closed-loop control, while unaligned $[z_A, z_B]$ drops to $30.00\% \pm 11.18\%$ control under 40\% sensor dropout versus $70.00\% \pm 7.45\%$ for calibrated \texttt{DINOv2-S/14}.
+To evaluate the compact \texttt{LossyMultimodalJEPALoss} directly on real physical sensors without world-model scaffolding or test-time labels, we stream 32 real Kuka~IIWA peg-insertion episodes ($1{,}568$ steps $= 78{,}400$ real 1000~Hz F/T substeps~\cite{lee2019visiontouch}) and 24 real Franka~Panda pickup-and-insertion episodes ($4{,}852$ dual-camera and 6D wrench steps~\cite{saxena2023mrest}) from Open X-Embodiment~\cite{padalkar2024oxe}. We hold out every fourth episode (\texttt{ep \% 4 == 3}) strictly for testing, use identical 3-layer \texttt{SiLU} encoders at matched per-view width $D = 12$ ($S = 6, P = 6$), inject 40\% asymmetric test-time camera/F-T dropouts (plus \texttt{NaN} dead-bus packets and physical arm/wrist-camera self-occlusion where $g_A = 1$), and pass \emph{zero} \texttt{calib\_mask} labels at evaluation time (Table~\ref{tab:v060oxe}, Figure~\ref{fig:v060oxe}).
+
+\begin{table*}[t]
+\centering
+\caption{Direct five-seed real-hardware Open X-Embodiment evaluation of compact \texttt{LossyMultimodalJEPALoss} against shared-private and contrastive SSL baselines under strict episode holdout ($S=6, P=6$, zero evaluation calibration labels). Bold marks the exact numeric column winner.}
+\label{tab:v060oxe}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+& \multicolumn{4}{c}{\textbf{Real Stanford Kuka IIWA (Vision + 50$\times$ 6D F/T)}} & \multicolumn{4}{c}{\textbf{Real CMU Franka Panda (Dual-Cam + 6D Wrench)}} & \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
+\textbf{Objective ($n=5$ seeds)} & \textbf{40\%Drop $\uparrow$} & \textbf{OccPose $\uparrow$} & \textbf{$F_{\mathrm{ext}}$ $R^2$ $\uparrow$} & \textbf{AirLeak $\downarrow$} & \textbf{40\%Drop $\uparrow$} & \textbf{OccPose $\uparrow$} & \textbf{$F_{\mathrm{ext}}$ $R^2$ $\uparrow$} & \textbf{AirLeak $\downarrow$} & \textbf{NaNSafe} \\
+\midrule
+VICReg (Symmetric)~\cite{bardes2022vicreg} & $0.460 \pm 0.269$ & $0.433 \pm 0.278$ & $0.240 \pm 0.106$ & $0.493 \pm 0.129$ & $0.365 \pm 0.053$ & $0.300 \pm 0.089$ & $0.010 \pm 0.012$ & $0.431 \pm 0.154$ & 0\% \\
+CLIP / InfoNCE & $-1.885 \pm 1.744$ & $0.047 \pm 0.339$ & $-0.039 \pm 0.095$ & $-0.258 \pm 0.362$ & $-1.392 \pm 1.668$ & $-0.179 \pm 0.227$ & $-0.046 \pm 0.098$ & $0.139 \pm 0.226$ & 0\% \\
+CoMM~\cite{dufumier2025what} & $0.056 \pm 0.203$ & $0.066 \pm 0.314$ & $0.089 \pm 0.123$ & $0.125 \pm 0.150$ & $-0.118 \pm 0.115$ & $-0.575 \pm 0.172$ & $0.050 \pm 0.039$ & $0.048 \pm 0.065$ & 0\% \\
+FactorCL~\cite{liang2023factorized} & $0.430 \pm 0.128$ & $0.287 \pm 0.198$ & $0.392 \pm 0.247$ & $0.820 \pm 0.083$ & $0.304 \pm 0.066$ & $-0.203 \pm 0.222$ & $0.508 \pm 0.075$ & $0.759 \pm 0.039$ & 0\% \\
+DSN~\cite{bousmalis2016domain} & $0.100 \pm 0.331$ & $-0.291 \pm 0.531$ & $0.778 \pm 0.077$ & $0.836 \pm 0.076$ & $0.051 \pm 0.132$ & $-1.019 \pm 1.371$ & $0.725 \pm 0.020$ & $0.753 \pm 0.025$ & 0\% \\
+Ungated Linear Split & $0.516 \pm 0.238$ & $0.460 \pm 0.235$ & $0.639 \pm 0.177$ & $0.720 \pm 0.115$ & $0.453 \pm 0.102$ & $0.275 \pm 0.156$ & $\mathbf{0.731 \pm 0.034}$ & $0.345 \pm 0.200$ & 0\% \\
+\midrule
+\textbf{Ours: Unlabeled (\texttt{calib=None})} & $0.890 \pm 0.012$ & $\mathbf{0.760 \pm 0.020}$ & $0.512 \pm 0.173$ & $0.310 \pm 0.349$ & $\mathbf{0.799 \pm 0.016}$ & $\mathbf{0.422 \pm 0.085}$ & $0.698 \pm 0.036$ & $0.090 \pm 0.154$ & \textbf{100\%} \\
+\textbf{Ours: Train-Only Calib (\texttt{eval=None})} & $\mathbf{0.893 \pm 0.014}$ & $0.756 \pm 0.025$ & $\mathbf{0.820 \pm 0.088}$ & $\mathbf{-0.261 \pm 0.201}$ & $0.784 \pm 0.011$ & $0.419 \pm 0.102$ & $0.377 \pm 0.228$ & $\mathbf{0.037 \pm 0.171}$ & \textbf{100\%} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/v060_oxe_loss_benchmark_summary.png}
+  \caption{Direct five-seed evaluation of compact \texttt{LossyMultimodalJEPALoss} (both unlabeled \texttt{calib\_mask=None} and training-only free-air calibrated, with zero evaluation labels) against \texttt{VICReg}, \texttt{CoMM}, \texttt{FactorCL}, \texttt{DSN}, and \texttt{Ungated Linear Split} on real Stanford Kuka~IIWA and CMU Franka~Panda episodes.}
+  \label{fig:v060oxe}
+\end{figure*}
+
+Table~\ref{tab:v060oxe} reveals three clear empirical regimes:
+\begin{itemize}
+  \item \textbf{Unlabeled performance without contact masks.} With \texttt{calib\_mask = None} in both training and evaluation, \texttt{LossyMultimodalJEPALoss} ranks first on 40\%-dropout and wrist/arm-occluded pose $R^2$ across both robots ($0.890$ and $0.799$ under 40\% dropout; paired 95\% gains over \texttt{VICReg} of $+0.430\;[+0.097, +0.763]$ on Kuka and $+0.435\;[+0.373, +0.497]$ on Franka), maintains 100\% dead-bus \texttt{NaN} safety and exact \texttt{B = 1} parity ($\le 1.4 \times 10^{-6}$ max diff), and recovers external contact wrench where symmetric \texttt{VICReg} and \texttt{CoMM} collapse ($0.698$ vs.\ $0.010$ \texttt{VICReg} and $0.050$ \texttt{CoMM} on Franka, paired gain $+0.688\;[+0.641, +0.736]$; $0.512$ vs.\ $0.240$ \texttt{VICReg} on Kuka).
+  \item \textbf{Why DSN and Ungated Linear Split appear high on raw $F_{\mathrm{ext}}$ yet fail on pose and free-air leak.} On Franka, \texttt{Ungated Linear Split} ($0.731$) and \texttt{DSN} ($0.725$) achieve slightly higher raw wrench $R^2$ than unlabeled \texttt{LossyMultimodalJEPALoss} ($0.698$, paired difference $-0.032\;[-0.101, +0.037]$, statistically indistinguishable), and on Kuka \texttt{DSN} reaches $0.778$ versus $0.512$ unlabeled. However, \texttt{DSN} collapses shared pose $R^2$ to $0.100$ (Kuka) and $0.051$ (Franka), dumping nearly all joint kinematics into $z_{\mathrm{priv},B}$ (free-air kinematic leak $R^2 = 0.836$ and $0.753$, versus $0.310$ and $0.090$ for our unlabeled loss; paired leak reduction $-0.663\;[-0.872, -0.454]$ on Franka).
+  \item \textbf{When training-only free-air calibration helps vs.\ over-extrapolates.} On Kuka peg insertion, where pre-contact approach spans the workspace, passing \texttt{is\_free\_air} during \texttt{train()} only (zero evaluation labels) lifts external wrench $R^2$ to $\mathbf{0.820 \pm 0.088}$ (beating \texttt{DSN}) and eliminates free-air leak ($\mathbf{-0.261}$). Conversely, on Franka pickup-and-insert, where \texttt{pre\_air} only samples high hover elevations before grasping unseen object masses, training-only nonlinear Fourier calibration lowers free-air leak further ($\mathbf{0.037}$) but attenuates loaded contact wrench $R^2$ ($0.698 \to 0.377$). This directly motivates keeping unlabeled affine EMA residualization as the general SSL default and using a 10-step post-lift tare after grasping unknown payloads.
+\end{itemize}
+
+\subsection{World-model factorial ablation and static-probe vs.\ dropout trade-off}
+
+Table~\ref{tab:factorial} evaluates the full world-model \texttt{LossyMultimodalGramLoss} ($D = 24$: $S = 6, P_A = 9, P_B = 9$) across a 20-run ($4 \times 5$ seeds) $2 \times 2$ factorial ablation of free-air calibration against doubling DINOv2 width from S/14 ($1{,}920$~dims) to B/14 ($3{,}840$~dims) in MuJoCo~4.2.0. Free-air calibration contributes $+0.1255$ main-effect wrench $R^2$ and cuts 40\% camera-blackout drift by 62\%, whereas doubling vision width adds $+0.0021$ wrench $R^2$ and lowers 1{,}000-frame control success by $8.33$ percentage points.
+
+Importantly, in Table~\ref{tab:factorial}, \texttt{InfoNCE + Linear Split} achieves the highest static in-distribution wrench probe $R^2$ ($\mathbf{0.9383 \pm 0.0068}$ versus $0.8938 \pm 0.0211$ for calibrated \texttt{DINOv2-S/14}). As the final column shows, linear splitting retains curved pose-dependent gravity inside $z_{\mathrm{priv},B}$ (free-air pose leak $R^2 = 0.3998 \pm 0.0291$ versus $0.0294 \pm 0.0337$, a $13.6\times$ increase). Because tabletop contact correlates with vertical arm height in static ID episodes, entangled pose features inflate linear-probe wrench $R^2$ on clean ID frames, but cause $4.6\times$ higher camera-blackout drift ($6.12\%$ vs.\ $1.33\%$), lower 40\%-dropout control ($55.00\%$ vs.\ $70.00\%$), and severe OOD force-control failure in Table~\ref{tab:exp01c} ($11.67\%$ vs.\ $46.67\%$).
 
 \begin{table}[t]
 \centering
-\caption{Twenty-run ($4 \times 5$ seeds) factorial ablation in MuJoCo~4.2.0 at equal $D = 24$ latent dimension.}
+\caption{Five-seed world-model factorial ablation and baseline comparison in MuJoCo~4.2.0 ($D = 24$).}
 \label{tab:factorial}
 \footnotesize
-\begin{tabular}{@{}lccc@{}}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Configuration ($n=5$ seeds)} & \textbf{Wrench $R^2$} & \textbf{40\% Drop Ctrl} & \textbf{Blackout Drift} \\
+\textbf{Method ($n=5$)} & \textbf{Wrench $\uparrow$} & \textbf{40\%Ctrl $\uparrow$} & \textbf{Drift $\downarrow$} & \textbf{AirLeak $\downarrow$} \\
 \midrule
-DINOv2-S/14 + \texttt{calib\_mask\_b} & $\mathbf{0.8938 \pm 0.0211}$ & $\mathbf{70.00\% \pm 7.45\%}$ & $\mathbf{1.33\% \pm 0.31\%}$ \\
-DINOv2-B/14 + \texttt{calib\_mask\_b} & $0.8631 \pm 0.0270$ & $60.00\% \pm 12.36\%$ & $1.51\% \pm 0.28\%$ \\
-DINOv2-B/14 unmasked & $0.7704 \pm 0.0700$ & $65.00\% \pm 10.87\%$ & $3.84\% \pm 1.30\%$ \\
-DINOv2-S/14 unmasked & $0.7355 \pm 0.0402$ & $71.67\% \pm 15.14\%$ & $3.72\% \pm 0.90\%$ \\
+S/14 + \texttt{calib\_mask\_b} & $0.8938 \pm 0.0211$ & $70.00\%$ & $1.33\%$ & $0.0294$ \\
+B/14 + \texttt{calib\_mask\_b} & $0.8631 \pm 0.0270$ & $60.00\%$ & $1.51\%$ & $\mathbf{0.0000}$ \\
+B/14 unmasked & $0.7704 \pm 0.0700$ & $65.00\%$ & $3.84\%$ & $0.0127$ \\
+S/14 unmasked & $0.7355 \pm 0.0402$ & $\mathbf{71.67\%}$ & $3.72\%$ & $0.1741$ \\
 \midrule
-Symmetric Cross-Modal JEPA & $-0.1387 \pm 0.0024$ & $0.00\% \pm 0.00\%$ & $57.39\% \pm 4.59\%$ \\
-Unaligned $[z_A, z_B]$ & $0.8579 \pm 0.0129$ & $30.00\% \pm 11.18\%$ & $0.00\% \pm 0.00\%$ \\
-InfoNCE + Linear Split & $0.9383 \pm 0.0068$ & $55.00\% \pm 12.64\%$ & $6.12\% \pm 3.43\%$ \\
+Symmetric JEPA & $-0.1387 \pm 0.0024$ & $0.00\%$ & $57.39\%$ & $\mathbf{0.0000}$ \\
+Unaligned $[z_A, z_B]$ & $0.8579 \pm 0.0129$ & $30.00\%$ & $\mathbf{0.00\%}$ & $0.3554$ \\
+InfoNCE + Lin.\ Split & $\mathbf{0.9383 \pm 0.0068}$ & $55.00\%$ & $6.12\%$ & $0.3998$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
-\subsection{1000~Hz MuJoCo~4.2.0 occlusion, payload tare, and $\le 8$~N OOD control}
+\subsection{Occlusion, post-lift payload tare, and 1000~Hz $\le 8$~N OOD control}
 
-In native 3D OpenGL wrist-mesh occlusion (\texttt{EXP-01A}, $g_A = 1$ on 100\% of occluded contact frames), radial Huber clipping ($\kappa = 1.65$) lifts occluded pose $R^2$ from $0.9010 \pm 0.0060$ to $0.9224 \pm 0.0056$ across all five seeds with non-overlapping 95\% confidence intervals. Across five persisted unknown-payload episodes ($0.25$--$2.50$~kg, \texttt{EXP-01B}), the zero-gradient 10-step post-lift tare cuts full-episode wrench RMSE to $3.5300 \pm 0.2341$~N versus $4.2890 \pm 0.1574$~N for online SGD TTT and $4.5769 \pm 0.3286$~N for empty-gripper calibration, reducing free-air phantom force bias by $70.4\%$ ($1.9874 \to 0.5877 \pm 0.2025$~N).
+Under native 3D OpenGL wrist-mesh occlusion (\texttt{EXP-01A}, $g_A = 1$), cross-modal Huber clipping lifts occluded pose $R^2$ from $0.9010 \pm 0.0060$ to $0.9224 \pm 0.0056$ ($5/5$ seeds), and on real Franka \texttt{wrist\_image} + Kuka depth-occlusion frames (\texttt{EXP-02A}) lifts pose $R^2$ from $0.7870 \pm 0.0288$ to $0.9090 \pm 0.0235$. Across unknown payloads ($0.25$--$2.50$~kg in MuJoCo \texttt{EXP-01B}; $15$ real Franka object-lift episodes in \texttt{EXP-02B}), the zero-gradient 10-step post-lift tare cuts real Franka loaded wrench RMSE by $41.6\%$ to $1.4148 \pm 0.0924$~N versus $2.4211 \pm 0.0593$~N (empty-gripper) and $1.6715 \pm 0.1526$~N (online SGD TTT), keeping active contact wrench $R^2$ positive ($+0.4280 \pm 0.0593$) where SGD TTT collapses to $-0.0706 \pm 0.2644$.
 
-Table~\ref{tab:exp01c} and Figure~\ref{fig:exp01c} report the combined 1000~Hz MuJoCo~4.2.0 $\le 8$~N out-of-distribution ($1\times$ ID and $2\times$ payload mass / $0.5\times$ friction OOD) benchmark across \texttt{Wipe}, \texttt{Door}, and \texttt{3D-Occluded Insertion} (\texttt{EXP-01C}, 60 trials per method across five seeds, zero oracle end-effector state). Deconfounded $H = 5$ latent MPPI paired with the unblinded 200~Hz admittance guard achieves four strict seed wins and one tie over 1-step \texttt{v0.3.1} ($46.67\% \pm 12.64\%$ versus $38.33\% \pm 9.50\%$), cuts $> 8$~N violation rate threefold from $10.00\%$ to $3.33\%$ ($58/60$ compliant trials; $0.0\%$ violations on four of five seeds), and lowers mean peak contact force by $93.3\%$ relative to unguarded 20~Hz execution ($2.45$~N versus $36.69$~N).
+Table~\ref{tab:exp01c} and Figure~\ref{fig:exp01c} report the 1000~Hz MuJoCo~4.2.0 $\le 8$~N OOD benchmark ($1\times$ ID and $2\times$ mass / $0.5\times$ friction OOD across \texttt{Wipe}, \texttt{Door}, and \texttt{3D-Occluded Insertion}, 60 trials per method, zero oracle end-effector state). Deconfounded $H=5$ latent MPPI + 200~Hz admittance guard achieves four seed wins and one tie over 1-step \texttt{v0.3.1} ($46.67\%$ vs.\ $38.33\%$), yielding a paired five-seed gain of $+8.33$ percentage points with 95\% Student-$t$ CI $[+1.02, +15.65]$ (excluding zero) and cutting $>8$~N violations threefold from $10.00\%$ to $3.33\%$ ($58/60$ compliant trials). Per-task breakdown shows gains concentrate on \texttt{Door} ($70.0\% \to 90.0\%$) and \texttt{3D-Occluded Insertion} ($30.0\% \to 35.0\%$, with one seed drop on Seed~23), while \texttt{Wipe} ties at $15.0\%$.
 
 \begin{table}[t]
 \centering
-\caption{Five-seed 1000~Hz MuJoCo~4.2.0 $\le 8$~N OOD kill gate (\texttt{EXP-01C}: \texttt{Wipe}, \texttt{Door}, \texttt{3D-Occluded Insertion}).}
+\caption{Five-seed 1000~Hz MuJoCo~4.2.0 $\le 8$~N OOD benchmark (\texttt{EXP-01C}: \texttt{Wipe}, \texttt{Door}, \texttt{3D-Occluded Insertion}).}
 \label{tab:exp01c}
 \footnotesize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lccc@{}}
 \toprule
-\textbf{Controller ($n=5$ seeds)} & \textbf{Safe Win Rate} & \textbf{Mean Peak (N)} & \textbf{$>8$~N Viol.} \\
+\textbf{Controller ($n=5$ seeds)} & \textbf{Safe Win $\uparrow$} & \textbf{Mean Peak (N)} & \textbf{$>8$~N Viol.\ $\downarrow$} \\
 \midrule
-\textbf{H=5 Latent MPPI + 200~Hz Guard} & $\mathbf{46.67\% \pm 12.64\%}$ & $\mathbf{2.45 \pm 0.79}$ & $\mathbf{3.33\% \pm 7.45\%}$ \\
-1-Step JEPA (\texttt{v0.3.1}) + Guard & $38.33\% \pm 9.50\%$ & $2.91 \pm 0.56$ & $10.00\% \pm 6.97\%$ \\
-20~Hz JEPA Without 200~Hz Guard & $15.00\% \pm 10.87\%$ & $36.69 \pm 5.20$ & $83.33\% \pm 9.13\%$ \\
-InfoNCE + Linear Split + Guard & $11.67\% \pm 9.50\%$ & $55.98 \pm 19.34$ & $68.33\% \pm 12.64\%$ \\
-Offline Visuotactile IQL + Guard & $1.67\% \pm 3.73\%$ & $3.12 \pm 0.44$ & $8.33\% \pm 5.89\%$ \\
-Standalone 200~Hz Reactive & $0.00\% \pm 0.00\%$ & $1.84 \pm 0.21$ & $0.00\% \pm 0.00\%$ \\
+\textbf{H=5 Latent MPPI + Guard} & $\mathbf{46.67\% \pm 12.64\%}$ & $\mathbf{2.45 \pm 0.79}$ & $\mathbf{3.33\% \pm 7.45\%}$ \\
+1-Step JEPA (\texttt{v0.3.1}) + Guard & $38.33\% \pm 9.50\%$ & $2.91 \pm 0.49$ & $10.00\% \pm 6.97\%$ \\
+20~Hz JEPA Without Guard & $15.00\% \pm 10.87\%$ & $36.69 \pm 4.55$ & $78.33\% \pm 13.94\%$ \\
+InfoNCE + Lin.\ Split + Guard & $11.67\% \pm 11.18\%$ & $53.19 \pm 22.04$ & $68.33\% \pm 17.08\%$ \\
+Visuotactile IQL + Guard & $1.67\% \pm 3.73\%$ & $9.14 \pm 8.88$ & $23.33\% \pm 14.91\%$ \\
+Standalone 200~Hz Reactive & $0.00\% \pm 0.00\%$ & $10.35 \pm 0.70$ & $48.33\% \pm 3.73\%$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/v050_rtx6000_exp01c_summary.png}
-  \caption{Five-seed 1000~Hz MuJoCo~4.2.0 \texttt{EXP-01C} comparison across \texttt{Wipe}, \texttt{Door}, and \texttt{3D-Occluded Insertion} under $1\times$ ID and $2\times$ mass / $0.5\times$ friction OOD shifts.}
+  \caption{Five-seed 1000~Hz MuJoCo~4.2.0 \texttt{EXP-01C} results across \texttt{Wipe}, \texttt{Door}, and \texttt{3D-Occluded Insertion} under $1\times$ ID and $2\times$ mass / $0.5\times$ friction OOD shifts.}
   \label{fig:exp01c}
 \end{figure}
 
-\subsection{Sim-to-real physical sensor validation on Open X-Embodiment}
+\subsection{Real Kuka $(50, 6)$ sub-step contact-spike regime analysis}
 
-We stream real robot episodes directly from Open X-Embodiment~\cite{padalkar2024oxe} with Castagnoli CRC-32C verified TFRecord parsing across 32 real Kuka~IIWA peg-insertion episodes ($1{,}568$ outer steps $= 78{,}400$ real $(50, 6)$ F/T substeps from Lee et al.~\cite{lee2019visiontouch}) and 24 real Franka~Emika~Panda pickup-and-insertion episodes ($4{,}852$ dual-camera and 6D wrench steps from Saxena et al.~\cite{saxena2023mrest}).
+Table~\ref{tab:exp02c} and Figure~\ref{fig:exp02c} evaluate 1-step $(50, 6)$ sub-step peak contact-force forecasting on $78{,}400$ real Kuka~IIWA F/T substeps under $\sim 60\%$ held-out bursty faults ($24\%$ \texttt{NaN}-poisoned \texttt{bus\_drop}, $18\%$ camera blackout, $18\%$ depth-foreground arm occlusion). Separating healthy-bus frames from F/T bus-dropout frames exposes the exact operational trade-off:
 \begin{itemize}
-  \item \textbf{Real cross-camera and arm self-occlusion (\texttt{EXP-02A}).} On unedited physical Franka $240 \times 320$ \texttt{wrist\_image} frames and Kuka depth-foreground arm occlusion ($g_A = 1$), radial Huber clipping raises combined real-sensor pose $R^2$ to $0.9090 \pm 0.0235$ versus $0.7870 \pm 0.0288$ without clipping and $0.7768 \pm 0.0268$ for heteroscedastic variance weighting ($5/5$ seeds; $+0.1991$ pose $R^2$ on Franka wrist frames).
-  \item \textbf{Real Franka 6D post-grasp payload shift (\texttt{EXP-02B}).} Across 15 non-recycled real lift episodes organized into three 5-episode chains ($1.4$--$4.0$~N wrench shift after \texttt{gripper\_open: 1 -> 0}), the 10-step free-air tare lowers loaded air-plus-contact wrench RMSE by $41.6\%$ to $1.4148 \pm 0.0924$~N versus $2.4211 \pm 0.0593$~N (empty-gripper) and $1.6715 \pm 0.1526$~N (online SGD TTT), keeping active contact wrench $R^2$ positive ($+0.4280 \pm 0.0593$) where SGD TTT collapses to $-0.0706 \pm 0.2644$.
-  \item \textbf{Real Kuka $(50, 6)$ sub-step contact-spike forecasting (\texttt{EXP-02C}).} Under $\sim 60\%$ held-out bursty faults ($24\%$ \texttt{NaN}-poisoned \texttt{bus\_drop}, $18\%$ camera blackout, $18\%$ real arm occlusion), \texttt{PrecisionGatedResidualSpikeForecaster} ranks first on every metric across all five seeds (Table~\ref{tab:exp02c}, Figure~\ref{fig:exp02c}), beating both \texttt{Reactive $F_t$ Hold} overall ($1.1397$~N vs.\ $1.1947$~N) and pure-latent JEPA during healthy frames while matching pure JEPA immunity ($0.00\mathrm{e}{+00}$ \texttt{NaN} sensitivity, $1.8585$~N vs.\ $2.0475$~N reactive) during F/T bus dropouts.
+  \item On \textbf{healthy-bus frames}, zero-lag \texttt{Reactive $F_t$ Hold} has slightly lower persistence RMSE ($\mathbf{0.7258 \pm 0.0231}$~N) than \texttt{Precision-Gated Residual} ($0.7693 \pm 0.0812$~N, which shrinks $25.2\%$ away from pure-latent JEPA's $1.0279$~N resting bias).
+  \item During \textbf{24\% \texttt{NaN} F/T bus-dropout bursts}, \texttt{Reactive $F_t$ Hold} degrades to $2.0475 \pm 0.1643$~N while \texttt{Precision-Gated Residual} falls back with exact zero \texttt{NaN} sensitivity to $1.8585 \pm 0.1570$~N (note that \texttt{Symmetric JEPA} scores $1.6430$~N during drops solely by predicting a collapsed mean force, which ruins its healthy-bus RMSE to $2.1747$~N and AUROC to $0.8150$).
+  \item Across the \textbf{complete sequence}, \texttt{Precision-Gated Residual} achieves the lowest 5-seed mean RMSE ($\mathbf{1.1397 \pm 0.0579}$~N vs.\ $1.1947 \pm 0.0604$~N for \texttt{Reactive $F_t$ Hold}, winning 3 of 5 seeds and outperforming \texttt{Reactive $F_t$ Hold} in expected MSE whenever F/T bus-dropout prevalence exceeds $\sim 11\%$) and wins \textbf{5 of 5 seeds on Spike AUROC} ($\mathbf{0.9628 \pm 0.0018}$ vs.\ $0.9525 \pm 0.0127$).
 \end{itemize}
 
 \begin{table}[t]
 \centering
-\caption{Real Kuka~IIWA $(50, 6)$ sub-step contact-spike forecasting (\texttt{EXP-02C}, $78{,}400$ physical F/T substeps, $n=5$ seeds).}
+\caption{Real Kuka~IIWA $(50, 6)$ sub-step peak-force forecasting (\texttt{EXP-02C}, $78{,}400$ physical F/T substeps, $n=5$ seeds) decomposed across full stream, healthy F/T bus, and \texttt{NaN} bus-dropout regimes.}
 \label{tab:exp02c}
 \footnotesize
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lcccc@{}}
 \toprule
-\textbf{Forecaster} & \textbf{RMSE (N)} & \textbf{Peak $R^2$} & \textbf{Bus-Drop (N)} & \textbf{Spike AUROC} \\
+\textbf{Forecaster} & \textbf{All RMSE} & \textbf{Healthy} & \textbf{BusDrop} & \textbf{AUROC $\uparrow$} \\
 \midrule
-\textbf{Precision-Gated Residual} & $\mathbf{1.140 \pm 0.058}$ & $\mathbf{0.800 \pm 0.020}$ & $\mathbf{1.859 \pm 0.157}$ & $\mathbf{0.9628 \pm 0.0018}$ \\
-Reactive $F_t$ Hold & $1.195 \pm 0.060$ & $0.780 \pm 0.023$ & $2.048 \pm 0.164$ & $0.9525 \pm 0.0011$ \\
-Pure-Latent JEPA (\texttt{v0.4.0}) & $1.283 \pm 0.081$ & $0.746 \pm 0.033$ & $1.857 \pm 0.177$ & $0.9582 \pm 0.0019$ \\
-Unaligned $[z_A, z_B]$ & $1.431 \pm 0.062$ & $0.684 \pm 0.028$ & $2.031 \pm 0.151$ & $0.8923 \pm 0.0178$ \\
-Symmetric Cross-Modal JEPA & $2.057 \pm 0.049$ & $0.347 \pm 0.031$ & $2.492 \pm 0.118$ & $0.8150 \pm 0.0271$ \\
-InfoNCE + Linear Split & $2.746 \pm 0.412$ & $-0.184 \pm 0.351$ & $3.104 \pm 0.488$ & $0.7779 \pm 0.2028$ \\
+\textbf{Precision-Gated Resid.} & $\mathbf{1.1397}$ & $0.7693$ & $1.8585$ & $\mathbf{0.9628}$ \\
+Reactive $F_t$ Hold & $1.1947$ & $\mathbf{0.7258}$ & $2.0475$ & $0.9525$ \\
+Pure-Latent JEPA & $1.2828$ & $1.0279$ & $1.8572$ & $0.9582$ \\
+Unaligned $[z_A, z_B]$ & $1.4314$ & $0.7741$ & $2.5510$ & $0.8923$ \\
+Symmetric JEPA & $2.0574$ & $2.1747$ & $\mathbf{1.6430}$ & $0.8150$ \\
+InfoNCE + Lin.\ Split & $2.7455$ & $1.7198$ & $4.4350$ & $0.7779$ \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[t]
@@ -214,15 +268,12 @@ InfoNCE + Linear Split & $2.746 \pm 0.412$ & $-0.184 \pm 0.351$ & $3.104 \pm 0.4
   \label{fig:exp02c}
 \end{figure}
 
-\section{Minimal upstream modules and limitations}
+\section{Limitations and reproducibility}
 
-To support foundation-model pretraining and world-model benchmarking without robotics-specific dependencies, the core loss and deconfounding operators distill into two compact pure-PyTorch modules:
-\begin{enumerate}
-  \item \textbf{\texttt{LossyMultimodalJEPALoss} for \texttt{stable-pretraining}~\cite{balestriero2025spt}.} Implemented as a self-contained 189-line class (including docstrings) inside \texttt{stable\_pretraining.losses.multimodal} alongside \texttt{CLIPLoss} and \texttt{SigLIPLoss}, using one fused distributed \texttt{all\_gather} collective, zero host-CPU \texttt{.item()} synchronizations on CUDA/CPU, $\mathcal{O}(1)$ covariance scaling verified against collapse at $D = 192$, and \texttt{register\_buffer} checkpoint parity.
-  \item \textbf{Closed-loop collinearity diagnostic (\texttt{v28}) for \texttt{LatentLab}.} Across five CPU seeds ($D = 12$, 160 updates), \texttt{lossy\_multimodal\_deconfounded} lifts private contact force $R^2$ from $0.0912 \pm 0.0256$ (symmetric JEPA) to $0.8834 \pm 0.0729$, cuts free-air curved gravity leakage in half relative to linear covariance splitting ($0.0885 \pm 0.0584$ vs.\ $0.1758 \pm 0.0345$), restores positive causal physical action Jacobians from $0.0\% \pm 0.0\%$ (naive level regression) to $100.0\% \pm 0.0\%$, and cuts zero-command gripper drift from $0.1161$ to exact $0.0000$.
-\end{enumerate}
+Open X-Embodiment experiments validate representation learning, multi-episode payload taring, and 1-step $(50, 6)$ contact-spike forecasting on recorded physical Kuka~IIWA and Franka~Panda hardware trajectories under strict episode holdout within each laboratory cell; cross-cell hardware transfer and live closed-loop 200~Hz torque-admittance deployment remain validated in 1000~Hz MuJoCo~4.2.0 rigid-body physics pending physical cell trials. On the closed-loop collinearity diagnostic (\texttt{LatentLab} \texttt{v28}, five seeds, zero evaluation labels), unlabeled \texttt{LossyMultimodalJEPALoss} lifts private contact force $R^2$ from $0.1619 \pm 0.0687$ (symmetric JEPA) to $0.7264 \pm 0.0604$ ($0.8621 \pm 0.0442$ with train-only free-air calibration) while homogeneous increment deconfounding restores positive causal action Jacobians from $0.0\%$ to $100.0\%$ with exact $0.0000$ zero-command gripper drift.
 
-\textbf{Limitations.} Real-hardware Open X-Embodiment experiments validate offline sensor fusion, multi-episode payload taring, and 1-step $(50, 6)$ contact-spike forecasting on recorded physical trajectories; closed-loop 200~Hz admittance braking is validated in 1000~Hz MuJoCo~4.2.0 rigid-body physics and requires live torque-controlled hardware testing before deployment on physical cells. In addition, free-air basis calibration requires an identifiable non-contact reference window (such as pre-contact motion or a 10-step post-lift pause).
+\section*{Acknowledgments}
+We thank Randall Balestriero for testing the distributed implementation across multi-process DDP and providing detailed constructive feedback on high-dimensional EMA residualization, symmetric outlier attenuation, unlabeled evaluation, and shared-private baselines.
 
 \bibliographystyle{plain}
 \bibliography{references}

@@ -1,16 +1,19 @@
-"""Standalone lossy asymmetric multimodal JEPA factorization (`jepa-lossy-multimodal` v0.5.0).
+"""Standalone lossy asymmetric multimodal JEPA factorization (`jepa-lossy-multimodal` v0.6.0).
 
-Resolves the lossy partial-observability open problem in Balestriero & LeCun (Oct 2026, arXiv:2610.39302 preprint),
-pairs 20 Hz occlusion-clipped, elevation-safe payload-tared JEPA belief & batched `H = 5` latent MPPI
+Addresses modality-unique factor erasure under symmetric cross-modal alignment (Liang et al., NeurIPS 2023;
+Dufumier et al., ICLR 2025) and partial-observability limitations of separately trained unimodal JEPAs
+(Balestriero & LeCun, Oct 2026, arXiv:2610.39302 preprint), exporting both the compact label-free SSL
+`LossyMultimodalJEPALoss` and the action-conditioned world-model `LossyMultimodalGramLoss`,
+paired with 20 Hz occlusion-clipped, elevation-safe payload-tared JEPA belief & batched `H = 5` latent MPPI
 world-model planning above a passive 200 Hz `<= 8 N` force-admittance inner guard (Ma 2026, arXiv:2609.09597v2 preprint),
-and validates Sim-to-Real sensor performance via dual-backend Open X-Embodiment (`gs://gresearch/robotics`)
-streaming with LOOCV Kalman precision-gated residual contact-spike forecasting on real Kuka IIWA `(50, 6)` F/T
-peg insertion and real Franka Panda `6D` wrench pickup & insertion.
+and validated on real Kuka IIWA `(50, 6)` F/T peg insertion and real Franka Panda `6D` wrench pickup & insertion
+from Open X-Embodiment (`gs://gresearch/robotics`).
 """
 
 from .loss import (
     LossyMultimodalBeliefFusion,
     LossyMultimodalGramLoss,
+    LossyMultimodalJEPALoss,
     LossyMultimodalOutput,
     compute_sensor_health_gate,
     rbf_hsic_independence_penalty,
@@ -44,7 +47,7 @@ from .world_model_planner import (
     PrecisionGatedResidualSpikeForecaster,
 )
 
-__version__ = "0.5.1"
+__version__ = "0.6.0"
 __all__ = [
     "ForceAdmittanceReflexGuard",
     "ForceReflexStepOutput",
@@ -54,6 +57,7 @@ __all__ = [
     "LatentWorldModelMPPIPlanner",
     "LossyMultimodalBeliefFusion",
     "LossyMultimodalGramLoss",
+    "LossyMultimodalJEPALoss",
     "LossyMultimodalOutput",
     "OXE_GCS_BUCKET_PREFIX",
     "OXE_HTTPS_BUCKET_PREFIX",

@@ -1,0 +1,110 @@
+\begin{thebibliography}{10}
+
+\bibitem{assran2023ijepa}
+Mahmoud Assran, Quentin Duval, Ishan Misra, Piotr Bojanowski, Pascal Vincent,
+  Michael Rabbat, Yann LeCun, and Nicolas Ballas.
+\newblock Self-supervised learning from images with a joint-embedding
+  predictive architecture.
+\newblock In {\em Proceedings of the IEEE/CVF Conference on Computer Vision and
+  Pattern Recognition (CVPR)}, pages 15619--15629, 2023.
+
+\bibitem{balestriero2025lejepa}
+Randall Balestriero and Yann LeCun.
+\newblock {LeJEPA}: Provable and scalable self-supervised learning without the
+  heuristics.
+\newblock {\em arXiv preprint arXiv:2511.08544}, 2025.
+
+\bibitem{balestriero2026platonic}
+Randall Balestriero and Yann LeCun.
+\newblock Proving and improving the platonic representation hypothesis with
+  {JEPAs}.
+\newblock {\em arXiv preprint arXiv:2610.39302}, 2026.
+
+\bibitem{balestriero2025spt}
+Randall Balestriero, Hugues Van~Assel, Sami BuGhanem, and Lucas Maes.
+\newblock {stable-pretraining-v1}: Foundation model research made simple.
+\newblock {\em arXiv preprint arXiv:2511.19484}, 2025.
+
+\bibitem{bardes2022vicreg}
+Adrien Bardes, Jean Ponce, and Yann LeCun.
+\newblock {VICReg}: Variance-invariance-covariance regularization for
+  self-supervised learning.
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2022.
+
+\bibitem{bousmalis2016domain}
+Konstantinos Bousmalis, George Trigeorgis, Nathan Silberman, Dilip Krishnan,
+  and Dumitru Erhan.
+\newblock Domain separation networks.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  volume~29, pages 343--351, 2016.
+
+\bibitem{colgate1988robust}
+J.~Edward Colgate and Neville Hogan.
+\newblock Robust control of dynamically interacting systems.
+\newblock {\em International Journal of Control}, 48(1):65--88, 1988.
+
+\bibitem{dufumier2025what}
+Benoit Dufumier, Javiera Castillo-Navarro, Devis Tuia, and Jean-Philippe
+  Thiran.
+\newblock What to align in multimodal contrastive learning?
+\newblock In {\em International Conference on Learning Representations (ICLR)},
+  2025.
+
+\bibitem{kuhn2026levljepa}
+Lukas Kuhn, Giuseppe Serra, Randall Balestriero, and Florian Buettner.
+\newblock {LeVLJEPA}: End-to-end vision-language pretraining without negatives.
+\newblock {\em arXiv preprint arXiv:2607.00784}, 2026.
+
+\bibitem{lee2019visiontouch}
+Michelle~A. Lee, Yuke Zhu, Krishnan Srinivasan, Parth Shah, Silvio Savarese,
+  Li~Fei-Fei, Animesh Garg, and Jeannette Bohg.
+\newblock Making sense of vision and touch: Self-supervised learning of
+  multimodal representations for contact-rich tasks.
+\newblock In {\em IEEE International Conference on Robotics and Automation
+  (ICRA)}, pages 8943--8950, 2019.
+
+\bibitem{liang2023factorized}
+Paul~Pu Liang, Zihao Deng, Martin Ma, James Zou, Louis-Philippe Morency, and
+  Ruslan Salakhutdinov.
+\newblock Factorized contrastive learning: Going beyond multi-view redundancy.
+\newblock In {\em Advances in Neural Information Processing Systems (NeurIPS)},
+  volume~36, 2023.
+
+\bibitem{ma2026visuotactile}
+Qinzhen Ma and Sida Peng.
+\newblock Compact visuotactile world models for lifting: Prediction, reward
+  alignment, and force constraints.
+\newblock {\em arXiv preprint arXiv:2609.09597}, 2026.
+
+\bibitem{oquab2024dinov2}
+Maxime Oquab, Timoth{\'e}e Darcet, Th{\'e}o Moutakanni, Huy Vo, Marc
+  Szafraniec, Vasil Khalidov, Pierre Fernandez, Daniel Haziza, Francisco Massa,
+  Alaaeldin El-Nouby, Mahmoud Assran, Nicolas Ballas, Wojciech Galuba, Russell
+  Howes, Po-Yao Huang, Shang-Wen Li, Ishan Misra, Michael Rabbat, Vasu Sharma,
+  Gabriel Synnaeve, Hu~Xu, Herv{\'e} J{\'e}gou, Julien Mairal, Patrick Labatut,
+  Armand Joulin, and Piotr Bojanowski.
+\newblock {DINOv2}: Learning robust visual features without supervision.
+\newblock {\em Transactions on Machine Learning Research}, 2024.
+
+\bibitem{padalkar2024oxe}
+Abhishek Padalkar, Acorn Pooley, Ajinkya Jain, Alex Bewley, Alex Herzog, Alex
+  Irpan, Alexander Khazatsky, Anant Rai, Anikait Singh, Anthony Brohan, et~al.
+\newblock Open {X-Embodiment}: Robotic learning datasets and {RT-X} models.
+\newblock In {\em IEEE International Conference on Robotics and Automation
+  (ICRA)}, 2024.
+
+\bibitem{saxena2023mrest}
+Saumya Saxena, Mohit Sharma, and Oliver Kroemer.
+\newblock {MResT}: Multi-resolution sensing for real-time control with
+  vision-language models.
+\newblock In {\em Conference on Robot Learning (CoRL)}, 2023.
+
+\bibitem{williams2017mppi}
+Grady Williams, Nolan Wagener, Brian Goldfain, Paul Drews, James~M. Rehg, Byron
+  Boots, and Evangelos~A. Theodorou.
+\newblock Information theoretic {MPC} for model-based reinforcement learning.
+\newblock In {\em IEEE International Conference on Robotics and Automation
+  (ICRA)}, pages 1714--1721, 2017.
+
+\end{thebibliography}
