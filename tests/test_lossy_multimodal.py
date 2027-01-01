@@ -2248,6 +2248,36 @@ def test_v050_deconfounded_shared_increment_recovers_positive_action_jacobian_un
     assert bool((b_deconf_diag > 0.008).all().item()), f"Expected positive causal gain ~0.015, got {b_deconf_diag}"
 
 
+def test_v051_residual_forecaster_state_dict_checkpoint_roundtrip() -> None:
+    """Verifies `PrecisionGatedResidualSpikeForecaster` (`v0.5.1`) stores `_fitted` as a registered buffer
+    so `state_dict()` / `load_state_dict()` preserves live-bus residual anchoring across checkpoint reloads."""
+    from jepa_lossy_multimodal import PrecisionGatedResidualSpikeForecaster
+
+    torch.manual_seed(61)
+    z_pred = torch.randn(40, 8)
+    act = torch.randn(40, 4)
+    f_t = torch.rand(40) * 3.5
+    f_next = f_t + F.relu(1.2 * act[:, 0] + 0.8 * z_pred[:, 0]) + 0.05 * torch.randn(40)
+
+    fore = PrecisionGatedResidualSpikeForecaster(latent_dim=8, action_dim=4)
+    assert fore.is_fitted is False
+    fore.fit(z_pred, act, f_t, f_next, epochs=40, seed=61)
+    assert fore.is_fitted is True
+    assert "_fitted" in fore.state_dict()
+
+    reloaded = PrecisionGatedResidualSpikeForecaster(latent_dim=8, action_dim=4)
+    assert reloaded.is_fitted is False
+    reloaded.load_state_dict(fore.state_dict())
+    reloaded.eval()
+    assert reloaded.is_fitted is True
+
+    with torch.no_grad():
+        p1 = fore(z_pred[:10], act[:10], f_t[:10], torch.ones(10))
+        p2 = reloaded(z_pred[:10], act[:10], f_t[:10], torch.ones(10))
+    assert torch.allclose(p1, p2, atol=1e-7, rtol=0)
+
+
+
 
 
 

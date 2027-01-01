@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use jepa-lossy-multimodal or its multimodal JEPA objectives, cite both the software release and the accompanying technical paper."
+title: "Intersection-Complement Multimodal JEPA Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints"
+type: software
+authors:
+  - family-names: "Boissiere"
+    given-names: "Manuel"
+version: "0.5.1"
+date-released: "2027-01-01"
+license: "MIT"
+repository-code: "https://github.com/TPFLegionaire/jepa-lossy-multimodal"
+url: "https://github.com/TPFLegionaire/jepa-lossy-multimodal"
+keywords:
+  - joint-embedding predictive architecture
+  - multimodal self-supervised learning
+  - visuotactile robotics
+  - asymmetric sensor dropout
+  - force admittance control
+  - model predictive path integral
+preferred-citation:
+  type: article
+  title: "Intersection-Complement Multimodal JEPA Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints"
+  authors:
+    - family-names: "Boissiere"
+      given-names: "Manuel"
+  year: 2027
+  journal: "arXiv / Zenodo Technical Report"
+  url: "https://github.com/TPFLegionaire/jepa-lossy-multimodal/blob/main/paper/jepa_lossy_multimodal_paper.pdf"

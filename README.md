@@ -6,7 +6,7 @@
 [![Open v0.4.0 OXE Real-Sensor Proof In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v040_sim2real_oxe.ipynb)
 [![Open v0.5.0 Residual Spike & H=5 MPPI In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/TPFLegionaire/jepa-lossy-multimodal/blob/main/notebooks/colab_rtx6000_v050_residual_spike_and_mppi.ipynb)
 
-`jepa-lossy-multimodal` `v0.5.0` is a standalone pure-PyTorch core package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, alive-frame contact self-occlusion, unknown post-grasp payload shifts, high-rate sub-step contact-spike forecasting, and `<= 8 N` multi-step latent world-model MPPI + `200 Hz` force-admittance safety constraints — validated both in `1000 Hz` `MuJoCo 4.2.0` (`v0.3.1`–`v0.5.0`) and on **real physical Kuka IIWA `(50, 6)` F/T and Franka Emika Panda `6D` wrench + wrist-camera trajectories** streamed from Open X-Embodiment (`gs://gresearch/robotics/...`).
+`jepa-lossy-multimodal` `v0.5.1` is a standalone pure-PyTorch core package for multimodal Joint-Embedding Predictive Architectures operating under asymmetric sensor blackouts, alive-frame contact self-occlusion, unknown post-grasp payload shifts, high-rate sub-step contact-spike forecasting, and `<= 8 N` multi-step latent world-model MPPI + `200 Hz` force-admittance safety constraints — validated both in `1000 Hz` `MuJoCo 4.2.0` (`v0.3.1`–`v0.5.1`) and on **real physical Kuka IIWA `(50, 6)` F/T and Franka Emika Panda `6D` wrench + wrist-camera trajectories** streamed from Open X-Embodiment (`gs://gresearch/robotics/...`).
 
 ## Why this package exists
 
@@ -26,7 +26,7 @@ This repository is completely standalone (zero non-PyTorch runtime dependencies 
 
 ## `v0.5.0` Precision-Gated Residual Spike Forecasting & `H = 5` Latent World-Model MPPI (`EXP-02C` & `EXP-01C`)
 
-`v0.5.0` closes the final two empirical gaps across Open X-Embodiment real-sensor forecasting (`EXP-02C`) and `1000 Hz` `MuJoCo 4.2.0` `<= 8 N` OOD closed-loop control (`EXP-01C`) across all five seeds (`11, 23, 37, 53, 71`), backed by constructive Lean `4.36.0` `Theorem 4` (`theorem4_v050_gate_anchored_residual_and_horizon_mpc_verified`, `0 sorry`) and `24` `pytest` unit/property tests.
+`v0.5.0`–`v0.5.1` closes the final two empirical gaps across Open X-Embodiment real-sensor forecasting (`EXP-02C`) and `1000 Hz` `MuJoCo 4.2.0` `<= 8 N` OOD closed-loop control (`EXP-01C`) across all five seeds (`11, 23, 37, 53, 71`), backed by constructive Lean `4.36.0` `Theorem 4` (`theorem4_v050_gate_anchored_residual_and_horizon_mpc_verified`, `0 sorry`) and `25` `pytest` unit/property tests, accompanied by the camera-ready technical paper (`paper/jepa_lossy_multimodal_paper.pdf`, LaTeX source `paper/main.tex`, and arXiv bundle `paper/arxiv_submission.tar.gz`) plus `CITATION.cff` and `.zenodo.json` metadata.
 
 ![v0.5.0 EXP-02C real Kuka precision-gated residual spike forecaster](docs/assets/v050_oxe_exp02c_summary.png)
 ![v0.5.0 EXP-01C H=5 latent world-model MPPI + 200 Hz guard](docs/assets/v050_rtx6000_exp01c_summary.png)
@@ -178,7 +178,7 @@ z_online = tracker.step(
 ## Reproducing tests, proofs, notebooks, and all four factorial cells
 
 ```powershell
-# 1. Twenty-four unit and property tests (v0.1.0 - v0.5.0 EXP-01A/B/C, precision-gated residual spike forecaster, H=5 MPPI deconfounding, and OXE streaming)
+# 1. Twenty-five unit and property tests (v0.1.0 - v0.5.1 EXP-01A/B/C, precision-gated residual spike forecaster + state_dict buffer roundtrip, H=5 MPPI deconfounding, and OXE streaming)
 python -m pytest tests/test_lossy_multimodal.py -v
 
 # 2. Lean 4.36.0 zero-sorry formal proof audit (Theorems 1, 2, 3, and 4)
@@ -203,4 +203,20 @@ python benchmarks/run_g4_rtx3090_killgate.py --backbone vit_base_patch14_dinov2.
 
 # 5. Off-diagonal unmasked DINOv2-B/14 ablation cell
 python benchmarks/run_g4_rtx3090_killgate.py --backbone vit_base_patch14_dinov2.lvd142m --disable-free-air-calibration --seeds 11 23 37 53 71 --out-json results/g4_rtx3090_killgate_v020_dinov2_b14_unmasked.json --out-fig docs/assets/g4_dinov2_b14_unmasked_summary.png
+```
+
+## Paper and citation (`v0.5.1`)
+
+- **Camera-ready technical paper (PDF):** [`paper/jepa_lossy_multimodal_paper.pdf`](paper/jepa_lossy_multimodal_paper.pdf)
+- **arXiv LaTeX manuscript & bibliography:** [`paper/main.tex`](paper/main.tex), [`paper/references.bib`](paper/references.bib), and [`paper/arxiv_submission.tar.gz`](paper/arxiv_submission.tar.gz)
+- **Citation & Zenodo DOI metadata:** [`CITATION.cff`](CITATION.cff) and [`.zenodo.json`](.zenodo.json)
+
+```bibtex
+@article{boissiere2027lossymultimodal,
+  title={Intersection-Complement Multimodal {JEPA} Under Asymmetric Sensor Dropouts, Self-Occlusion, and Force Constraints},
+  author={Boissiere, Manuel},
+  journal={Zenodo / arXiv Technical Report (jepa-lossy-multimodal v0.5.1)},
+  url={https://github.com/TPFLegionaire/jepa-lossy-multimodal},
+  year={2027}
+}
 ```
